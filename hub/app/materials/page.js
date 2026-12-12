@@ -4,7 +4,9 @@ import { SectionHero } from "../../components/ui";
 export default function Page() {
   return (
     <>
-      <SectionHero>Materials.</SectionHero>
+      <SectionHero>
+        Group <em>materials.</em>
+      </SectionHero>
       <Materials materials={materials} />
     </>
   );

@@ -35,21 +35,17 @@ export default function Materials({ materials }) {
       </div>
       <div className="resources">
         {results.map((m) => (
-          <Card key={m.title}>
-            <small className="accent">{m.category}</small>
-            <h2 className="mt-3">{m.title}</h2>
-            <p>{m.description}</p>
-            <a
-              className="action"
-              href={m.link}
-              download={m.link.startsWith("/files/")}
-            >
-              {m.link.startsWith("/files/") ? "Download" : "Open resource"}
-              <span className="sr-only"> {m.title}</span>
-            </a>
-          </Card>
+          <Card
+            key={m.title}
+            title={m.title}
+            description={m.description}
+            meta={m.category}
+            link={m.link}
+            action={m.link.startsWith("/files/") ? "Download" : "Open"}
+            download={m.link.startsWith("/files/")}
+          />
         ))}
-        {!results.length && <Card>No matching materials.</Card>}
+        {!results.length && <p role="status">No matching materials.</p>}
       </div>
     </>
   );

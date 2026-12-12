@@ -4,7 +4,9 @@ import { SectionHero } from "../../components/ui";
 export default function Page() {
   return (
     <>
-      <SectionHero>Lessons.</SectionHero>
+      <SectionHero>
+        Weekly <em>lessons.</em>
+      </SectionHero>
       <Lessons lessons={lessons} />
     </>
   );

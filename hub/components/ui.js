@@ -10,8 +10,33 @@ export function SectionHero({ children }) {
     </div>
   );
 }
-export function Card({ children }) {
-  return <article className="entry">{children}</article>;
+export function Card({
+  title,
+  meta,
+  description,
+  link,
+  action,
+  download = false,
+}) {
+  return (
+    <article className="entry">
+      <div className="hidden lg:block">
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </div>
+      <small>{meta}</small>
+      <details className="lg:hidden">
+        <summary>
+          <span>{title}</span>
+        </summary>
+        <p>{description}</p>
+      </details>
+      <a className="action" href={link} download={download}>
+        {action}
+        <span className="sr-only"> {title}</span> ↗
+      </a>
+    </article>
+  );
 }
 export function date(
   value,

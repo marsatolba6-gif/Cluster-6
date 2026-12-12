@@ -32,10 +32,16 @@ export default function DataTable({ people, levels }) {
     );
   }
   function badge(l) {
-    return <span className="text-sm text-white/75">{l || "Unassigned"}</span>;
+    return (
+      <span
+        className={l === "Multiplying Leader" ? "accent" : "text-[#AFBFB5]"}
+      >
+        {l || "Unassigned"}
+      </span>
+    );
   }
   return (
-    <div className="grid gap-14">
+    <div className="grid gap-9">
       <section>
         <div className="stats">
           {["Total people", ...roles].map((r, i) => (
@@ -47,21 +53,24 @@ export default function DataTable({ people, levels }) {
             </div>
           ))}
         </div>
-        <h2 className="mt-6 mb-3">Leadership levels</h2>
+        <h2 className="mt-6">Leadership levels</h2>
         {levels.map((l) => {
           const count = people.filter((p) => p.level === l).length;
           return (
             <div
               key={l}
-              className="grid grid-cols-[9rem_1fr_2rem] gap-2 items-center text-sm py-1"
+              className={
+                "grid grid-cols-[9rem_1fr_2rem] gap-2 items-center text-sm py-1 " +
+                (l === "Multiplying Leader" ? "accent" : "")
+              }
             >
               {l}
-              <div className="h-px bg-white/10">
+              <div className="h-px bg-[#1E3027]">
                 <div
                   className="rounded h-full"
                   style={{
                     width: (100 * count) / (people.length || 1) + "%",
-                    background: "var(--accent)",
+                    background: "currentColor",
                   }}
                 />
               </div>
@@ -113,7 +122,7 @@ export default function DataTable({ people, levels }) {
               {Object.keys(columns).map((k) => (
                 <th
                   key={k}
-                  className="py-4 accent"
+                  className="py-3 font-normal"
                   aria-sort={
                     key !== k
                       ? "none"
@@ -129,8 +138,8 @@ export default function DataTable({ people, levels }) {
           </thead>
           <tbody>
             {rows.map((p, i) => (
-              <tr key={i} className="border-t border-white/15">
-                <td className="py-5">{p.name}</td>
+              <tr key={i} className="border-t border-[#1E3027]">
+                <td className="py-3">{p.name}</td>
                 <td>{p.role}</td>
                 <td>{badge(p.level)}</td>
               </tr>
@@ -138,7 +147,7 @@ export default function DataTable({ people, levels }) {
           </tbody>
         </table>
         <div className="md:hidden">
-          <div className="flex flex-wrap gap-x-4 accent text-sm my-3">
+          <div className="flex flex-wrap gap-x-4 text-sm my-3">
             {Object.keys(columns).map((k) => (
               <div key={k} className="py-2">
                 {heading(k)}
@@ -146,10 +155,11 @@ export default function DataTable({ people, levels }) {
             ))}
           </div>
           {rows.map((p, i) => (
-            <article className="border-t border-white/20 py-5" key={i}>
+            <article className="border-t border-[#1E3027] py-3" key={i}>
               <h3>{p.name}</h3>
-              <p className="mb-3">{p.role}</p>
-              {badge(p.level)}
+              <p className="mt-0 text-[13px]">
+                {p.role} · {badge(p.level)}
+              </p>
             </article>
           ))}
         </div>

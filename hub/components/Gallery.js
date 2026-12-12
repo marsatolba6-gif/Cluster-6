@@ -9,15 +9,15 @@ export default function Gallery({ photos }) {
   return (
     <>
       {[...new Set(photos.map((p) => p.album))].map((album) => (
-        <section key={album} className="mb-14">
-          <h2 className="mb-4">{album}</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <section key={album} className="mb-9">
+          <h2 className="mb-0">{album}</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 items-start">
             {photos
               .filter((p) => p.album === album)
               .map((p) => (
                 <button
                   key={p.src}
-                  className="border-t border-white/25 pt-4 text-left overflow-hidden group"
+                  className=" text-left overflow-hidden group"
                   onClick={() => {
                     set(p);
                     dialog.current.showModal();
@@ -26,13 +26,13 @@ export default function Gallery({ photos }) {
                   <span className="relative block aspect-[3/2] overflow-hidden">
                     <Image
                       fill
-                      sizes="(min-width:1024px) 370px, (min-width:640px) 50vw, 100vw"
+                      sizes="(min-width:1024px) 225px, (min-width:640px) 33vw, 50vw"
                       src={p.src}
                       alt={p.alt}
-                      className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
+                      className="object-cover"
                     />
                   </span>
-                  <span className="block py-4">{p.caption}</span>
+                  <span className="block py-2 text-sm">{p.caption}</span>
                 </button>
               ))}
           </div>

@@ -19,16 +19,14 @@ export default function Lessons({ lessons }) {
         {[...lessons]
           .sort((a, b) => order * a.date.localeCompare(b.date))
           .map((l) => (
-            <Card key={l.title}>
-              <small className="accent">
-                {date(l.date)} · {l.speaker}
-              </small>
-              <h2 className="mt-3">{l.title}</h2>
-              <p>{l.summary}</p>
-              <a className="action" href={l.link}>
-                Open lesson<span className="sr-only"> {l.title}</span>
-              </a>
-            </Card>
+            <Card
+              key={l.title}
+              title={l.title}
+              description={l.summary}
+              meta={date(l.date) + " · " + l.speaker}
+              link={l.link}
+              action="Open"
+            />
           ))}
       </div>
     </>
