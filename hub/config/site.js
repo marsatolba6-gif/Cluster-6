@@ -1,6 +1,6 @@
 export const site = {
   name: "Cluster 6",
-  accent: "#9af1cd",
+  accent: "#c6b799",
   backgrounds: {
     "/": "/images/dashboard.webp",
     "/materials": "/images/materials.webp",

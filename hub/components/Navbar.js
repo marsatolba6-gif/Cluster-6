@@ -3,40 +3,28 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useRef, useEffect } from "react";
-import {
-  MountainSnow,
-  Menu,
-  X,
-  FolderOpen,
-  BookOpen,
-  Images,
-  Users,
-  ArrowUpRight,
-} from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { site } from "../config/site";
 const sections = ["Dashboard", "Materials", "Lessons", "Photos", "Data"];
-const icons = [FolderOpen, BookOpen, Images, Users];
 const path = (name) => (name === "Dashboard" ? "/" : "/" + name.toLowerCase());
 export function Shortcuts() {
+  const descriptions = [
+    "Guides and templates for your group.",
+    "Notes from teaching sessions.",
+    "Moments from our gatherings.",
+    "The roster and leadership levels.",
+  ];
   return (
-    <nav
-      aria-label="Quick links"
-      className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8"
-    >
-      {sections.slice(1).map((name, i) => {
-        const Icon = icons[i];
-        return (
-          <Link
-            className="panel flex items-center gap-2 sm:gap-4 p-3 sm:p-5 font-semibold hover:bg-white/20 transition"
-            key={name}
-            href={path(name)}
-          >
-            <Icon className="accent" size={22} />
-            {name}
-            <ArrowUpRight size={17} className="ml-auto opacity-70" />
-          </Link>
-        );
-      })}
+    <nav aria-label="Chapters" className="chapters">
+      <div className="label mb-5">Chapters</div>
+      {sections.slice(1).map((name, i) => (
+        <Link key={name} href={path(name)}>
+          <span className="accent">{["I", "II", "III", "IV"][i]}</span>
+          <strong>{name}</strong>
+          <p>{descriptions[i]}</p>
+          <span>Explore →</span>
+        </Link>
+      ))}
     </nav>
   );
 }
@@ -54,12 +42,12 @@ export default function Navbar() {
           fill
           preload
           sizes="100vw"
-          className="object-cover"
+          className="object-cover grayscale"
         />
-        <div className="absolute inset-0 bg-black/55 bg-linear-to-b from-transparent to-[#061815]/80" />
+        <div className="absolute inset-0 bg-black/84" />
       </div>
       <header
-        className="sticky top-0 z-10 border-b border-white/15 bg-[#091513]/85 backdrop-blur-xl"
+        className="sticky top-0 z-10 border-b border-white/15 bg-[#090909]/95"
         onKeyDown={(e) => {
           if (open && e.key === "Escape") {
             set(false);
@@ -68,12 +56,7 @@ export default function Navbar() {
         }}
       >
         <div className="wrap flex h-17 items-center justify-between">
-          <Link
-            href="/"
-            onClick={() => set(false)}
-            className="flex items-center gap-3 text-xl font-bold tracking-tight"
-          >
-            <MountainSnow size={34} className="accent" />
+          <Link href="/" onClick={() => set(false)} className="brand">
             {site.name}
           </Link>
           <button
@@ -90,7 +73,7 @@ export default function Navbar() {
             id="navigation"
             className={
               (open ? "flex" : "hidden") +
-              " absolute inset-x-0 top-full flex-col bg-[#101e1b] px-5 md:static md:flex md:flex-row md:bg-transparent md:p-0 md:h-full md:gap-9"
+              " absolute inset-x-0 top-full flex-col bg-[#090909] px-5 md:static md:flex md:flex-row md:bg-transparent md:p-0 md:h-full md:gap-9"
             }
           >
             {sections.map((name) => (
@@ -99,7 +82,7 @@ export default function Navbar() {
                 href={path(name)}
                 onClick={() => set(false)}
                 aria-current={current === path(name) ? "page" : undefined}
-                className="flex items-center py-4 text-sm font-medium text-white/85 hover:text-white aria-[current]:text-(--accent) aria-[current]:border-b-2"
+                className="flex items-center py-4 text-sm font-medium text-white/85 hover:text-white aria-[current]:text-(--accent) aria-[current]:border-b"
               >
                 {name}
               </Link>

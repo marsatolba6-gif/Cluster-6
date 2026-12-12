@@ -1,11 +1,9 @@
 "use client";
 import { useState } from "react";
-import people, { levels } from "../data/leadership-data";
-import { Card } from "./ui";
-const colors = ["#a7f3d0", "#bfdbfe", "#ddd6fe", "#fde68a", "#fecdd3"];
+
 const roles = ["Leader", "Disciple"];
 const columns = { name: "Name", role: "Role", level: "Leadership level" };
-export default function DataTable() {
+export default function DataTable({ people, levels }) {
   const [query, search] = useState(""),
     [role, setRole] = useState(""),
     [level, setLevel] = useState(""),
@@ -34,22 +32,13 @@ export default function DataTable() {
     );
   }
   function badge(l) {
-    return l ? (
-      <span
-        className="rounded-full px-3 py-1 text-sm text-slate-900"
-        style={{ background: colors[levels.indexOf(l)] }}
-      >
-        {l}
-      </span>
-    ) : (
-      <span className="text-white/75">Unassigned</span>
-    );
+    return <span className="text-sm text-white/75">{l || "Unassigned"}</span>;
   }
   return (
-    <div className="grid gap-5">
-      <Card>
-        <div className="flex gap-5 sm:gap-12">
-          {["Total", ...roles].map((r, i) => (
+    <div className="grid gap-14">
+      <section>
+        <div className="stats">
+          {["Total people", ...roles].map((r, i) => (
             <div key={r}>
               <small>{i ? r + "s" : r}</small>
               <strong className="block text-3xl">
@@ -59,7 +48,7 @@ export default function DataTable() {
           ))}
         </div>
         <h2 className="mt-6 mb-3">Leadership levels</h2>
-        {levels.map((l, i) => {
+        {levels.map((l) => {
           const count = people.filter((p) => p.level === l).length;
           return (
             <div
@@ -67,12 +56,12 @@ export default function DataTable() {
               className="grid grid-cols-[9rem_1fr_2rem] gap-2 items-center text-sm py-1"
             >
               {l}
-              <div className="h-2 rounded bg-white/10">
+              <div className="h-px bg-white/10">
                 <div
                   className="rounded h-full"
                   style={{
                     width: (100 * count) / (people.length || 1) + "%",
-                    background: colors[i],
+                    background: "var(--accent)",
                   }}
                 />
               </div>
@@ -81,8 +70,8 @@ export default function DataTable() {
           );
         })}
         <small>Unassigned · {people.filter((p) => !p.level).length}</small>
-      </Card>
-      <Card>
+      </section>
+      <section>
         <h2>Leadership roster</h2>
         <div className="grid md:grid-cols-[1fr_auto_auto] my-4 gap-3">
           <input
@@ -157,14 +146,14 @@ export default function DataTable() {
             ))}
           </div>
           {rows.map((p, i) => (
-            <article className="p-4 rounded-xl bg-white/5 mt-3" key={i}>
+            <article className="border-t border-white/20 py-5" key={i}>
               <h3>{p.name}</h3>
               <p className="mb-3">{p.role}</p>
               {badge(p.level)}
             </article>
           ))}
         </div>
-      </Card>
+      </section>
     </div>
   );
 }

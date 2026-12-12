@@ -1,19 +1,17 @@
 import { site } from "../config/site";
 export function SectionHero({ children }) {
   return (
-    <div className="pt-10 pb-7 sm:pt-16 sm:pb-10">
-      <div className="flex items-center gap-3 text-xs uppercase font-bold tracking-[.2em] accent mb-3">
-        <span className="w-8 h-0.5 bg-current" />
-        {site.name}
+    <div className="hero">
+      <div className="label">
+        {site.name}　/　Leadership Hub　/　
+        {date(new Date(), { year: "numeric" })}
       </div>
-      <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight">
-        {children}
-      </h1>
+      <h1>{children}</h1>
     </div>
   );
 }
 export function Card({ children }) {
-  return <article className="panel p-5 sm:p-7">{children}</article>;
+  return <article className="entry">{children}</article>;
 }
 export function date(
   value,
@@ -23,4 +21,12 @@ export function date(
     timeZone: "Asia/Manila",
     ...options,
   });
+}
+export function Stamp({ value }) {
+  return (
+    <time dateTime={value}>
+      {date(value, { month: "short" })} {date(value, { day: "2-digit" })}
+      <span>{date(value, { year: "numeric" })}</span>
+    </time>
+  );
 }

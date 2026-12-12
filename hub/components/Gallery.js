@@ -2,14 +2,14 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { X } from "lucide-react";
-import photos from "../data/photos";
-export default function Gallery() {
+
+export default function Gallery({ photos }) {
   const [photo, set] = useState(null),
     dialog = useRef();
   return (
     <>
       {[...new Set(photos.map((p) => p.album))].map((album) => (
-        <section key={album} className="mb-8">
+        <section key={album} className="mb-14">
           <h2 className="mb-4">{album}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {photos
@@ -17,7 +17,7 @@ export default function Gallery() {
               .map((p) => (
                 <button
                   key={p.src}
-                  className="panel text-left overflow-hidden group"
+                  className="border-t border-white/25 pt-4 text-left overflow-hidden group"
                   onClick={() => {
                     set(p);
                     dialog.current.showModal();
@@ -32,7 +32,7 @@ export default function Gallery() {
                       className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
                     />
                   </span>
-                  <span className="block p-4">{p.caption}</span>
+                  <span className="block py-4">{p.caption}</span>
                 </button>
               ))}
           </div>
