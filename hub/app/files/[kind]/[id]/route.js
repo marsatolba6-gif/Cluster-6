@@ -1,0 +1,61 @@
+import { viewerDatabase } from "../../../../lib/content";
+export const dynamic = "force-dynamic";
+
+// Use row IDs, never an arbitrary Storage path provided by a browser.
+export async function GET(request, { params }) {
+  const db = await viewerDatabase();
+  const { kind, id } = await params;
+  const missing = () =>
+    new Response(null, {
+      status: 404,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  if (
+    !["photos", "lessons", "materials"].includes(kind) ||
+    !/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
+  )
+    return missing();
+  const { data: row, error } = await db
+    .from(kind)
+    .select("storage_path")
+    .eq("id", id)
+    .maybeSingle();
+  const path = row?.storage_path;
+  if (error || !path || !path.startsWith(kind + "/") || path.includes(".."))
+    return missing();
+  const { data: file, error: failure } = await db.storage
+    .from("cluster6-private")
+    .download(path);
+  if (failure || !file) return missing();
+  const name = path
+    .split("/")
+    .pop()
+    .replace(/[^a-zA-Z0-9_.-]/g, "_");
+  const type = file.type.split(";")[0];
+  const image = [
+    "image/jpeg",
+    "image/webp",
+    "image/png",
+    "image/gif",
+    "image/avif",
+  ].includes(type);
+  if (kind === "photos" && !image) return missing();
+  const inline =
+    image ||
+    (kind === "lessons" && ["text/plain", "application/pdf"].includes(type));
+  return new Response(file, {
+    headers: {
+      "Cache-Control": "private, no-store",
+      "Content-Type":
+        type === "text/plain"
+          ? "text/plain; charset=utf-8"
+          : type || "application/octet-stream",
+      "Content-Disposition":
+        (inline ? "inline" : "attachment") + '; filename="' + name + '"',
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+}

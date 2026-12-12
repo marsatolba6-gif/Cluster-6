@@ -1,7 +1,8 @@
-import people, { levels } from "../../data/leadership-data";
+import { getPeople, levels } from "../../lib/content";
 import DataTable from "../../components/DataTable";
 import { SectionHero } from "../../components/ui";
-export default function Page() {
+export default async function Page() {
+  const people = await getPeople();
   return (
     <>
       <SectionHero>

@@ -1,8 +1,12 @@
-import announcements from "../data/announcements";
+import { getAnnouncements, getEvents } from "../lib/content";
 import { SectionHero, Stamp } from "../components/ui";
 import { Shortcuts } from "../components/Navbar";
 import Events from "../components/Events";
-export default function Home() {
+export default async function Home() {
+  const [announcements, events] = await Promise.all([
+    getAnnouncements(),
+    getEvents(),
+  ]);
   return (
     <>
       <SectionHero>
@@ -11,10 +15,11 @@ export default function Home() {
       <div className="grid lg:grid-cols-2 gap-14 lg:gap-20">
         <section>
           <h2>Announcements</h2>
+          {!announcements.length && <p>No announcements yet.</p>}
           {[...announcements]
             .sort((a, b) => b.date.localeCompare(a.date))
             .map((a) => (
-              <article className="record" key={a.title}>
+              <article className="record" key={a.id}>
                 <Stamp value={a.date} />
                 <div>
                   <h3>
@@ -30,7 +35,7 @@ export default function Home() {
               </article>
             ))}
         </section>
-        <Events />
+        <Events events={events} />
       </div>
       <Shortcuts />
     </>

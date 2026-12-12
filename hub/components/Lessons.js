@@ -20,7 +20,7 @@ export default function Lessons({ lessons }) {
           .sort((a, b) => order * a.date.localeCompare(b.date))
           .map((l) => (
             <Card
-              key={l.title}
+              key={l.id}
               title={l.title}
               description={l.summary}
               meta={date(l.date) + " · " + l.speaker}

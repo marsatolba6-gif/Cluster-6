@@ -1,8 +1,7 @@
-import events from "../data/events";
 import { Stamp, date } from "./ui";
 function row(e) {
   return (
-    <article className="record" key={e.start + e.title}>
+    <article className="record" key={e.id}>
       <Stamp value={e.start} />
       <div>
         <h3>{e.title}</h3>
@@ -14,7 +13,7 @@ function row(e) {
     </article>
   );
 }
-export default function Events() {
+export default function Events({ events }) {
   // The layout renders per request. No client-side loading step is needed.
   const now = Date.now();
   const sorted = [...events].sort(

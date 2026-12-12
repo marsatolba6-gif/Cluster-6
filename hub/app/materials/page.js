@@ -1,13 +1,18 @@
-import materials from "../../data/materials";
+import { getMaterials } from "../../lib/content";
 import Materials from "../../components/Materials";
 import { SectionHero } from "../../components/ui";
-export default function Page() {
+export default async function Page() {
+  const materials = await getMaterials();
   return (
     <>
       <SectionHero>
         Group <em>materials.</em>
       </SectionHero>
-      <Materials materials={materials} />
+      {materials.length ? (
+        <Materials materials={materials} />
+      ) : (
+        <p>No materials yet.</p>
+      )}
     </>
   );
 }

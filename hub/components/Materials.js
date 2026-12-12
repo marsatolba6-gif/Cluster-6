@@ -36,7 +36,7 @@ export default function Materials({ materials }) {
       <div className="resources">
         {results.map((m) => (
           <Card
-            key={m.title}
+            key={m.id}
             title={m.title}
             description={m.description}
             meta={m.category}

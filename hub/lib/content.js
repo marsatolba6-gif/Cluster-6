@@ -1,0 +1,129 @@
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { cache } from "react";
+
+// Repeat the existing proxy's signature check before any privileged read.
+// cache() only shares this client within the current server render.
+export const viewerDatabase = cache(async function viewerDatabase() {
+  const password = process.env.HUB_PASSWORD;
+  const token = (await cookies()).get("hub_access")?.value || "";
+  const [expiry, signature] = token.split(".");
+  if (
+    !password ||
+    !/^\d+\.[a-f0-9]{64}$/.test(token) ||
+    Number(expiry) <= Date.now()
+  )
+    notFound();
+  const expected = createHmac("sha256", password)
+    .update("hub:" + expiry)
+    .digest();
+  if (!timingSafeEqual(expected, Buffer.from(signature, "hex"))) notFound();
+  const url = process.env.SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw Error("Missing server-side Supabase configuration.");
+  return createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
+  });
+});
+
+// The query builder is created afresh for each page. Keep a stable ID tie-breaker.
+async function rows(table, fields, configure = (q) => q) {
+  const db = await viewerDatabase();
+  const result = [];
+  for (;;) {
+    const { data, error, count } = await configure(
+      db.from(table).select(fields, { count: "exact" }),
+    )
+      .order("id")
+      .range(result.length, result.length + 499);
+    if (error || !data)
+      throw Error(
+        "Cannot read " + table + " (" + (error?.code || "unavailable") + ").",
+      );
+    result.push(...data);
+    if (!data.length || result.length >= count) return result;
+  }
+}
+export async function getAnnouncements() {
+  return rows(
+    "announcements",
+    "id,title,date,description:body,important:is_important",
+    (q) => q.eq("is_published", true).order("date", { ascending: false }),
+  );
+}
+export async function getEvents() {
+  const events = await rows(
+    "events",
+    "id,title,date,start_time,location,description,ends_at",
+    (q) => q.order("date").order("start_time"),
+  );
+  return events.map((e) => {
+    const start = e.date + "T" + e.start_time + "+08:00";
+    return { ...e, start, end: e.ends_at || start };
+  });
+}
+function resourceLink(kind, id, url) {
+  if (!url) return "/files/" + kind + "/" + id;
+  if (new URL(url).protocol !== "https:")
+    throw Error("Resource requires HTTPS.");
+  return url;
+}
+export async function getMaterials() {
+  const data = await rows(
+    "materials",
+    "id,title,description,category,url",
+    (q) => q.order("sort_order").order("created_at"),
+  );
+  return data.map(({ url, ...m }) => ({
+    ...m,
+    link: resourceLink("materials", m.id, url),
+  }));
+}
+export async function getLessons() {
+  const data = await rows(
+    "lessons",
+    "id,title,date:lesson_date,speaker:leader_name,summary,link_url",
+    (q) => q.order("lesson_date", { ascending: false }),
+  );
+  return data.map(({ link_url, ...l }) => ({
+    ...l,
+    link: resourceLink("lessons", l.id, link_url),
+  }));
+}
+export async function getPhotos() {
+  const data = await rows(
+    "photos",
+    "id,album:event_title,caption,alt_text",
+    (q) => q.order("sort_order").order("created_at"),
+  );
+  return data.map((p) => ({
+    album: p.album,
+    caption: p.caption,
+    alt: p.alt_text || p.caption || p.album,
+    src: "/files/photos/" + p.id,
+  }));
+}
+export const levels = [
+  "Emerging",
+  "Developing",
+  "Equipping",
+  "Empowering",
+  "Multiplying",
+].map((l) => l + " Leader");
+export async function getPeople() {
+  const data = await rows("people", "name,role,level", (q) =>
+    q.eq("is_active", true).order("name"),
+  );
+  return data.map((p) => ({ ...p, level: p.level ? p.level + " Leader" : "" }));
+}
