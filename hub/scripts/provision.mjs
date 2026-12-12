@@ -25,7 +25,7 @@ try {
   sql = postgres(uri.href, {
     max: 1,
     prepare: false,
-    ssl: { rejectUnauthorized: true },
+    ssl: { rejectUnauthorized: true, ca: await readFile("scripts/supabase-ca.crt") },
     connect_timeout: 15,
     onnotice: () => {},
   });
