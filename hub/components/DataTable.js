@@ -4,6 +4,7 @@ import { useState } from "react";
 const roles = ["Leader", "Disciple"];
 const columns = { name: "Name", role: "Role", level: "Leadership level" };
 export default function DataTable({ people, levels }) {
+  const hasLevels = people.some((p) => p.level);
   const [query, search] = useState(""),
     [role, setRole] = useState(""),
     [level, setLevel] = useState(""),
@@ -48,11 +49,16 @@ export default function DataTable({ people, levels }) {
             <div key={r}>
               <small>{i ? r + "s" : r}</small>
               <strong className="block text-3xl">
-                {i ? people.filter((p) => p.role === r).length : people.length}
+                {!people.length
+                  ? "—"
+                  : i
+                    ? people.filter((p) => p.role === r).length
+                    : people.length}
               </strong>
             </div>
           ))}
         </div>
+        {!people.length && <p>Not yet reported</p>}
         <h2 className="mt-9">Leadership levels</h2>
         {levels.map((l) => {
           const count = people.filter((p) => p.level === l).length;
@@ -77,11 +83,14 @@ export default function DataTable({ people, levels }) {
                   }}
                 />
               </div>
-              <span className="text-right">{count}</span>
+              <span className="text-right">{hasLevels ? count : "—"}</span>
             </div>
           );
         })}
-        <small>Unassigned · {people.filter((p) => !p.level).length}</small>
+        {!hasLevels && <p>Not yet reported</p>}
+        {people.length > 0 && (
+          <small>Unassigned · {people.filter((p) => !p.level).length}</small>
+        )}
       </section>
       <section>
         <h2>Leadership roster</h2>
@@ -117,7 +126,9 @@ export default function DataTable({ people, levels }) {
         <p role="status">
           {rows.length
             ? rows.length + " of " + people.length + " people"
-            : "No matching people."}
+            : people.length
+              ? "No matching people."
+              : "No active roster has been posted yet."}
         </p>
         <table className="hidden md:table w-full mt-4 text-left">
           <thead>

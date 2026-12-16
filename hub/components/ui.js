@@ -8,7 +8,7 @@ export function SectionHero({ children, count, unit }) {
       </div>
       <div className="title-line">
         <h1>{children}</h1>
-        {count != null && (
+        {count > 0 && (
           <span className="label">
             {count} {unit}
             {count === 1 ? "" : "s"}

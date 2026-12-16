@@ -1,7 +1,7 @@
 import { Stamp, date } from "./ui";
 function row(e) {
   return (
-    <article className="record" key={e.id}>
+    <article className="record scroll-mt-24" id={"event-" + e.id} key={e.id}>
       <Stamp value={e.start} />
       <div>
         <h3>{e.title}</h3>
@@ -13,9 +13,9 @@ function row(e) {
     </article>
   );
 }
-export default function Events({ events }) {
+export default function Events({ events, now }) {
   // The layout renders per request. No client-side loading step is needed.
-  const now = Date.now();
+
   const sorted = [...events].sort(
     (a, b) => Date.parse(a.start) - Date.parse(b.start),
   );
@@ -24,9 +24,18 @@ export default function Events({ events }) {
   return (
     <section>
       <h2>
-        Upcoming Events <span>{upcoming.length}</span>
+        Upcoming Events{" "}
+        {upcoming.length > 0 && (
+          <span title="Scheduled or in progress, excluding past events">
+            {upcoming.length}
+          </span>
+        )}
       </h2>
-      {upcoming.length ? upcoming.map(row) : <p>No upcoming events.</p>}
+      {upcoming.length ? (
+        upcoming.map(row)
+      ) : (
+        <p>No upcoming events yet. Check back for the next date.</p>
+      )}
       {past.length > 0 && (
         <details className="past">
           <summary>Past ({past.length})</summary>

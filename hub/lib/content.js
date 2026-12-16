@@ -128,7 +128,32 @@ export async function getPeople() {
   return data.map((p) => ({ ...p, level: p.level ? p.level + " Leader" : "" }));
 }
 
-// The dashboard only needs roles. Names stay on the roster page.
-export async function getActiveRoles() {
-  return rows("people", "role", (q) => q.eq("is_active", true));
+// Keep names, person IDs and history on the server. The dashboard needs
+// archived creation dates for historical counts, but excludes them from totals.
+export async function getReportInputs(year) {
+  const from = year + "-01-01T00:00:00+08:00";
+  const [people, history, lessons, materials] = await Promise.all([
+    rows("people", "role,level,created_at,is_active"),
+    rows("level_history", "person_id,from_level,to_level,changed_at", (q) =>
+      q.gte("changed_at", from),
+    ),
+    rows("lessons", "id,title,lesson_date,link_url", (q) =>
+      q.order("lesson_date", { ascending: false }),
+    ),
+    rows("materials", "id,title,created_at,url", (q) =>
+      q.order("created_at", { ascending: false }),
+    ),
+  ]);
+  return {
+    people,
+    history,
+    lessons: lessons.map((l) => ({
+      ...l,
+      link: resourceLink("lessons", l.id, l.link_url),
+    })),
+    materials: materials.map((m) => ({
+      ...m,
+      link: resourceLink("materials", m.id, m.url),
+    })),
+  };
 }

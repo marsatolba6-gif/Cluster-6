@@ -1,7 +1,9 @@
 @import "tailwindcss";
 body {
-  background: #000000;
-  color: #f7f2ec;
+  --canvas: #000000;
+  --ink: #f7f2ec;
+  background: var(--canvas);
+  color: var(--ink);
   font:
     16px/1.55 Arial,
     sans-serif;

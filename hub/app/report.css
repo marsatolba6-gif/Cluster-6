@@ -1,0 +1,427 @@
+/* The five rungs share the site's blues. Text stays independently legible. */
+body {
+  --level-1: var(--primary);
+  --level-2: color-mix(in srgb, var(--primary) 52%, var(--accent));
+  --level-3: var(--accent);
+  --level-4: color-mix(in srgb, var(--accent) 78%, var(--ink));
+  --level-5: color-mix(in srgb, var(--accent) 55%, var(--ink));
+}
+.story {
+  margin-top: clamp(64px, 8vw, 116px);
+  scroll-margin-top: 90px;
+}
+.report-heading {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.report-heading h2 {
+  font-size: clamp(36px, 6vw, 84px);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  padding: 0;
+  text-wrap: balance;
+}
+.report-heading em,
+.moment strong {
+  color: var(--primary);
+}
+.report-heading p,
+.year-grid p {
+  margin: 0;
+}
+.report-heading a,
+.story a,
+footer {
+  font-size: 14px;
+}
+.story a:hover,
+footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.story strong {
+  display: block;
+  font: 400 clamp(42px, 5.2vw, 76px)/1 var(--display);
+  letter-spacing: -0.04em;
+}
+.unreported {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.unreported small {
+  font:
+    normal 12px/1.35 Arial,
+    sans-serif;
+  letter-spacing: 0;
+  margin: 0;
+  color: var(--level-5);
+}
+.snapshot .unreported small {
+  font-size: clamp(10px, 2.8vw, 12px);
+}
+.snapshot dl div {
+  justify-content: end;
+}
+.ladder {
+  display: grid;
+  gap: 10px;
+}
+.ladder li {
+  margin-left: calc(var(--step) * 4%);
+  border-top: 2px solid var(--tone);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  padding: 12px 0;
+  gap: 12px;
+}
+.ladder .label {
+  letter-spacing: 0.06em;
+}
+.ladder strong {
+  color: var(--tone);
+  font-size: 36px;
+  text-align: right;
+}
+.track {
+  grid-column: 1/-1;
+  width: min(68vw, 300px);
+  max-width: 100%;
+  border-bottom: var(--rule);
+  display: block;
+}
+.track span {
+  display: block;
+  height: 4px;
+  background: var(--tone);
+  transform-origin: left;
+}
+.story figcaption,
+.fine {
+  font-size: 13px;
+  color: inherit;
+  line-height: 1.65;
+  margin-top: 20px;
+  max-width: 84ch;
+}
+.year-grid,
+.seasons,
+.latest {
+  display: grid;
+  gap: 22px;
+}
+.year-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.year-grid article,
+.seasons a,
+.latest > div,
+.rail article,
+.moment,
+footer {
+  border-top: var(--rule);
+  padding-top: 20px;
+  min-width: 0;
+}
+.year-grid article {
+  position: relative;
+}
+.year-grid h3 {
+  font-size: 15px;
+  padding-right: 26px;
+  min-height: 3.1em;
+}
+.year-grid strong {
+  margin: 10px 0;
+}
+.year-grid p,
+.rail p {
+  font-size: 13px;
+}
+.hint button {
+  position: absolute;
+  right: -6px;
+  top: 11px;
+  padding: 9px;
+  color: var(--accent);
+}
+.hint [role="tooltip"] {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  z-index: 2;
+  max-width: 100%;
+  background: var(--canvas);
+  color: inherit;
+  border: var(--rule);
+  padding: 12px;
+  font-size: 14px;
+}
+.moment {
+  display: grid;
+  align-items: center;
+  gap: 24px;
+}
+.moment strong {
+  font-size: clamp(80px, 10vw, 140px);
+}
+.moment h3,
+.seasons h3,
+.rail h3 {
+  font: 400 clamp(28px, 3vw, 42px)/1.1 var(--display);
+  letter-spacing: -0.025em;
+}
+.seasons h3,
+.seasons dl div,
+footer,
+.rail-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.seasons h3 span {
+  font:
+    13px Arial,
+    sans-serif;
+  letter-spacing: 0;
+}
+.seasons dl {
+  padding: 14px 0;
+}
+.seasons dl div {
+  padding: 8px 0;
+  border-bottom: var(--rule);
+}
+.seasons dd {
+  text-align: right;
+}
+.seasons .unreported {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+.seasons a:hover {
+  color: inherit;
+  text-decoration: none;
+  border-color: var(--accent);
+}
+.rail-tools {
+  justify-content: end;
+}
+.rail-tools button {
+  padding: 12px;
+}
+.rail-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.rail {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(85%, 370px);
+  gap: 22px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 5px 0 20px;
+}
+.rail article {
+  scroll-snap-align: start;
+  overflow-wrap: anywhere;
+}
+.rail h3 {
+  font-size: 29px;
+  margin: 14px 0;
+}
+.rail summary {
+  color: var(--accent);
+  padding: 14px 4px;
+}
+.rail summary:focus-visible {
+  outline-offset: -2px;
+}
+.latest a {
+  display: inline-block;
+  margin-top: 10px;
+  font: 26px/1.2 var(--display);
+  overflow-wrap: anywhere;
+}
+footer {
+  margin-top: 60px;
+  flex-wrap: wrap;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+footer a {
+  padding: 8px 0;
+}
+@media (min-width: 620px) {
+  .seasons,
+  .latest {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-heading a {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+  }
+  .moment {
+    grid-template-columns: auto 1fr auto;
+  }
+  .ladder {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px;
+  }
+  .ladder li {
+    margin: calc((4 - var(--step)) * clamp(22px, 3vw, 44px)) 0 0;
+    display: block;
+  }
+  .ladder strong {
+    text-align: left;
+    font-size: clamp(44px, 5vw, 76px);
+    margin: 15px 0;
+  }
+  .track {
+    width: 100%;
+  }
+  .ladder .label {
+    font-size: clamp(10px, 1.1vw, 13px);
+  }
+}
+@media (min-width: 960px) {
+  .year-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .seasons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .seasons .unreported {
+    flex-direction: column;
+    align-items: end;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .story {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 22%;
+    }
+    .track span {
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 20%;
+    }
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0.82;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.snapshot dd:has(.unreported) {
+  font-size: clamp(30px, 4vw, 50px);
+}
+.rail:focus-visible {
+  outline-offset: 2px;
+}
+
+.story .label {
+  letter-spacing: 0.09em;
+}
+.story .report-heading a {
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .snapshot .unreported small {
+    max-width: 10ch;
+  }
+  .seasons .unreported {
+    flex-direction: column;
+    align-items: end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story * {
+    animation: none;
+    transition: none;
+  }
+}
+.report-heading > :is(h2, p, .label) {
+  grid-column: 1;
+}
+.report-heading h2 {
+  grid-column: 1/-1;
+}
+.story .unreported small {
+  color: var(--level-5);
+}
+.story strong,
+.snapshot dd {
+  position: relative;
+}
+@media (min-width: 620px) {
+  .report-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 619px) {
+  .ladder .track {
+    width: 100%;
+    max-width: 300px;
+  }
+  .report-heading h2 {
+    font-size: clamp(30px, 9vw, 46px);
+  }
+}
+@media (max-width: 619px) {
+  .ladder li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ladder .track {
+    width: min(68vw, 300px);
+    min-width: 0;
+    max-width: none;
+  }
+  .ladder .unreported small {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .ladder .label {
+    font-size: clamp(9px, 2.5vw, 12px);
+    letter-spacing: 0.04em;
+  }
+}
+.story .rail article h3 {
+  overflow-wrap: anywhere;
+}
+.story .moment > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.story a,
+.rail summary,
+.hint button {
+  touch-action: manipulation;
+}

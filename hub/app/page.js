@@ -1,14 +1,26 @@
 import Link from "next/link";
-import { getAnnouncements, getEvents, getActiveRoles } from "../lib/content";
+import {
+  getAnnouncements,
+  getEvents,
+  getReportInputs,
+  levels,
+} from "../lib/content";
 import { SectionHero, Stamp, date } from "../components/ui";
-import { Shortcuts } from "../components/Navbar";
+
+import { report, day } from "../lib/report.mjs";
+import HomeReport from "../components/HomeReport";
+import { Figure } from "../components/ReportControls";
+import "./report.css";
 import Events from "../components/Events";
 export default async function Home() {
-  const [announcements, events, roles] = await Promise.all([
+  const now = Date.now();
+  const [announcements, events, inputs] = await Promise.all([
     getAnnouncements(),
     getEvents(),
-    getActiveRoles(),
+    getReportInputs(day(now).slice(0, 4)),
   ]);
+  const names = levels.map((l) => l.replace(/ Leader$/, ""));
+  const data = report(inputs, events, names, now);
   return (
     <>
       <div className="overview">
@@ -18,16 +30,20 @@ export default async function Home() {
         <section className="snapshot" aria-label="Active roster summary">
           <div className="flex justify-between items-center">
             <span className="label">Active roster</span>
-            <span className="asof">{date(new Date())}</span>
+            <span className="asof">{date(now)}</span>
           </div>
           <dl>
             {["People", "Leaders", "Disciples"].map((label, i) => (
               <div key={label}>
-                <dt>{label}</dt>
+                <dt>
+                  {label}
+                  <span className="sr-only">
+                    {" "}
+                    · Active records only, excluding archived people
+                  </span>
+                </dt>
                 <dd>
-                  {i === 0
-                    ? roles.length
-                    : roles.filter((p) => p.role === label.slice(0, -1)).length}
+                  <Figure value={[data.total, ...data.roles][i]} />
                 </dd>
               </div>
             ))}
@@ -40,9 +56,12 @@ export default async function Home() {
       <div className="bulletin grid lg:grid-cols-2 gap-8 lg:gap-16">
         <section>
           <h2>
-            Announcements <span>{announcements.length}</span>
+            Announcements{" "}
+            {announcements.length > 0 && (
+              <span title="Published posts only">{announcements.length}</span>
+            )}
           </h2>
-          {!announcements.length && <p>No announcements yet.</p>}
+          {!announcements.length && <p>Nothing posted yet. Check back soon.</p>}
           {[...announcements]
             .sort((a, b) => b.date.localeCompare(a.date))
             .map((a) => (
@@ -62,9 +81,9 @@ export default async function Home() {
               </article>
             ))}
         </section>
-        <Events events={events} />
+        <Events events={events} now={now} />
       </div>
-      <Shortcuts />
+      <HomeReport data={data} levels={names} />
     </>
   );
 }
