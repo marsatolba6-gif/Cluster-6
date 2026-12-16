@@ -34,7 +34,7 @@ export default function DataTable({ people, levels }) {
   function badge(l) {
     return (
       <span
-        className={l === "Multiplying Leader" ? "accent" : "text-[#AFBFB5]"}
+        className={l === "Multiplying Leader" ? "accent" : "text-[#BDB6AF]"}
       >
         {l || "Unassigned"}
       </span>
@@ -65,7 +65,7 @@ export default function DataTable({ people, levels }) {
               }
             >
               {l}
-              <div className="h-px bg-[#1E3027]">
+              <div className="h-px bg-[#303030]">
                 <div
                   className="rounded h-full"
                   style={{
@@ -138,7 +138,7 @@ export default function DataTable({ people, levels }) {
           </thead>
           <tbody>
             {rows.map((p, i) => (
-              <tr key={i} className="border-t border-[#1E3027]">
+              <tr key={i} className="border-t border-[#303030]">
                 <td className="py-3">{p.name}</td>
                 <td>{p.role}</td>
                 <td>{badge(p.level)}</td>
@@ -155,7 +155,7 @@ export default function DataTable({ people, levels }) {
             ))}
           </div>
           {rows.map((p, i) => (
-            <article className="border-t border-[#1E3027] py-3" key={i}>
+            <article className="border-t border-[#303030] py-3" key={i}>
               <h3>{p.name}</h3>
               <p className="mt-0 text-[13px]">
                 {p.role} · {badge(p.level)}

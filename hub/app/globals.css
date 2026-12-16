@@ -1,12 +1,12 @@
 @import "tailwindcss";
 body {
-  background: #0c1511;
-  color: #f4f1eb;
+  background: #000000;
+  color: #F7F2EC;
   font:
     16px/1.55 Arial,
     sans-serif;
   color-scheme: dark;
-  --rule: 1px solid #1e3027;
+  --rule: 1px solid #303030;
   --display: Georgia, "Times New Roman", serif;
 }
 .wrap {
@@ -37,14 +37,15 @@ summary {
     sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: #a6b6ac;
+  color: #ADA7A1;
 }
 h1 {
-  font-size: clamp(3r.stats strong, 8.5vw, 7.9rem);
+  font-size: clamp(min(3rem, 13vw), 8.5vw, 7.9rem);
   line-height: 1.02;
   letter-spacing: -0.055em;
   margin-top: 24px;
 }
+h1 em,
 .stats strong,
 .accent,
 .action {
@@ -65,7 +66,7 @@ h3 {
 }
 p,
 small {
-  color: #afbfb5;
+  color: #BDB6AF;
   font-size: 14px;
   line-height: 1.6;
   margin-top: 6px;
@@ -92,7 +93,7 @@ time {
 }
 time span {
   display: block;
-  color: #aaa;
+  color: #ADA7A1;
 }
 .dot {
   display: inline-block;
@@ -105,7 +106,7 @@ time span {
 .past,
 .past p,
 .past small {
-  color: #aaa;
+  color: #ADA7A1;
 }
 .chapters {
   margin-top: clamp(56px, 7vw, 100px);
@@ -122,13 +123,13 @@ time span {
 }
 header,
 #navigation {
-  background: #0c1511;
+  background: #000000;
 }
 header {
   border-bottom: var(--rule);
 }
 thead {
-  background: #121f19;
+  background: #141414;
 }
 th,
 td {
@@ -225,11 +226,11 @@ select {
 }
 option,
 dialog {
-  background: #0c1511;
-  color: #eee;
+  background: #000000;
+  color: #F7F2EC;
 }
 input::placeholder {
-  color: #bbb;
+  color: #BDB6AF;
 }
 button,
 summary,
@@ -259,7 +260,7 @@ dialog {
   width: min(90vw, 960px);
 }
 dialog::backdrop {
-  background: #0c1511;
+  background: #000000;
 }
 @media (max-width: 720px) {
   .chapters a {
