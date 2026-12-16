@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   getAnnouncements,
   getEvents,
+  getPhotoCount,
   getReportInputs,
   levels,
 } from "../lib/content";
@@ -14,9 +15,10 @@ import "./report.css";
 import Events from "../components/Events";
 export default async function Home() {
   const now = Date.now();
-  const [announcements, events, inputs] = await Promise.all([
+  const [announcements, events, photos, inputs] = await Promise.all([
     getAnnouncements(),
     getEvents(),
+    getPhotoCount(),
     getReportInputs(day(now).slice(0, 4)),
   ]);
   const names = levels.map((l) => l.replace(/ Leader$/, ""));
@@ -52,6 +54,28 @@ export default async function Home() {
             <Link className="accent" href="/data">
               View roster <span aria-hidden="true">→</span>
             </Link>
+            {(data.next || announcements.length > 0) && (
+              <div className="brief">
+                {data.next && (
+                  <a href={"#event-" + data.next.id}>
+                    <small>Next gathering</small>
+                    <span>
+                      {date(data.next.start, {
+                        month: "short",
+                        day: "numeric",
+                      })}{" "}
+                      · {data.next.title}
+                    </span>
+                  </a>
+                )}
+                {announcements.length > 0 && (
+                  <a href={"#post-" + announcements[0].id}>
+                    <small>Latest announcement</small>
+                    <span>{announcements[0].title}</span>
+                  </a>
+                )}
+              </div>
+            )}
           </section>
         </div>
         {(!data.total ||
@@ -79,7 +103,7 @@ export default async function Home() {
             {[...announcements]
               .sort((a, b) => b.date.localeCompare(a.date))
               .map((a) => (
-                <article className="record" key={a.id}>
+                <article className="record" id={"post-" + a.id} key={a.id}>
                   <Stamp value={a.date} />
                   <div>
                     <h3>
@@ -98,7 +122,17 @@ export default async function Home() {
           <Events events={events} now={now} />
         </div>
       )}
-      <HomeReport data={data} levels={names} />
+      <HomeReport
+        data={data}
+        levels={names}
+        counts={[
+          inputs.materials.length,
+          inputs.lessons.length,
+          photos,
+          data.total,
+        ]}
+        now={now}
+      />
     </>
   );
 }

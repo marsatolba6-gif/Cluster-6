@@ -129,6 +129,15 @@ export async function getLessons() {
     link: resourceLink("lessons", l.id, link_url),
   }));
 }
+export async function getPhotoCount() {
+  if (demoEnabled()) return (await fixture()).photos?.length || 0;
+  const db = await viewerDatabase();
+  const { count, error } = await db
+    .from("photos")
+    .select("id", { head: true, count: "exact" });
+  if (error) throw Error("Cannot count photos.");
+  return count;
+}
 export async function getPhotos() {
   const data = await rows(
     "photos",

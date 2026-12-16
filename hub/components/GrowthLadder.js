@@ -28,3 +28,60 @@ export default function GrowthLadder({ levels, counts, children }) {
     </figure>
   );
 }
+
+// The dashboard uses a fixed staircase. Quarter pages retain their mini ladder.
+export function AnnualLadder({ levels, counts, total, arrivals }) {
+  const empty = counts.every((n) => n === null);
+  const max = Math.max(1, ...counts);
+  return (
+    <figure>
+      <ol className={"steps" + (empty ? " steps-empty" : "")}>
+        {levels.map((name, i) => {
+          const n = counts[i];
+          return (
+            <li
+              key={name}
+              style={{
+                "--step": i,
+                "--tone": "var(--level-" + (i + 1) + ")",
+                "--share": (100 * n) / max + "%",
+              }}
+            >
+              <strong>
+                <Figure value={n} />
+              </strong>
+              <span className="label">{name}</span>
+              {!empty && (
+                <small>
+                  {Math.round((n / total) * 100)}%
+                  {arrivals[i] != null && <> · +{arrivals[i]} this year</>}
+                </small>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <figcaption>
+        {empty ? (
+          total ? (
+            "Not yet reported · No levels assigned."
+          ) : (
+            "No records yet"
+          )
+        ) : (
+          <>
+            People on record, not a measure of discipleship outcomes. Shares use
+            all active people, including those without a level.{" "}
+            {arrivals[0] === null
+              ? "Promotions this year are not yet reported."
+              : "Plus figures count distinct people promoted into each level this year, including those later archived. First assignments are excluded."}
+            <span className="bar-caption">
+              {" "}
+              Bar length is relative to the largest group.
+            </span>
+          </>
+        )}
+      </figcaption>
+    </figure>
+  );
+}

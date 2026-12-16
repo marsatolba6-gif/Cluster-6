@@ -22,7 +22,10 @@ export default function Layout({ children }) {
         className={inter.variable}
         style={{ "--accent": site.primary, "--accent-text": site.accent }}
       >
-        <a className="sr-only focus:not-sr-only" href="#main">
+        <a
+          className="sr-only focus:not-sr-only focus:inline-flex focus:min-h-11 focus:items-center"
+          href="#main"
+        >
           Skip to content
         </a>
         <Navbar demo={demoEnabled()} />

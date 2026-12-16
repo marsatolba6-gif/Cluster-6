@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useId } from "react";
-import { Info, ArrowLeft, ArrowRight } from "lucide-react";
+import { Info } from "lucide-react";
 
 // The initial HTML and accessible name always carry the final value.
 export function Figure({ value }) {
@@ -75,72 +75,5 @@ export function Hint({ label, children }) {
         {children}
       </span>
     </span>
-  );
-}
-export function Rail({ children }) {
-  const track = useRef(),
-    [bounds, set] = useState([true, true]);
-  useEffect(() => {
-    const t = track.current;
-    const update = () =>
-      set([
-        t.scrollLeft < 2,
-        t.scrollLeft + t.clientWidth >= t.scrollWidth - 2,
-      ]);
-    update();
-    t.addEventListener("scroll", update);
-    window.addEventListener("resize", update);
-    return () => {
-      t.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
-  function move(dir) {
-    const t = track.current;
-    const step = t.children[1]?.offsetLeft - t.children[0].offsetLeft;
-    if (step)
-      t.scrollBy({
-        left: dir * step,
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
-  }
-  return (
-    <div role="region" aria-label="Milestones" aria-roledescription="carousel">
-      <div className="rail-tools">
-        {[ArrowLeft, ArrowRight].map((Icon, i) => (
-          <button
-            key={i}
-            disabled={bounds[i]}
-            aria-label={i ? "Next milestone" : "Previous milestone"}
-            onClick={() => move(i ? 1 : -1)}
-          >
-            <Icon size={20} />
-          </button>
-        ))}
-      </div>
-      <div
-        className="rail"
-        tabIndex={0}
-        ref={track}
-        aria-label="Use left and right arrow keys to browse"
-        role="group"
-        onKeyDown={(e) => {
-          if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-          e.preventDefault();
-          const card = e.target.closest("article");
-          if (card) {
-            const sibling =
-              e.key === "ArrowLeft"
-                ? card.previousElementSibling
-                : card.nextElementSibling;
-            sibling?.querySelector("summary").focus();
-          } else move(e.key === "ArrowLeft" ? -1 : 1);
-        }}
-      >
-        {children}
-      </div>
-    </div>
   );
 }

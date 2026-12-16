@@ -53,47 +53,52 @@ export function report(
         days.filter((d) => inYear(d) && quarter(d) === q).length || null,
     ),
   }));
-  // Group entries by date, never by name. A promotion is a transition
-  // between two assigned levels, not someone's first assignment.
-  const moments = [];
-  function group(days, title, metric, story) {
-    const byDate = new Map();
-    for (const d of days) byDate.set(d, (byDate.get(d) || 0) + 1);
-    for (const [date, count] of byDate)
-      moments.push({
-        date,
-        count,
-        title: typeof title === "function" ? title(date, count) : title,
-        metric,
-        story: story(date),
-      });
+  // Group promotions by Manila day. Keep separate events even on the same day.
+  const promotions = new Map();
+  for (const move of ups) {
+    const d = day(move.changed_at);
+    if (!promotions.has(d)) promotions.set(d, new Map());
+    const group = promotions.get(d);
+    group.set(move.to_level, (group.get(move.to_level) || 0) + 1);
   }
-  group(moves, "A step up", "Upward changes · repeat moves count", (d) =>
-    levels
-      .slice(1)
-      .map((l) => [
-        l,
-        ups.filter((h) => day(h.changed_at) === d && h.to_level === l).length,
-      ])
-      .filter(([, n]) => n)
-      .map(([l, n]) => l + " · " + n)
-      .join(" / "),
-  );
   const past = events.filter(
     (e) => Date.parse(e.end) <= now && inYear(day(e.start)),
   );
-  group(
-    past.map((e) => day(e.start)),
-    (d, n) =>
-      n === 1 ? past.find((e) => day(e.start) === d).title : "A day together",
-    "Past events · attendance unverified",
-    (d) =>
-      past
-        .filter((e) => day(e.start) === d)
-        .map((e) =>
-          [e.title, e.location, e.description].filter(Boolean).join(" · "),
-        )
-        .join(" / "),
+  const moments = past.map((e) => ({
+    key: e.id,
+    date: day(e.start),
+    type: "Event",
+    title: e.title,
+    story:
+      [e.location, e.description].filter(Boolean).join(" · ") ||
+      "No event notes on file.",
+  }));
+  for (const [date, group] of promotions) {
+    const n = [...group.values()].reduce((a, b) => a + b, 0);
+    moments.push({
+      key: date,
+      date,
+      type: "Promotion",
+      title: n === 1 ? "One level move recorded" : n + " level moves recorded",
+      story:
+        levels
+          .filter((l) => group.has(l))
+          .map((l) => l + " · " + group.get(l))
+          .join(" / ") + ". Counts upward changes, including repeat moves.",
+    });
+  }
+  const months = new Map();
+  for (const moment of moments.sort((a, b) => b.date.localeCompare(a.date))) {
+    const key = moment.date.slice(0, 7);
+    if (!months.has(key)) months.set(key, []);
+    months.get(key).push(moment);
+  }
+  // Count distinct arrivals from lower levels, not net changes in headcount.
+  const arrivals = levels.map((level) =>
+    changes.length
+      ? new Set(ups.filter((h) => h.to_level === level).map((h) => h.person_id))
+          .size
+      : null,
   );
   return {
     today,
@@ -110,8 +115,11 @@ export function report(
       past.length || null,
     ],
     seasons,
-    moments: moments.sort((a, b) => b.date.localeCompare(a.date)),
-    next: events.find((e) => Date.parse(e.start) >= now),
+    months: [...months],
+    arrivals,
+    next: events.find(
+      (e) => Date.parse(e.start) >= now && Date.parse(e.end) > now,
+    ),
     lesson: taught[0],
     material: resources[0],
   };
