@@ -1,3 +1,4 @@
+import { requiresPassword } from "./lib/access";
 import { site } from "./config/site";
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual, createHash } from "node:crypto";
@@ -28,8 +29,17 @@ function gate(message = "", status = 401) {
     },
   );
 }
-// All routes, including static assets, require a signed, expiring cookie.
+// Keep noindex and cache controls in both access modes.
 export async function proxy(request) {
+  if (!requiresPassword()) {
+    // A browser may still have the previous login form open.
+    if (request.method === "POST" && request.nextUrl.pathname === "/")
+      return NextResponse.redirect(new URL("/", request.url), {
+        status: 303,
+        headers,
+      });
+    return NextResponse.next({ headers });
+  }
   const password = process.env.HUB_PASSWORD;
   if (!password)
     return gate(

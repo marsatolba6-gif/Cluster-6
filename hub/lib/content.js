@@ -5,22 +5,25 @@ import { notFound } from "next/navigation";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cache } from "react";
 
-// Repeat the existing proxy's signature check before any privileged read.
+import { requiresPassword } from "./access";
+
 // cache() only shares this client within the current server render.
 export const viewerDatabase = cache(async function viewerDatabase() {
-  const password = process.env.HUB_PASSWORD;
-  const token = (await cookies()).get("hub_access")?.value || "";
-  const [expiry, signature] = token.split(".");
-  if (
-    !password ||
-    !/^\d+\.[a-f0-9]{64}$/.test(token) ||
-    Number(expiry) <= Date.now()
-  )
-    notFound();
-  const expected = createHmac("sha256", password)
-    .update("hub:" + expiry)
-    .digest();
-  if (!timingSafeEqual(expected, Buffer.from(signature, "hex"))) notFound();
+  if (requiresPassword()) {
+    const password = process.env.HUB_PASSWORD;
+    const token = (await cookies()).get("hub_access")?.value || "";
+    const [expiry, signature] = token.split(".");
+    if (
+      !password ||
+      !/^\d+\.[a-f0-9]{64}$/.test(token) ||
+      Number(expiry) <= Date.now()
+    )
+      notFound();
+    const expected = createHmac("sha256", password)
+      .update("hub:" + expiry)
+      .digest();
+    if (!timingSafeEqual(expected, Buffer.from(signature, "hex"))) notFound();
+  }
   const url = process.env.SUPABASE_URL;
   const key =
     process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
