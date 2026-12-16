@@ -1,23 +1,25 @@
 "use client";
-import { useState } from "react";
-
 import { Card, date } from "./ui";
+import LibraryTools from "./LibraryTools";
+
 export default function Lessons({ lessons }) {
-  const [order, set] = useState(-1);
   return (
-    <>
-      <select
-        className="mb-6"
-        aria-label="Lesson order"
-        value={order}
-        onChange={(e) => set(Number(e.target.value))}
-      >
-        <option value="-1">Newest first</option>
-        <option value="1">Oldest first</option>
-      </select>
-      <div className="resources">
-        {[...lessons]
-          .sort((a, b) => order * a.date.localeCompare(b.date))
+    <LibraryTools
+      name="lessons"
+      items={lessons}
+      fields={(l) => [l.title, l.speaker, l.summary, date(l.date)]}
+      filter="Lesson order"
+      options={[
+        ["", "Newest first"],
+        ["oldest", "Oldest first"],
+      ]}
+    >
+      {(rows, order) =>
+        rows
+          .sort(
+            (a, b) =>
+              (order === "oldest" ? 1 : -1) * a.date.localeCompare(b.date),
+          )
           .map((l) => (
             <Card
               key={l.id}
@@ -27,8 +29,8 @@ export default function Lessons({ lessons }) {
               link={l.link}
               action="Open"
             />
-          ))}
-      </div>
-    </>
+          ))
+      }
+    </LibraryTools>
   );
 }

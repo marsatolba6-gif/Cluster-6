@@ -1,18 +1,22 @@
 import { getPhotos } from "../../lib/content";
 import Gallery from "../../components/Gallery";
-import { SectionHero } from "../../components/ui";
+import Library from "../../components/Library";
+
 export default async function Page() {
   const photos = await getPhotos();
   return (
-    <>
-      <SectionHero count={photos.length} unit="photo">
-        Cluster <em>photos.</em>
-      </SectionHero>
-      {photos.length ? (
-        <Gallery photos={photos} />
-      ) : (
-        <p className="empty">No photos yet.</p>
-      )}
-    </>
+    <Library
+      section="photos"
+      chapter="III"
+      count={photos.length}
+      unit="photo"
+      title={
+        <>
+          Cluster <em>photos.</em>
+        </>
+      }
+    >
+      <Gallery photos={photos} />
+    </Library>
   );
 }

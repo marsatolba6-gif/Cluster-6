@@ -1,18 +1,22 @@
 import { getLessons } from "../../lib/content";
 import Lessons from "../../components/Lessons";
-import { SectionHero } from "../../components/ui";
+import Library from "../../components/Library";
+
 export default async function Page() {
   const lessons = await getLessons();
   return (
-    <>
-      <SectionHero count={lessons.length} unit="lesson">
-        Weekly <em>lessons.</em>
-      </SectionHero>
-      {lessons.length ? (
-        <Lessons lessons={lessons} />
-      ) : (
-        <p className="empty">No lessons yet.</p>
-      )}
-    </>
+    <Library
+      section="lessons"
+      chapter="II"
+      count={lessons.length}
+      unit="lesson"
+      title={
+        <>
+          Weekly <em>lessons.</em>
+        </>
+      }
+    >
+      <Lessons lessons={lessons} />
+    </Library>
   );
 }

@@ -1,0 +1,133 @@
+.library .hero {
+  padding-block: clamp(32px, 4vw, 64px);
+}
+.library h1 {
+  font-size: clamp(2.3rem, 10vw, 5.5rem);
+  margin-top: 16px;
+}
+.library-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+  gap: 14px;
+}
+.library-tools label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: var(--rule);
+}
+.library-tools label:focus-within {
+  border-color: var(--accent);
+}
+.library-tools svg {
+  color: var(--accent);
+  flex: none;
+}
+.library-tools input {
+  width: 100%;
+  border: 0;
+}
+.library-tools select {
+  text-overflow: ellipsis;
+}
+.library-results,
+.library-index {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+.library-results small {
+  margin: 0;
+}
+.library-results button,
+.library .entry .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: end;
+  min-height: 44px;
+}
+.library .entry {
+  padding-block: 6px;
+}
+.library .entry summary {
+  min-height: 40px;
+}
+.library .entry summary::after {
+  color: var(--accent);
+}
+.library .entry small {
+  line-height: 1.35;
+}
+.library .entry details {
+  min-width: 0;
+}
+.library .entry details[open] summary span {
+  overflow-wrap: anywhere;
+}
+.library-album {
+  border-top: var(--rule);
+  padding-block: 18px;
+  overflow-wrap: anywhere;
+}
+.library-album h2 {
+  font-size: 26px;
+  padding-bottom: 14px;
+}
+.library-album .group {
+  min-width: 0;
+}
+.library-album dialog button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+}
+.library-index {
+  margin-top: 30px;
+  border-block: var(--rule);
+  font: clamp(16px, 3vw, 24px) var(--display);
+}
+.library-index a {
+  padding: 16px 0;
+}
+.library-index [aria-current],
+.library-index a:hover span {
+  color: var(--accent);
+}
+.library-index span {
+  margin-right: 3px;
+}
+@media (max-width: 480px) {
+  .library-tools svg {
+    display: none;
+  }
+  .library-index span {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .library .entry .action {
+    font-size: 13px;
+  }
+}
+@media (min-width: 640px) {
+  .library-tools {
+    grid-template-columns: 1fr minmax(200px, 28%);
+    gap: 28px;
+  }
+  .library-index {
+    justify-content: start;
+    gap: clamp(32px, 6vw, 90px);
+  }
+}
+@media (min-width: 1024px) {
+  .library .entry {
+    padding-block: 14px;
+  }
+  .library .entry p {
+    max-width: none;
+  }
+}
+.library .entry .action {
+  gap: 5px;
+}

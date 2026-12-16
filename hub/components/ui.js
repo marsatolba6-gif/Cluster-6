@@ -1,3 +1,4 @@
+import { ArrowUpRight, Download } from "lucide-react";
 import { site } from "../config/site";
 export function SectionHero({ children, count, unit }) {
   return (
@@ -41,7 +42,12 @@ export function Card({
       </details>
       <a className="action" href={link} download={download}>
         {action}
-        <span className="sr-only"> {title}</span> ↗
+        <span className="sr-only"> {title}</span>
+        {download ? (
+          <Download size={15} aria-hidden="true" />
+        ) : (
+          <ArrowUpRight size={15} aria-hidden="true" />
+        )}
       </a>
     </article>
   );

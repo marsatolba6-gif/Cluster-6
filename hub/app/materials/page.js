@@ -1,18 +1,22 @@
 import { getMaterials } from "../../lib/content";
 import Materials from "../../components/Materials";
-import { SectionHero } from "../../components/ui";
+import Library from "../../components/Library";
+
 export default async function Page() {
   const materials = await getMaterials();
   return (
-    <>
-      <SectionHero count={materials.length} unit="resource">
-        Group <em>materials.</em>
-      </SectionHero>
-      {materials.length ? (
-        <Materials materials={materials} />
-      ) : (
-        <p className="empty">No materials yet.</p>
-      )}
-    </>
+    <Library
+      section="materials"
+      chapter="I"
+      count={materials.length}
+      unit="resource"
+      title={
+        <>
+          Group <em>materials.</em>
+        </>
+      }
+    >
+      <Materials materials={materials} />
+    </Library>
   );
 }
