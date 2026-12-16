@@ -3,6 +3,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "demo:seed": "node --env-file-if-exists=.env.local scripts/demo.mjs seed",
+    "demo:wipe": "node scripts/demo.mjs wipe",
+    "prebuild": "node scripts/demo.mjs build",
     "build": "next build",
     "start": "next start"
   },

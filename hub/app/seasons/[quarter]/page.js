@@ -42,9 +42,7 @@ function Resources({ title, items, href }) {
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="empty">Not yet reported</p>
-      )}
+      ) : null}
       <Link className="action" href={href}>
         All {title.toLowerCase()} →
       </Link>
@@ -88,36 +86,43 @@ export default async function Season({ params }) {
         <span className="accent">{status}</span> · {date(season.start)} –{" "}
         {date(windowEnd)} · Manila time
       </p>
-      <section aria-label="Quarter totals" className="story season-totals">
-        {metrics.map(([name, copy], i) => (
-          <article key={name}>
-            <h2>{name}</h2>
-            <strong>
-              <Figure value={season.counts[i]} />
-            </strong>
-            <p>{copy}</p>
-          </article>
-        ))}
-      </section>
-      <section className="story">
-        <div className="report-heading">
-          <div className="label">Q{q} / Growth ladder</div>
-          <h2>
-            Levels on <em>record.</em>
-          </h2>
-          <p>
-            {season.future
-              ? "Reporting begins when the quarter opens."
-              : season.current
-                ? "Active people by assigned level as of today."
-                : "Levels at quarter end, reconstructed from creation dates and recorded changes. Includes people archived since registration."}
-          </p>
-        </div>
-        <GrowthLadder levels={names} counts={season.ladder}>
-          People on record, not a measure of discipleship outcomes. Unassigned
-          levels are excluded. Bars scale to the largest group in this quarter.
-        </GrowthLadder>
-      </section>
+      {season.counts.some(Boolean) ? (
+        <section aria-label="Quarter totals" className="story season-totals">
+          {metrics.map(([name, copy], i) => (
+            <article key={name}>
+              <h2>{name}</h2>
+              <strong>
+                <Figure value={season.counts[i]} />
+              </strong>
+              <p>{copy}</p>
+            </article>
+          ))}
+        </section>
+      ) : (
+        <p className="empty">Not yet reported</p>
+      )}
+      {season.ladder.some(Boolean) && (
+        <section className="story">
+          <div className="report-heading">
+            <div className="label">Q{q} / Growth ladder</div>
+            <h2>
+              Levels on <em>record.</em>
+            </h2>
+            <p>
+              {season.future
+                ? "Reporting begins when the quarter opens."
+                : season.current
+                  ? "Active people by assigned level as of today."
+                  : "Levels at quarter end, reconstructed from creation dates and recorded changes. Includes people archived since registration."}
+            </p>
+          </div>
+          <GrowthLadder levels={names} counts={season.ladder}>
+            People on record, not a measure of discipleship outcomes. Unassigned
+            levels are excluded. Bars scale to the largest group in this
+            quarter.
+          </GrowthLadder>
+        </section>
+      )}
       <div className="season-resources">
         <Resources title="Lessons" items={season.lessons} href="/lessons" />
         <Resources

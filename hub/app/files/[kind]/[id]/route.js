@@ -1,8 +1,10 @@
+import { demoEnabled } from "../../../../lib/demo.mjs";
 import { viewerDatabase } from "../../../../lib/content";
 export const dynamic = "force-dynamic";
 
 // Use row IDs, never an arbitrary Storage path provided by a browser.
 export async function GET(request, { params }) {
+  if (demoEnabled()) return new Response(null, { status: 404 });
   const db = await viewerDatabase();
   const { kind, id } = await params;
   const missing = () =>

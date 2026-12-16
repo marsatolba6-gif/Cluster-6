@@ -59,7 +59,7 @@
   padding: 0;
 }
 .person-history .fine-print {
-  font-size: 13px;
+  font-size: 14px;
 }
 .history-label,
 .person-history .empty {
@@ -77,8 +77,8 @@
   letter-spacing: 0.04em;
 }
 .change-kind {
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--accent-text);
+  font-size: 14px;
   margin: 6px 0 2px;
 }
 html:has(.person-history[open]) {
@@ -86,6 +86,6 @@ html:has(.person-history[open]) {
 }
 @media (max-width: 400px) {
   .roster .md\:hidden button {
-    font-size: 13px;
+    font-size: 14px;
   }
 }

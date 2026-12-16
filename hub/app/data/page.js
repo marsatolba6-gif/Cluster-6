@@ -9,7 +9,11 @@ export default async function Page() {
       <SectionHero>
         Leadership <em>data.</em>
       </SectionHero>
-      <DataTable people={people} levels={levels} />
+      {people.length ? (
+        <DataTable people={people} levels={levels} />
+      ) : (
+        <p className="empty">No records yet</p>
+      )}
     </>
   );
 }

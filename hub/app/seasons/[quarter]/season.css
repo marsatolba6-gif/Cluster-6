@@ -17,8 +17,8 @@
   padding-right: 0;
 }
 .quarter-picker [aria-current] {
-  color: var(--accent);
-  border-bottom: 2px solid var(--primary);
+  color: var(--accent-text);
+  border-bottom: 2px solid var(--accent);
 }
 .season-page .window {
   margin-top: 20px;
@@ -41,7 +41,7 @@
   padding-bottom: 12px;
 }
 .season-totals p {
-  font-size: 13px;
+  font-size: 14px;
   max-width: 31ch;
 }
 .season-page .ladder strong {
@@ -63,7 +63,7 @@
   overflow-wrap: anywhere;
 }
 .season-resources li a span:last-child {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .season-resources .action {
   display: inline-block;
@@ -80,7 +80,7 @@
 }
 @media (max-width: 360px) {
   .quarter-picker {
-    font-size: 13px;
+    font-size: 14px;
   }
   .quarter-picker a {
     padding-inline: 6px;

@@ -18,18 +18,15 @@ export default function Library({
         </div>
         <div className="title-line">
           <h1>{title}</h1>
-          <span className="label">
-            {count
-              ? `${count} ${unit}${count === 1 ? "" : "s"} in library`
-              : "— Not yet reported"}
-          </span>
+          {count > 0 && (
+            <span className="label">
+              {count} {unit}
+              {count === 1 ? "" : "s"} in library
+            </span>
+          )}
         </div>
       </div>
-      {count ? (
-        children
-      ) : (
-        <p className="empty">No {section} posted yet. Check back soon.</p>
-      )}
+      {count ? children : <p className="empty">No records yet</p>}
       <nav aria-label="Library" className="library-index">
         {["Materials", "Lessons", "Photos"].map((name, i) => (
           <Link

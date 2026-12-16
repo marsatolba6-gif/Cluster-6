@@ -23,66 +23,81 @@ export default async function Home() {
   const data = report(inputs, events, names, now);
   return (
     <>
-      <div className="overview">
-        <SectionHero>
-          Leadership, <em>recorded.</em>
-        </SectionHero>
-        <section className="snapshot" aria-label="Active roster summary">
-          <div className="flex justify-between items-center">
-            <span className="label">Active roster</span>
-            <span className="asof">{date(now)}</span>
-          </div>
-          <dl>
-            {["People", "Leaders", "Disciples"].map((label, i) => (
-              <div key={label}>
-                <dt>
-                  {label}
-                  <span className="sr-only">
-                    {" "}
-                    · Active records only, excluding archived people
-                  </span>
-                </dt>
-                <dd>
-                  <Figure value={[data.total, ...data.roles][i]} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <Link className="accent" href="/data">
-            View roster <span aria-hidden="true">→</span>
-          </Link>
-        </section>
-      </div>
-      <div className="bulletin grid lg:grid-cols-2 gap-8 lg:gap-16">
-        <section>
-          <h2>
-            Announcements{" "}
-            {announcements.length > 0 && (
-              <span title="Published posts only">{announcements.length}</span>
-            )}
-          </h2>
-          {!announcements.length && <p>Nothing posted yet. Check back soon.</p>}
-          {[...announcements]
-            .sort((a, b) => b.date.localeCompare(a.date))
-            .map((a) => (
-              <article className="record" key={a.id}>
-                <Stamp value={a.date} />
-                <div>
-                  <h3>
-                    {a.important && (
-                      <span className="dot" title="Important">
-                        <span className="sr-only">Important. </span>
-                      </span>
-                    )}
-                    {a.title}
-                  </h3>
-                  <p>{a.description}</p>
+      <div>
+        <div className="overview">
+          <SectionHero>
+            Leadership, <em>recorded.</em>
+          </SectionHero>
+          <section className="snapshot" aria-label="Active roster summary">
+            <div className="flex justify-between items-center">
+              <span className="label">Active roster</span>
+              <span className="asof">{date(now)}</span>
+            </div>
+            <dl>
+              {["People", "Leaders", "Disciples"].map((label, i) => (
+                <div key={label}>
+                  <dt>
+                    {label}
+                    <span className="sr-only">
+                      {" "}
+                      · Active records only, excluding archived people
+                    </span>
+                  </dt>
+                  <dd>
+                    <Figure value={[data.total, ...data.roles][i]} />
+                  </dd>
                 </div>
-              </article>
-            ))}
-        </section>
-        <Events events={events} now={now} />
+              ))}
+            </dl>
+            <Link className="accent" href="/data">
+              View roster <span aria-hidden="true">→</span>
+            </Link>
+          </section>
+        </div>
+        {(!data.total ||
+          !announcements.length ||
+          !events.length ||
+          data.annual.includes(null)) && (
+          <p className="records-note">Records appear here as they're added.</p>
+        )}
       </div>
+      {!announcements.length && !events.length ? (
+        <section className="bulletin">
+          <h2>Announcements and upcoming events</h2>
+          <p>No records yet</p>
+        </section>
+      ) : (
+        <div className="bulletin grid lg:grid-cols-2 gap-8 lg:gap-16">
+          <section>
+            <h2>
+              Announcements{" "}
+              {announcements.length > 0 && (
+                <span title="Published posts only">{announcements.length}</span>
+              )}
+            </h2>
+            {!announcements.length && <p>No records yet</p>}
+            {[...announcements]
+              .sort((a, b) => b.date.localeCompare(a.date))
+              .map((a) => (
+                <article className="record" key={a.id}>
+                  <Stamp value={a.date} />
+                  <div>
+                    <h3>
+                      {a.important && (
+                        <span className="dot" title="Important">
+                          <span className="sr-only">Important. </span>
+                        </span>
+                      )}
+                      {a.title}
+                    </h3>
+                    <p>{a.description}</p>
+                  </div>
+                </article>
+              ))}
+          </section>
+          <Events events={events} now={now} />
+        </div>
+      )}
       <HomeReport data={data} levels={names} />
     </>
   );

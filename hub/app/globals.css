@@ -1,14 +1,27 @@
 @import "tailwindcss";
 body {
-  --canvas: #000000;
-  --ink: #f7f2ec;
+  --bg: #08090b;
+  --surface: #111317;
+  --border: #303238;
+  --text: #f7f2ec;
+  --text-muted: #adb2be;
+  --canvas: var(--bg);
+  --ink: var(--text);
+  --primary: var(--accent);
+  --level-1: var(--accent);
+  --level-2: color-mix(in srgb, var(--accent) 80%, var(--text));
+  --level-3: color-mix(in srgb, var(--accent) 60%, var(--text));
+  --level-4: color-mix(in srgb, var(--accent) 39%, var(--text));
+  --level-5: color-mix(in srgb, var(--accent) 18%, var(--text));
+  --nav-height: calc(4.25rem + 1px);
+  --section-gap: 72px;
   background: var(--canvas);
   color: var(--ink);
   font:
-    16px/1.55 Arial,
+    16px/1.6 var(--font-inter),
     sans-serif;
   color-scheme: dark;
-  --rule: 1px solid #303030;
+  --rule: 1px solid var(--border);
   --display: Georgia, "Times New Roman", serif;
 }
 .wrap {
@@ -35,11 +48,11 @@ time,
 .stats small,
 summary {
   font:
-    11px/1.6 Arial,
+    12px/1.6 var(--font-inter),
     sans-serif;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: #acafba;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
 }
 h1 {
   font-size: clamp(min(3rem, 13vw), 7.4vw, 6.4rem);
@@ -51,7 +64,7 @@ h1 em,
 .stats strong,
 .accent,
 .action {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 h2,
 .chapters strong {
@@ -68,13 +81,13 @@ h3 {
 }
 p,
 small {
-  color: #c1c3ca;
-  font-size: 14px;
+  color: var(--text-muted);
+  font-size: 16px;
   line-height: 1.6;
   margin-top: 6px;
 }
 small {
-  font-size: 13px;
+  font-size: 14px;
 }
 .record,
 .entry,
@@ -95,11 +108,11 @@ time {
 }
 time span {
   display: block;
-  color: #acafba;
+  color: var(--text-muted);
 }
 .dot {
   display: inline-block;
-  background: var(--accent);
+  background: var(--accent-text);
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -108,7 +121,7 @@ time span {
 .past,
 .past p,
 .past small {
-  color: #acafba;
+  color: var(--text-muted);
 }
 .chapters {
   margin-top: clamp(56px, 7vw, 100px);
@@ -125,13 +138,13 @@ time span {
 }
 header,
 #navigation {
-  background: #000000;
+  background: var(--bg);
 }
 header {
   border-bottom: var(--rule);
 }
 thead {
-  background: #141414;
+  background: var(--surface);
 }
 th,
 td {
@@ -178,7 +191,7 @@ td {
 }
 .entry small,
 .action {
-  font-size: clamp(11px, 3.4vw, 14px);
+  font-size: 14px;
 }
 .entry h2 {
   font-size: 23px;
@@ -199,7 +212,7 @@ td {
     text-align: right;
   }
   .entry small {
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 .stats {
@@ -228,11 +241,11 @@ select {
 }
 option,
 dialog {
-  background: #000000;
-  color: #f7f2ec;
+  background: var(--bg);
+  color: var(--text);
 }
 input::placeholder {
-  color: #c1c3ca;
+  color: var(--text-muted);
 }
 button,
 summary,
@@ -248,13 +261,13 @@ a:hover,
 button:hover,
 summary:hover,
 .chapters a:hover strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .action:hover {
   text-decoration: underline;
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 4px;
 }
 dialog {
@@ -262,7 +275,7 @@ dialog {
   width: min(90vw, 960px);
 }
 dialog::backdrop {
-  background: #000000;
+  background: var(--bg);
 }
 @media (max-width: 720px) {
   .chapters a {
@@ -273,8 +286,8 @@ dialog::backdrop {
     grid-area: 2/2/3/4;
   }
   .label {
-    font-size: 10px;
-    letter-spacing: 0.075em;
+    font-size: 12px;
+    letter-spacing: 0.12em;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -299,12 +312,15 @@ dialog::backdrop {
 }
 
 /* Dashboard and shared editorial headings */
-h1 em,
+h1 em {
+  color: var(--text);
+}
+.overview h1 em,
 .stats strong {
-  color: var(--primary);
+  color: var(--accent);
 }
 body {
-  accent-color: var(--primary);
+  accent-color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 ::selection {
@@ -324,7 +340,7 @@ body {
   align-items: end;
 }
 .mark i {
-  background: var(--primary);
+  background: var(--accent);
   width: 4px;
   height: 10px;
 }
@@ -349,13 +365,13 @@ body {
   display: grid;
   align-items: end;
   gap: clamp(34px, 5vw, 80px);
-  padding: clamp(44px, 5.5vw, 82px) 0;
+  padding: clamp(44px, 5.5vw, 82px) 0 0;
 }
 .overview .hero {
   padding: 0;
 }
 .overview h1 {
-  font-size: clamp(3rem, 16.8vw, 6.25rem);
+  font-size: clamp(4rem, 16vw, 9rem);
   line-height: 0.91;
   margin-left: -0.035em;
 }
@@ -366,8 +382,8 @@ body {
   font-size: 14px;
 }
 .asof {
-  color: #acafba;
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: 14px;
 }
 .snapshot dl {
   display: grid;
@@ -381,8 +397,8 @@ body {
   flex-direction: column-reverse;
 }
 .snapshot dt {
-  color: #c1c3ca;
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: 14px;
   padding-top: 6px;
 }
 .snapshot dd {
@@ -390,7 +406,7 @@ body {
   letter-spacing: -0.04em;
 }
 .snapshot dl div:first-child dd {
-  color: var(--primary);
+  color: var(--accent);
 }
 .snapshot a:hover,
 .chapters a:hover .accent {
@@ -407,7 +423,7 @@ body {
   padding-bottom: 18px;
 }
 .bulletin h2 span {
-  color: var(--accent);
+  color: var(--accent-text);
   font: 14px Arial;
   letter-spacing: 0;
 }
@@ -418,7 +434,7 @@ body {
   padding: 20px 0;
 }
 .chapters {
-  margin-top: clamp(38px, 4vw, 64px);
+  margin-top: var(--section-gap);
 }
 .chapters a {
   padding: 16px 0;
@@ -439,10 +455,10 @@ figcaption {
   padding-left: clamp(10px, 3vw, 42px);
 }
 .stats small {
-  font-size: clamp(9px, 2.65vw, 11px);
+  font-size: 12px;
 }
 tbody tr:hover {
-  background: #101010;
+  background: var(--surface);
 }
 .roster button {
   min-height: 40px;
@@ -452,17 +468,17 @@ tbody tr:hover {
 }
 input:focus,
 select:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 main section button.group:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 @media (min-width: 900px) {
   .overview {
     grid-template-columns: 1.55fr 1fr;
   }
   .overview h1 {
-    font-size: clamp(80px, 9.3vw, 126px);
+    font-size: clamp(4rem, 10vw, 9rem);
   }
   .snapshot {
     margin-bottom: 5px;
@@ -493,5 +509,76 @@ main section button.group:hover {
   }
   .roster .stats small {
     letter-spacing: 0.025em;
+  }
+}
+
+@media (min-width: 768px) {
+  body {
+    --section-gap: 112px;
+  }
+}
+main,
+main section,
+.record[id],
+.chapters,
+main [id] {
+  scroll-margin-top: var(--nav-height);
+}
+.bulletin {
+  margin-top: var(--section-gap);
+}
+.records-note {
+  font-size: 14px;
+  margin-top: 24px;
+}
+.bulletin h2 {
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  align-items: baseline;
+}
+.bulletin h2 span,
+.empty,
+.bulletin section > p,
+.snapshot dt {
+  color: var(--text-muted);
+}
+.empty,
+.bulletin section > p {
+  font-size: 16px;
+}
+p,
+small,
+figcaption {
+  max-width: 65ch;
+  font-weight: 400;
+}
+.label,
+time,
+.past summary,
+.stats small {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+.demo-badge {
+  color: var(--text-muted);
+  font:
+    400 14px/1.6 var(--font-inter),
+    sans-serif;
+  letter-spacing: 0;
+  border: var(--rule);
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  #navigation {
+    gap: 14px;
+  }
+}
+@media (max-width: 350px) {
+  .brand {
+    font-size: 22px;
+    gap: 8px;
+  }
+  .overview h1 {
+    letter-spacing: -0.065em;
   }
 }

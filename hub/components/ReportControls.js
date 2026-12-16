@@ -35,7 +35,7 @@ export function Figure({ value }) {
   return value == null ? (
     <span className="unreported">
       <span aria-hidden="true">—</span>
-      <small>Not yet reported</small>
+      <span className="sr-only">Not yet reported</span>
     </span>
   ) : (
     <>

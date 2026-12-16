@@ -1,14 +1,6 @@
-/* The five rungs share the site's blues. Text stays independently legible. */
-body {
-  --level-1: var(--primary);
-  --level-2: color-mix(in srgb, var(--primary) 52%, var(--accent));
-  --level-3: var(--accent);
-  --level-4: color-mix(in srgb, var(--accent) 78%, var(--ink));
-  --level-5: color-mix(in srgb, var(--accent) 55%, var(--ink));
-}
 .story {
-  margin-top: clamp(64px, 8vw, 116px);
-  scroll-margin-top: 90px;
+  margin-top: var(--section-gap);
+  scroll-margin-top: var(--nav-height);
 }
 .report-heading {
   display: grid;
@@ -16,7 +8,7 @@ body {
   margin-bottom: 28px;
 }
 .report-heading h2 {
-  font-size: clamp(36px, 6vw, 84px);
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
   line-height: 1.05;
   letter-spacing: -0.045em;
   padding: 0;
@@ -24,7 +16,7 @@ body {
 }
 .report-heading em,
 .moment strong {
-  color: var(--primary);
+  color: var(--text);
 }
 .report-heading p,
 .year-grid p {
@@ -46,20 +38,8 @@ footer a:hover {
   letter-spacing: -0.04em;
 }
 .unreported {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.unreported small {
-  font:
-    normal 12px/1.35 Arial,
-    sans-serif;
-  letter-spacing: 0;
-  margin: 0;
-  color: var(--level-5);
-}
-.snapshot .unreported small {
-  font-size: clamp(10px, 2.8vw, 12px);
+  color: var(--text-muted);
+  font-weight: 400;
 }
 .snapshot dl div {
   justify-content: end;
@@ -78,7 +58,7 @@ footer a:hover {
   gap: 12px;
 }
 .ladder .label {
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
 }
 .ladder strong {
   color: var(--tone);
@@ -100,11 +80,12 @@ footer a:hover {
 }
 .story figcaption,
 .fine {
-  font-size: 13px;
-  color: inherit;
-  line-height: 1.65;
+  font-size: 14px;
+  color: var(--text-muted);
+  font-weight: 400;
+  line-height: 1.6;
   margin-top: 20px;
-  max-width: 84ch;
+  max-width: 65ch;
 }
 .year-grid,
 .seasons,
@@ -129,7 +110,7 @@ footer {
   position: relative;
 }
 .year-grid h3 {
-  font-size: 15px;
+  font-size: 16px;
   padding-right: 26px;
   min-height: 3.1em;
 }
@@ -138,14 +119,14 @@ footer {
 }
 .year-grid p,
 .rail p {
-  font-size: 13px;
+  font-size: 14px;
 }
 .hint button {
   position: absolute;
   right: -6px;
   top: 11px;
   padding: 9px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .hint [role="tooltip"] {
   position: absolute;
@@ -153,7 +134,7 @@ footer {
   right: 0;
   z-index: 2;
   max-width: 100%;
-  background: var(--canvas);
+  background: var(--surface);
   color: inherit;
   border: var(--rule);
   padding: 12px;
@@ -184,7 +165,7 @@ footer,
 }
 .seasons h3 span {
   font:
-    13px Arial,
+    14px var(--font-inter),
     sans-serif;
   letter-spacing: 0;
 }
@@ -198,15 +179,10 @@ footer,
 .seasons dd {
   text-align: right;
 }
-.seasons .unreported {
-  flex-direction: row;
-  align-items: center;
-  gap: 5px;
-}
 .seasons a:hover {
   color: inherit;
   text-decoration: none;
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 .rail-tools {
   justify-content: end;
@@ -237,7 +213,7 @@ footer,
   margin: 14px 0;
 }
 .rail summary {
-  color: var(--accent);
+  color: var(--accent-text);
   padding: 14px 4px;
 }
 .rail summary:focus-visible {
@@ -250,7 +226,7 @@ footer,
   overflow-wrap: anywhere;
 }
 footer {
-  margin-top: 60px;
+  margin-top: var(--section-gap);
   flex-wrap: wrap;
 }
 footer nav {
@@ -292,7 +268,7 @@ footer a {
     width: 100%;
   }
   .ladder .label {
-    font-size: clamp(10px, 1.1vw, 13px);
+    font-size: 12px;
   }
 }
 @media (min-width: 960px) {
@@ -301,10 +277,6 @@ footer a {
   }
   .seasons {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .seasons .unreported {
-    flex-direction: column;
-    align-items: end;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -323,7 +295,7 @@ footer a {
 }
 @keyframes rise {
   from {
-    opacity: 0.82;
+    opacity: 0.98;
     transform: translateY(8px);
   }
   to {
@@ -348,19 +320,10 @@ footer a {
 }
 
 .story .label {
-  letter-spacing: 0.09em;
+  letter-spacing: 0.12em;
 }
 .story .report-heading a {
   white-space: nowrap;
-}
-@media (max-width: 360px) {
-  .snapshot .unreported small {
-    max-width: 10ch;
-  }
-  .seasons .unreported {
-    flex-direction: column;
-    align-items: end;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .story * {
@@ -373,9 +336,6 @@ footer a {
 }
 .report-heading h2 {
   grid-column: 1/-1;
-}
-.story .unreported small {
-  color: var(--level-5);
 }
 .story strong,
 .snapshot dd {
@@ -392,7 +352,7 @@ footer a {
     max-width: 300px;
   }
   .report-heading h2 {
-    font-size: clamp(30px, 9vw, 46px);
+    font-size: 2.25rem;
   }
 }
 @media (max-width: 619px) {
@@ -404,13 +364,9 @@ footer a {
     min-width: 0;
     max-width: none;
   }
-  .ladder .unreported small {
-    white-space: nowrap;
-    font-size: 11px;
-  }
   .ladder .label {
-    font-size: clamp(9px, 2.5vw, 12px);
-    letter-spacing: 0.04em;
+    font-size: 12px;
+    letter-spacing: 0.12em;
   }
 }
 .story .rail article h3 {
@@ -424,4 +380,51 @@ footer a {
 .rail summary,
 .hint button {
   touch-action: manipulation;
+}
+
+.story.empty {
+  margin-top: var(--section-gap);
+}
+.story .label,
+.rail summary {
+  letter-spacing: 0.12em;
+  font-size: 12px;
+}
+.report-heading p,
+.moment p,
+.rail details p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.story figcaption,
+.fine,
+.year-grid p,
+.rail article > p,
+.seasons p,
+.hint [role="tooltip"] {
+  font-size: 14px;
+  color: var(--text-muted);
+  font-weight: 400;
+  max-width: min(100%, 65ch);
+}
+.hint button {
+  min-height: 44px;
+  min-width: 44px;
+  top: 8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.hint button:hover {
+  color: var(--accent-text);
+}
+@media (min-width: 620px) and (max-width: 779px) {
+  .ladder {
+    grid-template-columns: 1fr;
+  }
+  .ladder li {
+    margin: 0 0 0 calc(var(--step) * 4%);
+    display: grid;
+  }
 }

@@ -101,7 +101,14 @@ export function report(
     counts,
     roles,
     total: active.length || null,
-    movers: changes.length ? new Set(ups.map((h) => h.person_id)).size : null,
+    // A dated lesson or elapsed event is a proxy, not verified attendance.
+    annual: [
+      series[0].filter(inYear).length || null,
+      changes.length ? new Set(ups.map((h) => h.person_id)).size : null,
+      series[2].filter(inYear).length || null,
+      series[3].filter(inYear).length || null,
+      past.length || null,
+    ],
     seasons,
     moments: moments.sort((a, b) => b.date.localeCompare(a.date)),
     next: events.find((e) => Date.parse(e.start) >= now),

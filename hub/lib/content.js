@@ -1,4 +1,6 @@
 import "server-only";
+import { readFile } from "node:fs/promises";
+import { demoEnabled } from "./demo.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -40,8 +42,31 @@ export const viewerDatabase = cache(async function viewerDatabase() {
   });
 });
 
+// Demo rows are already sorted, published and active. Resolve the same
+// column aliases as the database. Never fall back to live data after a wipe.
+const fixture = cache(async () => {
+  try {
+    return JSON.parse(await readFile(process.cwd() + "/.demo.json", "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw error;
+  }
+});
+async function demoRows(table, fields) {
+  const data = await fixture();
+  return (data[table] || []).map((row) =>
+    Object.fromEntries(
+      fields.split(",").map((field) => {
+        const [key, source = key] = field.split(":");
+        return [key, row[source] ?? row[key]];
+      }),
+    ),
+  );
+}
+
 // The query builder is created afresh for each page. Keep a stable ID tie-breaker.
 async function rows(table, fields, configure = (q) => q) {
+  if (demoEnabled()) return demoRows(table, fields);
   const db = await viewerDatabase();
   const result = [];
   for (;;) {

@@ -34,7 +34,7 @@ export default function Events({ events, now }) {
       {upcoming.length ? (
         upcoming.map(row)
       ) : (
-        <p>No upcoming events yet. Check back for the next date.</p>
+        <p>{past.length ? "No upcoming dates." : "No records yet"}</p>
       )}
       {past.length > 0 && (
         <details className="past">

@@ -28,7 +28,7 @@ export function Shortcuts() {
     </nav>
   );
 }
-export default function Navbar() {
+export default function Navbar({ demo }) {
   const current = usePathname(),
     [open, set] = useState(false),
     toggle = useRef();
@@ -37,7 +37,8 @@ export default function Navbar() {
     <header
       className="sticky top-0 z-10"
       onBlur={(e) => {
-        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) set(false);
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+          set(false);
       }}
       onKeyDown={(e) => {
         if (open && e.key === "Escape") {
@@ -54,6 +55,7 @@ export default function Navbar() {
             <i />
           </span>
           {site.name}
+          {demo && <span className="demo-badge">Demo data</span>}
         </Link>
         <button
           className="md:hidden p-2"
@@ -78,7 +80,7 @@ export default function Navbar() {
               href={path(name)}
               onClick={() => set(false)}
               aria-current={current === path(name) ? "page" : undefined}
-              className="flex items-center py-4 text-sm font-medium text-white/85 hover:text-white aria-[current]:text-(--accent) aria-[current]:border-b"
+              className="flex items-center py-4 text-sm font-medium text-white/85 hover:text-white aria-[current]:text-(--accent-text) aria-[current]:border-b"
             >
               {name}
             </Link>
