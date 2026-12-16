@@ -5,13 +5,13 @@ export default async function Page() {
   const materials = await getMaterials();
   return (
     <>
-      <SectionHero>
+      <SectionHero count={materials.length} unit="resource">
         Group <em>materials.</em>
       </SectionHero>
       {materials.length ? (
         <Materials materials={materials} />
       ) : (
-        <p>No materials yet.</p>
+        <p className="empty">No materials yet.</p>
       )}
     </>
   );

@@ -34,14 +34,14 @@ export default function DataTable({ people, levels }) {
   function badge(l) {
     return (
       <span
-        className={l === "Multiplying Leader" ? "accent" : "text-[#BDB6AF]"}
+        className={l === "Multiplying Leader" ? "accent" : "text-[#C1C3CA]"}
       >
         {l || "Unassigned"}
       </span>
     );
   }
   return (
-    <div className="grid gap-9">
+    <div className="roster grid gap-9">
       <section>
         <div className="stats">
           {["Total people", ...roles].map((r, i) => (
@@ -53,7 +53,7 @@ export default function DataTable({ people, levels }) {
             </div>
           ))}
         </div>
-        <h2 className="mt-6">Leadership levels</h2>
+        <h2 className="mt-9">Leadership levels</h2>
         {levels.map((l) => {
           const count = people.filter((p) => p.level === l).length;
           return (
@@ -65,12 +65,15 @@ export default function DataTable({ people, levels }) {
               }
             >
               {l}
-              <div className="h-px bg-[#303030]">
+              <div className="h-1 bg-[#242424]">
                 <div
                   className="rounded h-full"
                   style={{
                     width: (100 * count) / (people.length || 1) + "%",
-                    background: "currentColor",
+                    background:
+                      l === "Multiplying Leader"
+                        ? "var(--accent)"
+                        : "var(--primary)",
                   }}
                 />
               </div>

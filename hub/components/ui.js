@@ -1,12 +1,20 @@
 import { site } from "../config/site";
-export function SectionHero({ children }) {
+export function SectionHero({ children, count, unit }) {
   return (
     <div className="hero">
       <div className="label">
         {site.name}　/　Leadership Hub　/　
         {date(new Date(), { year: "numeric" })}
       </div>
-      <h1>{children}</h1>
+      <div className="title-line">
+        <h1>{children}</h1>
+        {count != null && (
+          <span className="label">
+            {count} {unit}
+            {count === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

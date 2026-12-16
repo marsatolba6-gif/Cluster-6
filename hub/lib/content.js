@@ -127,3 +127,8 @@ export async function getPeople() {
   );
   return data.map((p) => ({ ...p, level: p.level ? p.level + " Leader" : "" }));
 }
+
+// The dashboard only needs roles. Names stay on the roster page.
+export async function getActiveRoles() {
+  return rows("people", "role", (q) => q.eq("is_active", true));
+}

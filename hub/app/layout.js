@@ -9,7 +9,7 @@ export const metadata = {
 export default function Layout({ children }) {
   return (
     <html lang="en">
-      <body style={{ "--accent": site.accent }}>
+      <body style={{ "--accent": site.accent, "--primary": site.primary }}>
         <a className="sr-only focus:not-sr-only" href="#main">
           Skip to content
         </a>

@@ -16,7 +16,7 @@ export function Shortcuts() {
   ];
   return (
     <nav aria-label="Chapters" className="chapters">
-      <div className="label mb-5">Chapters</div>
+      <div className="label mb-5">Chapter index</div>
       {sections.slice(1).map((name, i) => (
         <Link key={name} href={path(name)}>
           <span className="label">{["I", "II", "III", "IV"][i]}</span>
@@ -35,7 +35,10 @@ export default function Navbar() {
   useEffect(() => set(false), [current]);
   return (
     <header
-      className="sticky top-0 z-10 "
+      className="sticky top-0 z-10"
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) set(false);
+      }}
       onKeyDown={(e) => {
         if (open && e.key === "Escape") {
           set(false);
@@ -45,6 +48,11 @@ export default function Navbar() {
     >
       <div className="wrap flex h-17 items-center justify-between">
         <Link href="/" onClick={() => set(false)} className="brand">
+          <span className="mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
           {site.name}
         </Link>
         <button

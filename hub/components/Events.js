@@ -23,7 +23,9 @@ export default function Events({ events }) {
   const past = sorted.filter((e) => Date.parse(e.end) <= now).reverse();
   return (
     <section>
-      <h2>Upcoming Events</h2>
+      <h2>
+        Upcoming Events <span>{upcoming.length}</span>
+      </h2>
       {upcoming.length ? upcoming.map(row) : <p>No upcoming events.</p>}
       {past.length > 0 && (
         <details className="past">

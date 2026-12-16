@@ -15,7 +15,7 @@ function equal(a, b) {
 function gate(message = "", status = 401) {
   return new NextResponse(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Private archive</title>
-<style>body{background:#000000;color:#F7F2EC;display:grid;place-items:center;min-height:100svh;margin:0;font:16px Arial}form{width:min(84vw,420px)}small{letter-spacing:.2em;color:#ADA7A1}i{color:${site.accent}}h1{font:normal clamp(42px,7vw,68px) Georgia;letter-spacing:-.05em}input,button{display:block;width:100%;box-sizing:border-box;padding:16px 0;background:none;color:inherit;border:0;border-bottom:1px solid #303030;font:inherit}button{text-align:left;color:${site.accent};cursor:pointer;margin-top:18px}p{color:#BDB6AF}</style>
+<style>body{background:#000000;color:#F7F2EC;display:grid;place-items:center;min-height:100svh;margin:0;font:16px Arial}form{width:min(84vw,420px)}small{letter-spacing:.2em;color:#B4B7C1}i{color:${site.primary}}h1{font:normal clamp(42px,7vw,68px) Georgia;letter-spacing:-.05em}input,button{display:block;width:100%;box-sizing:border-box;padding:16px 0;background:none;color:inherit;border:0;border-bottom:1px solid #303030;font:inherit}button{text-align:left;color:${site.accent};cursor:pointer;margin-top:18px}input:focus-visible,button:focus-visible{outline:2px solid ${site.accent};outline-offset:4px}p{color:#C1C3CA}</style>
 <form method="post" action="/"><small>CLUSTER 6 / PRIVATE</small><h1>Leadership <i>Hub.</i></h1><label>Shared password<input name="password" type="password" autocomplete="current-password" required></label><button>Enter archive →</button><p role="alert">${message}</p></form></html>`,
     {
       status,
