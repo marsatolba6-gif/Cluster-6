@@ -1,9 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 
 const roles = ["Leader", "Disciple"];
 const columns = { name: "Name", role: "Role", level: "Leadership level" };
 export default function DataTable({ people, levels }) {
+  const dialog = useRef(null);
+  const [selected, selectPerson] = useState(null);
+  useEffect(() => {
+    if (selected) dialog.current.showModal();
+  }, [selected]);
+  function historyButton(p) {
+    return (
+      <button
+        className="history-open accent"
+        aria-label={"Level history for " + p.name}
+        aria-haspopup="dialog"
+        onClick={() => selectPerson(p)}
+      >
+        History <span aria-hidden="true">→</span>
+      </button>
+    );
+  }
   const hasLevels = people.some((p) => p.level);
   const [query, search] = useState(""),
     [role, setRole] = useState(""),
@@ -11,10 +28,18 @@ export default function DataTable({ people, levels }) {
     [[key, direction], sort] = useState(["name", 1]);
   // Sort levels by progression, with unassigned people last in ascending order.
   const rank = (l) => (l ? levels.indexOf(l) : levels.length);
+  const normalize = (text) =>
+    text
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, " ");
+  const term = normalize(query);
   const rows = people
     .filter(
       (p) =>
-        p.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+        normalize(p.name).includes(term) &&
         (!role || role === p.role) &&
         (!level || level === (p.level || "Unassigned")),
     )
@@ -27,7 +52,19 @@ export default function DataTable({ people, levels }) {
     );
   function heading(k) {
     return (
-      <button onClick={() => sort([k, key === k ? -direction : 1])}>
+      <button
+        aria-label={
+          columns[k] +
+          (key === k
+            ? direction === 1
+              ? ", ascending"
+              : ", descending"
+            : "") +
+          ". Sort " +
+          (key === k && direction === 1 ? "descending" : "ascending")
+        }
+        onClick={() => sort([k, key === k ? -direction : 1])}
+      >
         {columns[k]} {key === k ? (direction === 1 ? "↑" : "↓") : "↕"}
       </button>
     );
@@ -94,6 +131,10 @@ export default function DataTable({ people, levels }) {
       </section>
       <section>
         <h2>Leadership roster</h2>
+        <p className="roster-note">
+          Search active records or open History to see level changes. Totals
+          above cover the full active roster.
+        </p>
         <div className="grid md:grid-cols-[1fr_auto_auto] my-4 gap-3">
           <input
             type="search"
@@ -123,14 +164,31 @@ export default function DataTable({ people, levels }) {
             ))}
           </select>
         </div>
-        <p role="status">
-          {rows.length
-            ? rows.length + " of " + people.length + " people"
-            : people.length
-              ? "No matching people."
-              : "No active roster has been posted yet."}
-        </p>
-        <table className="hidden md:table w-full mt-4 text-left">
+        <div className="roster-status">
+          <p role="status">
+            {rows.length
+              ? rows.length + " of " + people.length + " people"
+              : people.length
+                ? "No matching people."
+                : "No active roster has been posted yet."}
+          </p>
+          {(query || role || level) && (
+            <button
+              className="accent"
+              onClick={() => {
+                search("");
+                setRole("");
+                setLevel("");
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+        <table
+          aria-label="Active leadership roster"
+          className="hidden md:table w-full mt-4 text-left"
+        >
           <thead>
             <tr>
               {Object.keys(columns).map((k) => (
@@ -148,14 +206,16 @@ export default function DataTable({ people, levels }) {
                   {heading(k)}
                 </th>
               ))}
+              <th className="font-normal text-right">Level history</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((p, i) => (
-              <tr key={i} className="border-t border-[#303030]">
+            {rows.map((p) => (
+              <tr key={p.key} className="border-t border-[#303030]">
                 <td className="py-3">{p.name}</td>
                 <td>{p.role}</td>
                 <td>{badge(p.level)}</td>
+                <td className="text-right">{historyButton(p)}</td>
               </tr>
             ))}
           </tbody>
@@ -168,16 +228,82 @@ export default function DataTable({ people, levels }) {
               </div>
             ))}
           </div>
-          {rows.map((p, i) => (
-            <article className="border-t border-[#303030] py-3" key={i}>
-              <h3>{p.name}</h3>
-              <p className="mt-0 text-[13px]">
-                {p.role} · {badge(p.level)}
-              </p>
+          {rows.map((p) => (
+            <article className="person-row" key={p.key}>
+              <div>
+                <h3>{p.name}</h3>
+                <p className="mt-0 text-[13px]">
+                  {p.role} · {badge(p.level)}
+                </p>
+              </div>
+              {historyButton(p)}
             </article>
           ))}
         </div>
       </section>
+      <dialog
+        ref={dialog}
+        aria-labelledby="history-title"
+        className="person-history"
+        onClose={() => selectPerson(null)}
+      >
+        {selected && (
+          <>
+            <div className="history-top">
+              <span className="label">Level history</span>
+              <button className="accent" onClick={() => dialog.current.close()}>
+                Close ×
+              </button>
+            </div>
+            <h2 id="history-title">{selected.name}</h2>
+            <p>
+              {selected.role} · {badge(selected.level)}
+            </p>
+            <p className="fine-print">
+              Record added {selected.added} · Manila time
+            </p>
+            {selected.history.length ? (
+              <>
+                <div className="history-label label">
+                  Newest first · Manila time
+                </div>
+                <ol>
+                  {selected.history.map(({ from, to, at, when }, i) => {
+                    const label = !from
+                      ? "Level assigned"
+                      : !to
+                        ? "Level cleared"
+                        : levels.indexOf(to + " Leader") >
+                            levels.indexOf(from + " Leader")
+                          ? "Moved up"
+                          : "Moved down";
+                    return (
+                      <li key={at + i}>
+                        <time dateTime={at}>{when}</time>
+                        <div className="change-kind">{label}</div>
+                        <div>
+                          {from || "Unassigned"}{" "}
+                          <span aria-hidden="true" className="accent">
+                            →
+                          </span>
+                          <span className="sr-only">to</span>{" "}
+                          {to || "Unassigned"}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            ) : (
+              <p className="empty">No level changes recorded yet.</p>
+            )}
+            <p className="fine-print">
+              History starts with the first saved change. The level set when a
+              record is created is excluded.
+            </p>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }

@@ -1,0 +1,91 @@
+.roster-note {
+  margin-top: -12px;
+  max-width: 68ch;
+}
+.roster-status,
+.person-row,
+.history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.roster-status {
+  min-height: 44px;
+  font-size: 14px;
+}
+.roster-status p {
+  margin: 0;
+}
+.person-row {
+  border-top: var(--rule);
+  padding: 12px 0;
+}
+.person-row > div,
+.roster td,
+.person-history {
+  overflow-wrap: anywhere;
+}
+.history-open {
+  white-space: nowrap;
+  font-size: 14px;
+  min-height: 44px;
+}
+.history-open:hover,
+.history-top button:hover,
+.roster-status button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.roster .person-history {
+  width: min(92vw, 560px);
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 clamp(16px, 4vw, 36px) 28px;
+  border: var(--rule);
+  color: var(--ink);
+  background: var(--canvas);
+}
+.history-top {
+  position: sticky;
+  top: 0;
+  background: var(--canvas);
+  padding: 12px 0;
+  border-bottom: var(--rule);
+  margin-bottom: 26px;
+}
+.person-history h2 {
+  padding: 0;
+}
+.person-history .fine-print {
+  font-size: 13px;
+}
+.history-label,
+.person-history .empty {
+  margin-top: 28px;
+}
+.history-label {
+  padding-bottom: 12px;
+}
+.person-history li {
+  border-top: var(--rule);
+  padding: 16px 0;
+}
+.person-history time {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.change-kind {
+  color: var(--accent);
+  font-size: 13px;
+  margin: 6px 0 2px;
+}
+html:has(.person-history[open]) {
+  overflow: hidden;
+}
+@media (max-width: 400px) {
+  .roster .md\:hidden button {
+    font-size: 13px;
+  }
+}

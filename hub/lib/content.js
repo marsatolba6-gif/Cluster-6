@@ -121,11 +121,42 @@ export const levels = [
   "Empowering",
   "Multiplying",
 ].map((l) => l + " Leader");
+const historyDate = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
 export async function getPeople() {
-  const data = await rows("people", "name,role,level", (q) =>
+  const people = await rows("people", "id,name,role,level,created_at", (q) =>
     q.eq("is_active", true).order("name"),
   );
-  return data.map((p) => ({ ...p, level: p.level ? p.level + " Leader" : "" }));
+  if (!people.length) return [];
+  // Match by UUID on the server. Never include archived histories in the page.
+  const byId = new Map(people.map((person) => [person.id, []]));
+  const changes = await rows(
+    "level_history",
+    "person_id,from_level,to_level,changed_at",
+    (q) => q.order("changed_at", { ascending: false }),
+  );
+  for (const change of changes) {
+    byId.get(change.person_id)?.push({
+      from: change.from_level,
+      to: change.to_level,
+      at: change.changed_at,
+      when: historyDate.format(new Date(change.changed_at)),
+    });
+  }
+  return people.map(({ id, name, role, level, created_at }, index) => ({
+    key: index,
+    name,
+    role,
+    level: level ? level + " Leader" : "",
+    added: historyDate.format(new Date(created_at)),
+    history: byId.get(id),
+  }));
 }
 
 // Keep names, person IDs and history on the server. The dashboard needs

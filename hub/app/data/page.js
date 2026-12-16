@@ -1,3 +1,4 @@
+import "./roster.css";
 import { getPeople, levels } from "../../lib/content";
 import DataTable from "../../components/DataTable";
 import { SectionHero } from "../../components/ui";
