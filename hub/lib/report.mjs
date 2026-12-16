@@ -109,3 +109,58 @@ export function report(
     material: resources[0],
   };
 }
+
+// Reconstruct the last known level before the next quarter's Manila midnight.
+// The first later transition's from_level can itself be null (unassigned).
+export function seasonReport(inputs, levels, now, q) {
+  const annual = report(inputs, [], levels, now);
+  const summary = annual.seasons[q - 1];
+  const future = q > quarter(annual.today);
+  const start = Date.parse(
+    annual.year +
+      "-" +
+      String(q * 3 - 2).padStart(2, "0") +
+      "-01T00:00:00+08:00",
+  );
+  const end = Date.UTC(Number(annual.year), q * 3, 1) - 8 * 3600000;
+  const asOf = Math.min(now, end - 1);
+  const later = new Map();
+  if (!summary.current && !future) {
+    for (const change of inputs.history) {
+      const at = Date.parse(change.changed_at);
+      if (
+        at >= end &&
+        at <= now &&
+        (!later.has(change.person_id) || later.get(change.person_id).at > at)
+      ) {
+        later.set(change.person_id, { at, level: change.from_level });
+      }
+    }
+  }
+  const historical = inputs.people
+    .filter((p) => Date.parse(p.created_at) <= asOf)
+    .map((p) => (later.has(p.id) ? later.get(p.id).level : p.level))
+    .filter(Boolean);
+  const ladder = summary.current
+    ? annual.counts
+    : levels.map((level) =>
+        future || !historical.length
+          ? null
+          : historical.filter((l) => l === level).length,
+      );
+  const within = (d) => d >= day(start) && d <= day(asOf);
+  return {
+    ...summary,
+    year: annual.year,
+    start,
+    end: end - 1,
+    asOf,
+    future,
+    ladder,
+    lessons: inputs.lessons.filter((l) => within(l.lesson_date)),
+    materials: inputs.materials.filter(
+      (m) =>
+        Date.parse(m.created_at) >= start && Date.parse(m.created_at) <= asOf,
+    ),
+  };
+}

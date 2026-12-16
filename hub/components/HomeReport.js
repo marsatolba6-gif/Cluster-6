@@ -1,3 +1,4 @@
+import GrowthLadder from "./GrowthLadder";
 import Link from "next/link";
 import { Figure, Hint, Rail } from "./ReportControls";
 import { Shortcuts } from "./Navbar";
@@ -60,7 +61,6 @@ function Latest({ label, item }) {
   );
 }
 export default function HomeReport({ data: r, levels }) {
-  const max = Math.max(1, ...r.counts);
   const values = [r.total, ...r.roles, r.movers, r.counts[4]];
   const e = r.next;
   return (
@@ -73,33 +73,10 @@ export default function HomeReport({ data: r, levels }) {
         >
           Where we <em>stand.</em>
         </Heading>
-        <figure>
-          <ol className="ladder">
-            {levels.map((level, i) => (
-              <li
-                key={level}
-                style={{
-                  "--step": i,
-                  "--tone": "var(--level-" + (i + 1) + ")",
-                }}
-              >
-                <span className="label">{level}</span>
-                <strong>
-                  <Figure value={r.counts[i]} />
-                </strong>
-                <span className="track" aria-hidden="true">
-                  {r.counts[i] > 0 && (
-                    <span style={{ width: (r.counts[i] / max) * 100 + "%" }} />
-                  )}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <figcaption>
-            People on record, not a measure of discipleship outcomes. Unassigned
-            levels are excluded. Bars scale to the largest group.
-          </figcaption>
-        </figure>
+        <GrowthLadder counts={r.counts} levels={levels}>
+          People on record, not a measure of discipleship outcomes. Unassigned
+          levels are excluded. Bars scale to the largest group.
+        </GrowthLadder>
       </section>
       <section className="story">
         <Heading

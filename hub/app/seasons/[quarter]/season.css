@@ -1,0 +1,88 @@
+.season-page .hero {
+  padding-bottom: clamp(24px, 4vw, 50px);
+}
+.quarter-picker {
+  display: flex;
+  gap: clamp(4px, 2vw, 30px);
+  border-bottom: var(--rule);
+  align-items: center;
+  font-size: 14px;
+}
+.quarter-picker a {
+  display: inline-block;
+  padding: 14px 8px;
+}
+.quarter-picker a:last-child {
+  margin-left: auto;
+  padding-right: 0;
+}
+.quarter-picker [aria-current] {
+  color: var(--accent);
+  border-bottom: 2px solid var(--primary);
+}
+.season-page .window {
+  margin-top: 20px;
+  text-wrap: balance;
+}
+.season-page .season-totals {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 16px;
+}
+.season-totals article {
+  border-top: var(--rule);
+  padding-top: 16px;
+}
+.season-totals h2 {
+  font: inherit;
+  letter-spacing: normal;
+  font-size: clamp(14px, 1.4vw, 18px);
+  padding-bottom: 12px;
+}
+.season-totals p {
+  font-size: 13px;
+  max-width: 31ch;
+}
+.season-page .ladder strong {
+  font-size: clamp(32px, 4vw, 54px);
+}
+.season-resources {
+  display: grid;
+  gap: 42px;
+  margin-top: 64px;
+}
+.season-resources li {
+  border-top: var(--rule);
+  padding: 12px 0;
+}
+.season-resources li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.season-resources li a span:last-child {
+  color: var(--accent);
+}
+.season-resources .action {
+  display: inline-block;
+  padding: 14px 0;
+}
+@media (min-width: 760px) {
+  .season-page .season-totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+  }
+  .season-resources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .quarter-picker {
+    font-size: 13px;
+  }
+  .quarter-picker a {
+    padding-inline: 6px;
+  }
+}

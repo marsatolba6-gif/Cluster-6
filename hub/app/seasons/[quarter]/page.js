@@ -1,18 +1,141 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { SectionHero } from "../../../components/ui";
+import { SectionHero, date } from "../../../components/ui";
+import GrowthLadder from "../../../components/GrowthLadder";
+import { Figure } from "../../../components/ReportControls";
+import { getReportInputs, levels } from "../../../lib/content";
+import { day, seasonReport } from "../../../lib/report.mjs";
+import "../../report.css";
+import "./season.css";
+
+const metrics = [
+  ["New people", "Records added, including people later archived."],
+  [
+    "Level moves",
+    "Upward changes, including repeat moves. First assignments excluded.",
+  ],
+  ["Lessons dated", "Lesson dates on file. Attendance is unverified."],
+  ["Materials added", "Resources added, regardless of download count."],
+];
+const quarters = ["First", "Second", "Third", "Fourth"];
+export async function generateMetadata({ params }) {
+  const { quarter } = await params;
+  return {
+    title: /^q[1-4]$/.test(quarter)
+      ? quarter.toUpperCase() + " · Cluster 6 Leadership Hub"
+      : "Season unavailable",
+  };
+}
+function Resources({ title, items, href }) {
+  return (
+    <section>
+      <h2>{title}</h2>
+      {items.length ? (
+        <ul>
+          {items.map((item) => (
+            <li key={item.id}>
+              <a href={item.link}>
+                <span>{item.title}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <small>{date(item.lesson_date || item.created_at)}</small>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty">Not yet reported</p>
+      )}
+      <Link className="action" href={href}>
+        All {title.toLowerCase()} →
+      </Link>
+    </section>
+  );
+}
 export default async function Season({ params }) {
   const { quarter } = await params;
   if (!/^q[1-4]$/.test(quarter)) notFound();
+  const q = Number(quarter[1]);
+  const now = Date.now();
+  const names = levels.map((l) => l.replace(/ Leader$/, ""));
+  const inputs = await getReportInputs(day(now).slice(0, 4));
+  const season = seasonReport(inputs, names, now, q);
+  const status = season.future
+    ? "Upcoming"
+    : season.current
+      ? "In progress"
+      : "Past quarter";
+  const windowEnd = season.future ? season.end : season.asOf;
   return (
-    <>
+    <div className="season-page">
       <SectionHero>
-        {quarter.toUpperCase()} <em>season.</em>
+        {quarters[q - 1]} <em>quarter.</em>
       </SectionHero>
-      <p className="empty">Coming soon</p>
-      <Link href="/#seasons" className="action">
-        ← Back to seasons
-      </Link>
-    </>
+      <nav aria-label="Choose quarter" className="quarter-picker">
+        {[1, 2, 3, 4].map((n) => (
+          <Link
+            key={n}
+            href={"/seasons/q" + n}
+            aria-current={n === q ? "page" : undefined}
+          >
+            Q{n}
+          </Link>
+        ))}
+        <Link href="/#seasons" className="accent">
+          All seasons ↑
+        </Link>
+      </nav>
+      <p className="window">
+        <span className="accent">{status}</span> · {date(season.start)} –{" "}
+        {date(windowEnd)} · Manila time
+      </p>
+      <section aria-label="Quarter totals" className="story season-totals">
+        {metrics.map(([name, copy], i) => (
+          <article key={name}>
+            <h2>{name}</h2>
+            <strong>
+              <Figure value={season.counts[i]} />
+            </strong>
+            <p>{copy}</p>
+          </article>
+        ))}
+      </section>
+      <section className="story">
+        <div className="report-heading">
+          <div className="label">Q{q} / Growth ladder</div>
+          <h2>
+            Levels on <em>record.</em>
+          </h2>
+          <p>
+            {season.future
+              ? "Reporting begins when the quarter opens."
+              : season.current
+                ? "Active people by assigned level as of today."
+                : "Levels at quarter end, reconstructed from creation dates and recorded changes. Includes people archived since registration."}
+          </p>
+        </div>
+        <GrowthLadder levels={names} counts={season.ladder}>
+          People on record, not a measure of discipleship outcomes. Unassigned
+          levels are excluded. Bars scale to the largest group in this quarter.
+        </GrowthLadder>
+      </section>
+      <div className="season-resources">
+        <Resources title="Lessons" items={season.lessons} href="/lessons" />
+        <Resources
+          title="Materials"
+          items={season.materials}
+          href="/materials"
+        />
+      </div>
+      <footer>
+        <Link href="/#seasons" className="accent">
+          ← Back to seasons
+        </Link>
+        {q < 4 && (
+          <Link href={"/seasons/q" + (q + 1)} className="accent">
+            Q{q + 1} →
+          </Link>
+        )}
+      </footer>
+    </div>
   );
 }

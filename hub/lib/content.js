@@ -133,7 +133,7 @@ export async function getPeople() {
 export async function getReportInputs(year) {
   const from = year + "-01-01T00:00:00+08:00";
   const [people, history, lessons, materials] = await Promise.all([
-    rows("people", "role,level,created_at,is_active"),
+    rows("people", "id,role,level,created_at,is_active"),
     rows("level_history", "person_id,from_level,to_level,changed_at", (q) =>
       q.gte("changed_at", from),
     ),
