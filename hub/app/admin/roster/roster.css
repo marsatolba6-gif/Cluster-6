@@ -1,0 +1,91 @@
+.roster-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.roster-actions a,
+.roster-actions button,
+.roster-filters button {
+  color: var(--accent-text);
+}
+.roster-filters,
+.roster-form {
+  display: grid;
+  gap: 16px;
+  margin-block: 20px;
+}
+.roster-filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.roster-search {
+  grid-column: 1/-1;
+}
+.roster-filters label,
+.roster-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.roster-filters :is(input, select),
+.roster-form :is(input, select, textarea) {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  color-scheme: dark;
+}
+.roster-form {
+  max-width: 580px;
+}
+.roster-form textarea {
+  resize: vertical;
+}
+.roster-form .roster-check {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.roster-check input {
+  width: 20px;
+  min-height: 20px;
+}
+.roster-list li,
+.roster-history li {
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.roster-list li a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 20px;
+  padding: 10px 0;
+}
+.roster-list li strong {
+  font-size: 20px;
+}
+.roster-history li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+}
+.roster-status .toast {
+  margin: 0;
+}
+.admin h1 {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1000px) {
+  .roster-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(4, minmax(0, 1fr));
+  }
+  .roster-filters button {
+    align-self: end;
+  }
+}

@@ -6,6 +6,7 @@ import {
   sendLink,
   signOut,
 } from "../../../../lib/admin";
+import { rosterAction } from "../../../../lib/roster";
 import { overview } from "../../../../lib/overview";
 function answer(status, message) {
   return Response.json(
@@ -57,8 +58,17 @@ export async function POST(request, { params }) {
       await renewCookie();
       return answer(200, "Active.");
     }
-    if (action === "roster" && user.role !== "Admin")
-      return answer(403, "Admin access required.");
+    if (action === "roster") {
+      if (user.role !== "Admin") return answer(403, "Admin access required.");
+      const { status, ...result } = await rosterAction(
+        user,
+        await request.json().catch(() => null),
+      );
+      return Response.json(result, {
+        status,
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
     return answer(404, "Unknown action.");
   } catch {
     return answer(

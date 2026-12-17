@@ -3,6 +3,7 @@ import { identity } from "../../../lib/admin";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { tables, needs, overview } from "../../../lib/overview";
 import { date } from "../../../components/ui";
+import { Roster } from "../roster/views";
 import { Shell } from "../controls";
 
 const sections = {
@@ -38,13 +39,29 @@ export default async function Admin({ params, searchParams }) {
   const key = path[0] || "overview";
   if (!Object.hasOwn(sections, key)) notFound();
   const admin = user.role === "Admin";
-  if (!admin && (key === "activity" || (key === "roster" && path.length > 1)))
+  if (
+    !admin &&
+    (key === "activity" ||
+      (key === "roster" &&
+        (["new", "bulk", "edit"].includes(path[1]) || path.length > 2)))
+  )
     redirect("/admin?denied=1");
-  if (path.length > 1) notFound();
+  if (key !== "roster" && path.length > 1) notFound();
   const links = Object.entries(sections)
     .filter(([k]) => admin || k !== "activity")
     .map(([k, v]) => [link(k), v]);
   const query = await searchParams;
+  if (key === "roster")
+    return (
+      <Shell
+        role={user.role}
+        demo={demoEnabled()}
+        links={links}
+        current={link(key)}
+      >
+        <Roster query={query} sections={path} admin={admin} />
+      </Shell>
+    );
   const { stats, needs: flags } = await overview(user);
   const issues = Object.keys(needs).filter((k) => flags[k] > 0);
   const selected =
@@ -95,18 +112,11 @@ export default async function Admin({ params, searchParams }) {
           began, dates show the latest creation or level change.
         </p>
       </section>
-      {key === "roster" && (
-        <a className="accent" href="/data">
-          View active roster →
-        </a>
-      )}
       {key !== "overview" && (
         <p>
           {key === "activity"
             ? "The activity feed is planned for Phase D."
-            : key === "roster" && !admin
-              ? "Editors have read-only roster access."
-              : "Editing is not available in this phase."}
+            : "Editing is not available in this phase."}
         </p>
       )}
     </Shell>
