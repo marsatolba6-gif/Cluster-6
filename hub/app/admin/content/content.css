@@ -1,0 +1,84 @@
+.content-form {
+  max-width: 620px;
+  display: grid;
+  gap: 16px;
+}
+.content-form fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.content-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.content-form :is(input:not([type="checkbox"]), textarea, select) {
+  box-sizing: border-box;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  color-scheme: dark;
+  font-size: 16px;
+}
+.content-form input[type="file"] {
+  overflow: hidden;
+}
+.content-form textarea {
+  resize: vertical;
+}
+.content-form .content-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.content-check input {
+  width: 20px;
+  height: 20px;
+}
+.content-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: start;
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.content-items small {
+  display: block;
+}
+.content-delete button {
+  color: var(--accent-text);
+}
+.content-delete:has(.content-confirm),
+.content-delete:has([role="alert"]) {
+  grid-column: 1/-1;
+}
+.content-confirm,
+.content-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.content-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.content-queue li {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.content-queue strong {
+  font-size: 18px;
+}

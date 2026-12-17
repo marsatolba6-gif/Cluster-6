@@ -3,6 +3,8 @@ import { identity } from "../../../lib/admin";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { tables, needs, overview } from "../../../lib/overview";
 import { date } from "../../../components/ui";
+import { Content } from "../content/views";
+import { contentFields } from "../../../lib/content-fields.mjs";
 import { Roster } from "../roster/views";
 import { Shell } from "../controls";
 
@@ -46,7 +48,8 @@ export default async function Admin({ params, searchParams }) {
         (["new", "bulk", "edit"].includes(path[1]) || path.length > 2)))
   )
     redirect("/admin?denied=1");
-  if (key !== "roster" && path.length > 1) notFound();
+  if (key !== "roster" && !Object.hasOwn(contentFields, key) && path.length > 1)
+    notFound();
   const links = Object.entries(sections)
     .filter(([k]) => admin || k !== "activity")
     .map(([k, v]) => [link(k), v]);
@@ -60,6 +63,17 @@ export default async function Admin({ params, searchParams }) {
         current={link(key)}
       >
         <Roster query={query} sections={path} admin={admin} />
+      </Shell>
+    );
+  if (Object.hasOwn(contentFields, key))
+    return (
+      <Shell
+        role={user.role}
+        demo={demoEnabled()}
+        links={links}
+        current={link(key)}
+      >
+        <Content kind={key} segments={path.slice(1)} query={query} />
       </Shell>
     );
   const { stats, needs: flags } = await overview(user);

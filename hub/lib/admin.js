@@ -27,11 +27,11 @@ export function roleFor(email) {
       ? "Editor"
       : null;
 }
-export function csrfOK(request) {
+export function csrfOK(request, mediaType = "application/json") {
   return (
     request.headers.get("origin") === origin &&
     request.headers.get("x-hub-action") === "1" &&
-    request.headers.get("content-type")?.split(";")[0] === "application/json" &&
+    request.headers.get("content-type")?.split(";")[0] === mediaType &&
     (!process.env.VERCEL || secure)
   );
 }

@@ -66,7 +66,10 @@ async function demoRows(table, fields) {
 
 // The query builder is created afresh for each page. Keep a stable ID tie-breaker.
 async function rows(table, fields, configure = (q) => q) {
-  if (demoEnabled()) return demoRows(table, fields);
+  if (demoEnabled())
+    return fields === "*"
+      ? ((await fixture())[table] ?? [])
+      : demoRows(table, fields);
   const db = await viewerDatabase();
   const result = [];
   for (;;) {
@@ -84,11 +87,19 @@ async function rows(table, fields, configure = (q) => q) {
   }
 }
 export async function getAnnouncements() {
-  return rows(
-    "announcements",
-    "id,title,date,description:body,important:is_important",
-    (q) => q.eq("is_published", true).order("date", { ascending: false }),
+  const records = await rows("announcements", "*", (q) =>
+    q.eq("is_published", true).order("date", { ascending: false }),
   );
+  const now = Date.now();
+  return records
+    .filter((row) => !row.publish_at || Date.parse(row.publish_at) <= now)
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      date: row.date,
+      description: row.body ?? row.description,
+      important: row.is_important ?? row.important,
+    }));
 }
 export async function getEvents() {
   const events = await rows(
