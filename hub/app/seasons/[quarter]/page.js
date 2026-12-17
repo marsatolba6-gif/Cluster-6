@@ -1,3 +1,4 @@
+import { pageMetadata } from "../../../lib/site-metadata";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SectionHero, date } from "../../../components/ui";
@@ -24,11 +25,19 @@ const metrics = [
 const quarters = ["First", "Second", "Third", "Fourth"];
 export async function generateMetadata({ params }) {
   const { quarter } = await params;
-  return {
-    title: /^q[1-4]$/.test(quarter)
-      ? quarter.toUpperCase() + " · Cluster 6 Leadership Hub"
-      : "Season unavailable",
-  };
+  if (!/^q[1-4]$/.test(quarter))
+    return pageMetadata(
+      "Season unavailable",
+      "This Cluster 6 season could not be found.",
+    );
+  const label = quarter.toUpperCase();
+  return pageMetadata(
+    label + " season",
+    "Browse " +
+      label +
+      " leadership totals, lessons and materials for Cluster 6.",
+    "/seasons/" + quarter,
+  );
 }
 function Resources({ title, items, href }) {
   return (

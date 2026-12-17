@@ -1,6 +1,5 @@
 @import "tailwindcss";
 body {
-  --bg: #08090b;
   --surface: #111317;
   --border: #303238;
   --text: #f7f2ec;
@@ -580,5 +579,35 @@ time,
   }
   .overview h1 {
     letter-spacing: -0.065em;
+  }
+}
+
+.section-navigation {
+  display: none;
+}
+@media (min-width: 768px) {
+  body:has(.with-section-nav) {
+    --nav-height: calc(7rem + 1px);
+  }
+  .section-navigation {
+    display: block;
+    background: var(--bg);
+    border-top: var(--rule);
+  }
+  .section-navigation .wrap {
+    display: flex;
+    gap: 22px;
+  }
+  .section-navigation a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 43px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .section-navigation a[aria-current="location"] {
+    border-bottom-color: var(--accent-text);
+    color: var(--text);
   }
 }

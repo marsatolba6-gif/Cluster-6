@@ -738,3 +738,44 @@ details p {
   color: var(--text-muted);
   font-size: 14px;
 }
+
+.home-story {
+  margin-top: 20px;
+  max-width: 43ch;
+  color: var(--text-muted);
+  font-size: clamp(16px, 1.8vw, 20px);
+}
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin-top: 18px;
+}
+.home-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.home-primary {
+  padding-inline: 14px;
+  border: 1px solid var(--accent-text);
+  background: var(--accent-text);
+  color: var(--bg);
+  font-weight: 600;
+}
+.home-primary:hover {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.home-secondary {
+  color: var(--text-muted);
+}
+.home-secondary:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

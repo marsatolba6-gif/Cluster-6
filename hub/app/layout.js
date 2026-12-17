@@ -1,6 +1,12 @@
 export const dynamic = "force-dynamic";
 import "./globals.css";
 import { site } from "../config/site";
+import {
+  archiveDescription,
+  archiveTitle,
+  brandAssets,
+  pageMetadata,
+} from "../lib/site-metadata";
 import Navbar from "../components/Navbar";
 import localFont from "next/font/local";
 import { demoEnabled } from "../lib/demo.mjs";
@@ -12,15 +18,33 @@ const inter = localFont({
   variable: "--font-inter",
 });
 export const metadata = {
-  title: site.name + " Leadership Hub",
-  robots: { index: false, follow: false },
+  ...pageMetadata(null, archiveDescription, "/"),
+  metadataBase: new URL(site.url),
+  applicationName: archiveTitle,
+  other: { "apple-mobile-web-app-capable": "yes" },
+  manifest: brandAssets.manifest,
+  icons: {
+    icon: { url: brandAssets.favicon, sizes: "any" },
+    apple: { url: brandAssets.apple, sizes: "180x180", type: "image/png" },
+  },
+  appleWebApp: {
+    capable: true,
+    title: archiveTitle,
+    statusBarStyle: "black-translucent",
+  },
 };
+export const viewport = { themeColor: site.background, colorScheme: "dark" };
+
 export default function Layout({ children }) {
   return (
     <html lang="en">
       <body
         className={inter.variable}
-        style={{ "--accent": site.primary, "--accent-text": site.accent }}
+        style={{
+          "--bg": site.background,
+          "--accent": site.primary,
+          "--accent-text": site.accent,
+        }}
       >
         <a
           className="sr-only focus:not-sr-only focus:inline-flex focus:min-h-11 focus:items-center"

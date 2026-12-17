@@ -1,3 +1,4 @@
+import { pageMetadata } from "../../lib/site-metadata";
 import "../report.css";
 import "./roster.css";
 import { getPeople, levels } from "../../lib/content";
@@ -5,6 +6,12 @@ import { levelCounts } from "../../lib/report.mjs";
 import DataTable from "../../components/DataTable";
 import { AnnualLadder } from "../../components/GrowthLadder";
 import { SectionHero, date } from "../../components/ui";
+
+export const metadata = pageMetadata(
+  "Data",
+  "Explore the active Cluster 6 roster, assigned levels and recorded leadership changes.",
+  "/data",
+);
 
 export default async function Page() {
   const people = await getPeople();

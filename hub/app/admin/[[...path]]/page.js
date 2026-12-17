@@ -1,3 +1,4 @@
+import { pageMetadata } from "../../../lib/site-metadata";
 import { notFound, redirect } from "next/navigation";
 import { identity } from "../../../lib/admin";
 import { demoEnabled } from "../../../lib/demo.mjs";
@@ -20,6 +21,34 @@ const sections = {
   activity: "Activity",
 };
 const link = (k) => (k === "overview" ? "/admin" : "/admin/" + k);
+export async function generateMetadata({ params }) {
+  const { path = [] } = await params;
+  const section = path[0] || "overview";
+  if (!Object.hasOwn(sections, section))
+    return pageMetadata(
+      "Administration",
+      "Manage Cluster 6 Leadership Hub records.",
+      "/admin",
+    );
+  const action =
+    path[1] === "new"
+      ? "Add"
+      : path[1] === "bulk"
+        ? "Bulk add"
+        : path[2] === "edit"
+          ? "Edit"
+          : path.length > 1
+            ? "Record"
+            : null;
+  const title = (action ? action + " · " : "") + sections[section] + " admin";
+  return pageMetadata(
+    title,
+    "Manage Cluster 6 records in the " +
+      sections[section].toLowerCase() +
+      " admin section.",
+    link(section),
+  );
+}
 function Updated({ value }) {
   return value ? (
     <time dateTime={value}>

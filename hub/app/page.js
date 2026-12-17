@@ -24,12 +24,30 @@ export default async function Home() {
   const data = report(inputs, events, levels, now);
   return (
     <>
-      <div>
+      <section id="overview" aria-label="Overview">
         <div className="overview">
-          <SectionHero>
-            Leadership, <em>recorded.</em>
-          </SectionHero>
-          <section className="snapshot" aria-label="Active roster summary">
+          <div>
+            <SectionHero>
+              Leadership, <em>recorded.</em>
+            </SectionHero>
+            <p className="home-story">
+              Leadership takes root as people grow in responsibility and make
+              room for others to lead.
+            </p>
+            <div className="home-actions">
+              <a className="home-primary" href="#ladder">
+                Explore the year <span aria-hidden="true">↓</span>
+              </a>
+              <Link className="home-secondary" href="/data">
+                See the roster <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </div>
+          <section
+            className="snapshot"
+            id="active-roster"
+            aria-label="Active roster summary"
+          >
             <div className="flex justify-between items-center">
               <span className="label">Active roster</span>
               <span className="asof">{date(now)}</span>
@@ -83,15 +101,18 @@ export default async function Home() {
           data.annual.includes(null)) && (
           <p className="records-note">Records appear here as they're added.</p>
         )}
-      </div>
+      </section>
       {!announcements.length && !events.length ? (
-        <section className="bulletin">
+        <section className="bulletin" id="bulletins">
           <h2>Announcements and upcoming events</h2>
           <p>No records yet</p>
         </section>
       ) : (
-        <div className="bulletin grid lg:grid-cols-2 gap-8 lg:gap-16">
-          <section>
+        <div
+          className="bulletin grid lg:grid-cols-2 gap-8 lg:gap-16"
+          id="bulletins"
+        >
+          <section id="announcements">
             <h2>
               Announcements{" "}
               {announcements.length > 0 && (

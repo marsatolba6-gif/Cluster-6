@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 import { site } from "../config/site";
+import HomeSections from "./HomeSections";
 const sections = ["Dashboard", "Materials", "Lessons", "Photos", "Data"];
 const path = (name) => (name === "Dashboard" ? "/" : "/" + name.toLowerCase());
 export function Shortcuts({ counts = [] }) {
@@ -15,7 +16,7 @@ export function Shortcuts({ counts = [] }) {
     "The roster and leadership levels.",
   ];
   return (
-    <nav aria-label="Chapters" className="chapters">
+    <nav id="chapters" aria-label="Chapters" className="chapters">
       <div className="label mb-5">Chapter index</div>
       <h2>Inside the Hub</h2>
       {sections.slice(1).map((name, i) => (
@@ -49,7 +50,9 @@ export default function Navbar({ demo }) {
   if (current === "/admin" || current.startsWith("/admin/")) return null;
   return (
     <header
-      className="sticky top-0 z-10"
+      className={
+        "sticky top-0 z-10" + (current === "/" ? " with-section-nav" : "")
+      }
       onBlur={(e) => {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
           set(false);
@@ -101,6 +104,7 @@ export default function Navbar({ demo }) {
           ))}
         </nav>
       </div>
+      {current === "/" && <HomeSections />}
     </header>
   );
 }

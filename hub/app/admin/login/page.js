@@ -1,7 +1,14 @@
+import { pageMetadata } from "../../../lib/site-metadata";
 import { redirect } from "next/navigation";
 import { identity } from "../../../lib/admin";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { Login } from "../controls";
+export const metadata = pageMetadata(
+  "Admin sign in",
+  "Sign in to manage the Cluster 6 Leadership Hub.",
+  "/admin/login",
+);
+
 export default async function Page({ searchParams }) {
   if (await identity()) redirect("/admin");
   const query = await searchParams;

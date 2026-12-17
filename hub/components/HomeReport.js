@@ -118,40 +118,44 @@ function Seasons({ report }) {
 }
 
 function Timeline({ months, year }) {
-  if (!months.length)
-    return <p className="story empty">Milestones · No records yet</p>;
   return (
-    <section className="story">
-      <Heading
-        label={"Milestones / " + year}
-        copy="Past events and recorded promotions since January 1."
-      >
-        Moments along the way
-      </Heading>
-      {months.map(([month, items]) => (
-        <div key={month} className="month">
-          <h3>{date(items[0].date, { month: "long" })}</h3>
-          <ol>
-            {items.map((m) => (
-              <li key={m.key}>
-                <time dateTime={m.date}>
-                  {date(m.date, { day: "2-digit", month: "short" })}
-                </time>
-                <div>
-                  <span className="label">{m.type}</span>
-                  <h4>{m.title}</h4>
-                  <details>
-                    <summary>
-                      The story<span className="sr-only"> · {m.title}</span>
-                    </summary>
-                    <p>{m.story}</p>
-                  </details>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      ))}
+    <section className="story" id="milestones" aria-label="Milestones">
+      {!months.length ? (
+        <p className="empty">Milestones · No records yet</p>
+      ) : (
+        <>
+          <Heading
+            label={"Milestones / " + year}
+            copy="Past events and recorded promotions since January 1."
+          >
+            Moments along the way
+          </Heading>
+          {months.map(([month, items]) => (
+            <div key={month} className="month">
+              <h3>{date(items[0].date, { month: "long" })}</h3>
+              <ol>
+                {items.map((m) => (
+                  <li key={m.key}>
+                    <time dateTime={m.date}>
+                      {date(m.date, { day: "2-digit", month: "short" })}
+                    </time>
+                    <div>
+                      <span className="label">{m.type}</span>
+                      <h4>{m.title}</h4>
+                      <details>
+                        <summary>
+                          The story<span className="sr-only"> · {m.title}</span>
+                        </summary>
+                        <p>{m.story}</p>
+                      </details>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </>
+      )}
     </section>
   );
 }
@@ -176,7 +180,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
           arrivals={r.arrivals}
         />
       </section>
-      <section className="story">
+      <section className="story" id="year-in-numbers">
         <Heading
           label={"The year in numbers / " + r.year}
           copy={"January 1 through " + date(r.today) + ", Manila time."}
@@ -202,7 +206,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
           ))}
         </div>
       </section>
-      <section className="story" aria-label="Standout moment">
+      <section className="story" id="standout" aria-label="Standout moment">
         {e ? (
           <>
             <Heading
@@ -244,7 +248,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
       <Timeline months={r.months} year={r.year} />
       <Shortcuts counts={counts} />
       {(r.lesson || r.material) && (
-        <section className="story">
+        <section className="story" id="from-the-library">
           <Heading
             label="From the library"
             copy="Recent additions to the library."
@@ -257,7 +261,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
           </div>
         </section>
       )}
-      <footer className="hub-end">
+      <footer className="hub-end" id="site-footer">
         <div>
           <small>Data as of {date(now)}, Manila time</small>
           {requiresPassword() && <small>Visible to cluster leaders only</small>}

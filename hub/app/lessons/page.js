@@ -1,6 +1,13 @@
+import { pageMetadata } from "../../lib/site-metadata";
 import { getLessons } from "../../lib/content";
 import Lessons from "../../components/Lessons";
 import Library from "../../components/Library";
+
+export const metadata = pageMetadata(
+  "Lessons",
+  "Browse weekly Cluster 6 teaching notes, lesson dates and reference links.",
+  "/lessons",
+);
 
 export default async function Page() {
   const lessons = await getLessons();
