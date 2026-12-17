@@ -65,7 +65,6 @@ function Latest({ label, item }) {
 }
 
 function Seasons({ report }) {
-  const any = report.seasons.some((s) => s.counts.some(Boolean));
   return (
     <section className="story" id="seasons" aria-label="Seasons">
       <Heading
@@ -75,53 +74,45 @@ function Seasons({ report }) {
         A year in four quarters
       </Heading>
       <div className="quarters">
-        {report.seasons.map(({ q, current, counts }, i) => {
-          const hasData = counts.some(Boolean);
-          return (
-            <Link
-              key={q}
-              href={"/seasons/q" + q}
-              className={
-                (current ? "current " : "") + (hasData ? "reported" : "quiet")
-              }
-            >
-              <h3>
-                Q{q} · {quarters[i].replace("–", "to")}
-                {!hasData && " — No records yet"}
-              </h3>
-              {current && <span className="accent">In progress</span>}
-              {hasData && (
-                <dl>
-                  {[
-                    "New people",
-                    "Level moves",
-                    "Lessons dated",
-                    "Materials added",
-                  ].map((name, j) => (
-                    <div key={name}>
-                      <dt>{name}</dt>
-                      <dd>
-                        <Figure value={counts[j]} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              {hasData && <span className="accent">Explore →</span>}
-            </Link>
-          );
-        })}
+        {report.seasons.map(({ q, current, counts }, i) => (
+          <Link
+            key={q}
+            href={"/seasons/q" + q}
+            className={current ? "current" : undefined}
+          >
+            <h3>
+              Q{q} · {quarters[i].replace("–", "to")}
+            </h3>
+            {current && <span className="accent">In progress</span>}
+            <dl>
+              {[
+                "New people",
+                "Level moves",
+                "Lessons dated",
+                "Materials added",
+                "Events held",
+              ].map((name, j) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>
+                    <Figure
+                      value={counts[j]}
+                      emptyLabel="No records yet"
+                      showEmptyLabel
+                    />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <span className="accent">Explore →</span>
+          </Link>
+        ))}
       </div>
-      {any && (
-        <p className="fine">
-          People and materials count records added, including people later
-          archived. Moves include repeat promotions. Lesson dates don’t confirm
-          attendance or delivery.
-          {report.seasons.some(
-            (s) => s.counts.some(Boolean) && s.counts.includes(null),
-          ) && " A dash means “Not yet reported”."}
-        </p>
-      )}
+      <p className="fine">
+        People and materials count records added, including people later
+        archived. Moves include repeat promotions. Lessons and events are
+        counted by their dates. Attendance and delivery are unverified.
+      </p>
     </section>
   );
 }
@@ -200,45 +191,55 @@ export default function HomeReport({ data: r, levels, counts, now }) {
                 <Hint label={label}>{hint}</Hint>
               </h3>
               <strong>
-                <Figure value={r.annual[i]} />
+                <Figure
+                  value={r.annual[i]}
+                  emptyLabel="No records yet"
+                  showEmptyLabel
+                />
               </strong>
-              {hasYear && <p>{caption}</p>}
+              {r.annual[i] !== null && <p>{caption}</p>}
             </article>
           ))}
         </div>
-        {r.annual.includes(null) && <p className="fine">— Not yet reported</p>}
       </section>
-      {e ? (
-        <section className="story">
-          <Heading label="Standout moment" copy="The next scheduled gathering.">
-            Mark the date.
-          </Heading>
-          <article className="moment">
-            <div>
-              <strong>{date(e.start, { day: "2-digit" })}</strong>
-              <small>{date(e.start, { month: "long", year: "numeric" })}</small>
-            </div>
-            <div>
-              <h3>{e.title}</h3>
-              <p>
-                {date(e.start, { hour: "numeric", minute: "2-digit" })} PHT ·{" "}
-                {e.location || "Location pending"}
-              </p>
-            </div>
-            <a
-              className="accent"
-              download={"cluster-6-" + e.date + ".ics"}
-              href={calendarLink(e, now)}
+      <section className="story" aria-label="Standout moment">
+        {e ? (
+          <>
+            <Heading
+              label="Standout moment"
+              copy="The next scheduled gathering."
             >
-              Add to calendar ↓
-            </a>
-          </article>
-        </section>
-      ) : (
-        <p className="story empty">
-          Standout moment · No upcoming gathering scheduled.
-        </p>
-      )}
+              Mark the date.
+            </Heading>
+            <div className="moment">
+              <div>
+                <strong>{date(e.start, { day: "2-digit" })}</strong>
+                <small>
+                  {date(e.start, { month: "long", year: "numeric" })}
+                </small>
+              </div>
+              <div>
+                <h3>{e.title}</h3>
+                <p>
+                  {date(e.start, { hour: "numeric", minute: "2-digit" })} PHT ·{" "}
+                  {e.location || "Location pending"}
+                </p>
+              </div>
+              <a
+                className="accent"
+                download={"cluster-6-" + e.date + ".ics"}
+                href={calendarLink(e, now)}
+              >
+                Add to calendar ↓
+              </a>
+            </div>
+          </>
+        ) : (
+          <p className="empty">
+            Standout moment · No upcoming gathering scheduled.
+          </p>
+        )}
+      </section>
       <Seasons report={r} />
       <Timeline months={r.months} year={r.year} />
       <Shortcuts counts={counts} />

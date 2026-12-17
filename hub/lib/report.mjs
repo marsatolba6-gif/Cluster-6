@@ -7,6 +7,12 @@ const calendar = new Intl.DateTimeFormat("en-CA", {
 });
 export const day = (value) => calendar.format(new Date(value));
 const quarter = (d) => Math.ceil(Number(d.slice(5, 7)) / 3);
+export function levelCounts(activePeople, levels) {
+  const assigned = activePeople.filter((p) => p.level);
+  return levels.map((level) =>
+    assigned.length ? assigned.filter((p) => p.level === level).length : null,
+  );
+}
 export function report(
   { people, history, lessons, materials },
   events,
@@ -16,10 +22,7 @@ export function report(
   const today = day(now),
     year = today.slice(0, 4);
   const active = people.filter((p) => p.is_active);
-  const assigned = active.filter((p) => p.level);
-  const counts = levels.map((l) =>
-    assigned.length ? assigned.filter((p) => p.level === l).length : null,
-  );
+  const counts = levelCounts(active, levels);
   const roles = ["Leader", "Disciple"].map((r) =>
     active.length ? active.filter((p) => p.role === r).length : null,
   );
@@ -37,6 +40,9 @@ export function report(
   const moves = ups.map((h) => day(h.changed_at));
   const resources = materials.filter((m) => Date.parse(m.created_at) <= now);
   const taught = lessons.filter((l) => l.lesson_date <= today);
+  const past = events.filter(
+    (e) => Date.parse(e.end) <= now && inYear(day(e.start)),
+  );
   const series = [
     people
       .filter((p) => Date.parse(p.created_at) <= now)
@@ -44,6 +50,7 @@ export function report(
     moves,
     taught.map((l) => l.lesson_date),
     resources.map((m) => day(m.created_at)),
+    past.map((event) => day(event.start)),
   ];
   const seasons = [1, 2, 3, 4].map((q) => ({
     q,
@@ -61,9 +68,6 @@ export function report(
     const group = promotions.get(d);
     group.set(move.to_level, (group.get(move.to_level) || 0) + 1);
   }
-  const past = events.filter(
-    (e) => Date.parse(e.end) <= now && inYear(day(e.start)),
-  );
   const moments = past.map((e) => ({
     key: e.id,
     date: day(e.start),
@@ -127,8 +131,8 @@ export function report(
 
 // Reconstruct the last known level before the next quarter's Manila midnight.
 // The first later transition's from_level can itself be null (unassigned).
-export function seasonReport(inputs, levels, now, q) {
-  const annual = report(inputs, [], levels, now);
+export function seasonReport(inputs, events, levels, now, q) {
+  const annual = report(inputs, events, levels, now);
   const summary = annual.seasons[q - 1];
   const future = q > quarter(annual.today);
   const start = Date.parse(

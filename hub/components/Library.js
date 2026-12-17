@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { site } from "../config/site";
+import { identity } from "../lib/admin";
+import { demoEnabled } from "../lib/demo.mjs";
 import "./library.css";
 
-export default function Library({
+const emptyCopy = {
+  materials: "Guides and templates for your group will appear here.",
+  lessons: "Weekly teaching notes and lesson links will appear here.",
+  photos: "Photos from Cluster 6 gatherings will appear here.",
+};
+
+export default async function Library({
   section,
   chapter,
   title,
@@ -10,6 +18,8 @@ export default function Library({
   unit,
   children,
 }) {
+  const canAdd =
+    !count && !demoEnabled() && (await identity())?.role === "Admin";
   return (
     <div className="library">
       <div className="hero">
@@ -26,7 +36,22 @@ export default function Library({
           )}
         </div>
       </div>
-      {count ? children : <p className="empty">No records yet</p>}
+      {count ? (
+        children
+      ) : (
+        <div className="library-empty">
+          <p className="empty">{emptyCopy[section]}</p>
+          {canAdd && (
+            <Link
+              href={"/admin/" + section + "/new"}
+              className="action"
+              prefetch={false}
+            >
+              Add first record →
+            </Link>
+          )}
+        </div>
+      )}
       <nav aria-label="Library" className="library-index">
         {["Materials", "Lessons", "Photos"].map((name, i) => (
           <Link

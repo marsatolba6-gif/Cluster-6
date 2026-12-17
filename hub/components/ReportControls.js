@@ -3,7 +3,11 @@ import { useEffect, useRef, useState, useId } from "react";
 import { Info } from "lucide-react";
 
 // The initial HTML and accessible name always carry the final value.
-export function Figure({ value }) {
+export function Figure({
+  value,
+  emptyLabel = "Not yet reported",
+  showEmptyLabel = false,
+}) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -33,17 +37,22 @@ export function Figure({ value }) {
     };
   }, [value]);
   return value == null ? (
-    <span className="unreported">
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">Not yet reported</span>
-    </span>
+    showEmptyLabel ? (
+      <span className="unreported">
+        <span aria-hidden="true">—</span>
+        <small className="figure-empty-label">{emptyLabel}</small>
+      </span>
+    ) : (
+      <span className="unreported" role="img" aria-label={emptyLabel}>
+        —
+      </span>
+    )
   ) : (
-    <>
+    <span role="img" aria-label={String(value)} className="numeric-figure">
       <span aria-hidden="true" ref={ref}>
         {value}
       </span>
-      <span className="sr-only">{value}</span>
-    </>
+    </span>
   );
 }
 export function Hint({ label, children }) {

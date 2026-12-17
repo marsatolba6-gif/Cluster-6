@@ -21,8 +21,7 @@ export default async function Home() {
     getPhotoCount(),
     getReportInputs(day(now).slice(0, 4)),
   ]);
-  const names = levels.map((l) => l.replace(/ Leader$/, ""));
-  const data = report(inputs, events, names, now);
+  const data = report(inputs, events, levels, now);
   return (
     <>
       <div>
@@ -38,15 +37,12 @@ export default async function Home() {
             <dl>
               {["People", "Leaders", "Disciples"].map((label, i) => (
                 <div key={label}>
-                  <dt>
-                    {label}
-                    <span className="sr-only">
-                      {" "}
-                      · Active records only, excluding archived people
-                    </span>
-                  </dt>
+                  <dt>{label}</dt>
                   <dd>
-                    <Figure value={[data.total, ...data.roles][i]} />
+                    <Figure
+                      value={[data.total, ...data.roles][i]}
+                      emptyLabel="No records yet"
+                    />
                   </dd>
                 </div>
               ))}
@@ -76,6 +72,9 @@ export default async function Home() {
                 )}
               </div>
             )}
+            <p className="snapshot-note">
+              Active records only, excluding archived people
+            </p>
           </section>
         </div>
         {(!data.total ||
@@ -124,7 +123,7 @@ export default async function Home() {
       )}
       <HomeReport
         data={data}
-        levels={names}
+        levels={levels}
         counts={[
           inputs.materials.length,
           inputs.lessons.length,

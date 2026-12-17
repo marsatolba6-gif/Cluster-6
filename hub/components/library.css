@@ -131,3 +131,8 @@
 .library .entry .action {
   gap: 5px;
 }
+.library-empty .action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

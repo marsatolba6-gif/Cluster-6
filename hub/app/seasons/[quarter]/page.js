@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SectionHero, date } from "../../../components/ui";
 import GrowthLadder from "../../../components/GrowthLadder";
 import { Figure } from "../../../components/ReportControls";
-import { getReportInputs, levels } from "../../../lib/content";
+import { getEvents, getReportInputs, levels } from "../../../lib/content";
 import { day, seasonReport } from "../../../lib/report.mjs";
 import "../../report.css";
 import "./season.css";
@@ -16,6 +16,10 @@ const metrics = [
   ],
   ["Lessons dated", "Lesson dates on file. Attendance is unverified."],
   ["Materials added", "Resources added, regardless of download count."],
+  [
+    "Events held",
+    "Scheduled events whose end time has passed. Attendance is unverified.",
+  ],
 ];
 const quarters = ["First", "Second", "Third", "Fourth"];
 export async function generateMetadata({ params }) {
@@ -54,9 +58,11 @@ export default async function Season({ params }) {
   if (!/^q[1-4]$/.test(quarter)) notFound();
   const q = Number(quarter[1]);
   const now = Date.now();
-  const names = levels.map((l) => l.replace(/ Leader$/, ""));
-  const inputs = await getReportInputs(day(now).slice(0, 4));
-  const season = seasonReport(inputs, names, now, q);
+  const [inputs, events] = await Promise.all([
+    getReportInputs(day(now).slice(0, 4)),
+    getEvents(),
+  ]);
+  const season = seasonReport(inputs, events, levels, now, q);
   const status = season.future
     ? "Upcoming"
     : season.current
@@ -86,21 +92,21 @@ export default async function Season({ params }) {
         <span className="accent">{status}</span> · {date(season.start)} –{" "}
         {date(windowEnd)} · Manila time
       </p>
-      {season.counts.some(Boolean) ? (
-        <section aria-label="Quarter totals" className="story season-totals">
-          {metrics.map(([name, copy], i) => (
-            <article key={name}>
-              <h2>{name}</h2>
-              <strong>
-                <Figure value={season.counts[i]} />
-              </strong>
-              <p>{copy}</p>
-            </article>
-          ))}
-        </section>
-      ) : (
-        <p className="empty">Not yet reported</p>
-      )}
+      <section aria-label="Quarter totals" className="story season-totals">
+        {metrics.map(([name, copy], i) => (
+          <article key={name}>
+            <h2>{name}</h2>
+            <strong>
+              <Figure
+                value={season.counts[i]}
+                emptyLabel="No records yet"
+                showEmptyLabel
+              />
+            </strong>
+            {season.counts[i] !== null && <p>{copy}</p>}
+          </article>
+        ))}
+      </section>
       {season.ladder.some(Boolean) && (
         <section className="story">
           <div className="report-heading">
@@ -116,7 +122,7 @@ export default async function Season({ params }) {
                   : "Levels at quarter end, reconstructed from creation dates and recorded changes. Includes people archived since registration."}
             </p>
           </div>
-          <GrowthLadder levels={names} counts={season.ladder}>
+          <GrowthLadder levels={levels} counts={season.ladder}>
             People on record, not a measure of discipleship outcomes. Unassigned
             levels are excluded. Bars scale to the largest group in this
             quarter.

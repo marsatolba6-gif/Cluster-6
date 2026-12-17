@@ -30,7 +30,7 @@ export default function GrowthLadder({ levels, counts, children }) {
 }
 
 // The dashboard uses a fixed staircase. Quarter pages retain their mini ladder.
-export function AnnualLadder({ levels, counts, total, arrivals }) {
+export function AnnualLadder({ levels, counts, total, arrivals, children }) {
   const empty = counts.every((n) => n === null);
   const max = Math.max(1, ...counts);
   return (
@@ -48,13 +48,16 @@ export function AnnualLadder({ levels, counts, total, arrivals }) {
               }}
             >
               <strong>
-                <Figure value={n} />
+                <Figure
+                  value={n}
+                  emptyLabel={total ? "Not yet reported" : "No records yet"}
+                />
               </strong>
               <span className="label">{name}</span>
               {!empty && (
                 <small>
                   {Math.round((n / total) * 100)}%
-                  {arrivals[i] != null && <> · +{arrivals[i]} this year</>}
+                  {arrivals?.[i] != null && <> · +{arrivals[i]} this year</>}
                 </small>
               )}
             </li>
@@ -62,25 +65,26 @@ export function AnnualLadder({ levels, counts, total, arrivals }) {
         })}
       </ol>
       <figcaption>
-        {empty ? (
-          total ? (
-            "Not yet reported · No levels assigned."
+        {children ??
+          (empty ? (
+            total ? (
+              "Not yet reported · No levels assigned."
+            ) : (
+              "No records yet"
+            )
           ) : (
-            "No records yet"
-          )
-        ) : (
-          <>
-            People on record, not a measure of discipleship outcomes. Shares use
-            all active people, including those without a level.{" "}
-            {arrivals[0] === null
-              ? "Promotions this year are not yet reported."
-              : "Plus figures count distinct people promoted into each level this year, including those later archived. First assignments are excluded."}
-            <span className="bar-caption">
-              {" "}
-              Bar length is relative to the largest group.
-            </span>
-          </>
-        )}
+            <>
+              People on record, not a measure of discipleship outcomes. Shares
+              use all active people, including those without a level.{" "}
+              {arrivals[0] === null
+                ? "No promotion records yet this year."
+                : "Plus figures count distinct people promoted into each level this year, including those later archived. First assignments are excluded."}
+              <span className="bar-caption">
+                {" "}
+                Bar length is relative to the largest group.
+              </span>
+            </>
+          ))}
       </figcaption>
     </figure>
   );

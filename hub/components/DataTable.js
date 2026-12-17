@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { Figure } from "./ReportControls";
 
 const roles = ["Leader", "Disciple"];
 const columns = { name: "Name", role: "Role", level: "Leadership level" };
@@ -21,7 +22,6 @@ export default function DataTable({ people, levels }) {
       </button>
     );
   }
-  const hasLevels = people.some((p) => p.level);
   const [query, search] = useState(""),
     [role, setRole] = useState(""),
     [level, setLevel] = useState(""),
@@ -71,9 +71,7 @@ export default function DataTable({ people, levels }) {
   }
   function badge(l) {
     return (
-      <span
-        className={l === "Multiplying Leader" ? "accent" : "text-[#C1C3CA]"}
-      >
+      <span className={l === "Multiplying" ? "accent" : "text-[#C1C3CA]"}>
         {l || "Unassigned"}
       </span>
     );
@@ -86,45 +84,17 @@ export default function DataTable({ people, levels }) {
             <div key={r}>
               <small>{i ? r + "s" : r}</small>
               <strong className="block text-3xl">
-                {!people.length
-                  ? "—"
-                  : i
-                    ? people.filter((p) => p.role === r).length
-                    : people.length}
+                <Figure
+                  value={
+                    i
+                      ? people.filter((p) => p.role === r).length
+                      : people.length
+                  }
+                />
               </strong>
             </div>
           ))}
         </div>
-        {!people.length && <p>Not yet reported</p>}
-        <h2 className="mt-9">Leadership levels</h2>
-        {levels.map((l) => {
-          const count = people.filter((p) => p.level === l).length;
-          return (
-            <div
-              key={l}
-              className={
-                "grid grid-cols-[9rem_1fr_2rem] gap-2 items-center text-sm py-1 " +
-                (l === "Multiplying Leader" ? "accent" : "")
-              }
-            >
-              {l}
-              <div className="h-1 bg-[#242424]">
-                <div
-                  className="rounded h-full"
-                  style={{
-                    width: (100 * count) / (people.length || 1) + "%",
-                    background:
-                      l === "Multiplying Leader"
-                        ? "var(--accent)"
-                        : "var(--primary)",
-                  }}
-                />
-              </div>
-              <span className="text-right">{hasLevels ? count : "—"}</span>
-            </div>
-          );
-        })}
-        {!hasLevels && <p>Not yet reported</p>}
         {people.length > 0 && (
           <small>Unassigned · {people.filter((p) => !p.level).length}</small>
         )}
@@ -132,8 +102,7 @@ export default function DataTable({ people, levels }) {
       <section>
         <h2>Leadership roster</h2>
         <p className="roster-note">
-          Search active records or open History to see level changes. Totals
-          above cover the full active roster.
+          Search records or open History to see level changes.
         </p>
         <div className="grid md:grid-cols-[1fr_auto_auto] my-4 gap-3">
           <input
@@ -166,11 +135,11 @@ export default function DataTable({ people, levels }) {
         </div>
         <div className="roster-status">
           <p role="status">
-            {rows.length
-              ? rows.length + " of " + people.length + " people"
-              : people.length
-                ? "No matching people."
-                : "No active roster has been posted yet."}
+            {!rows.length
+              ? "No matching people."
+              : rows.length === people.length
+                ? rows.length + (rows.length === 1 ? " person" : " people")
+                : rows.length + " of " + people.length + " people"}
           </p>
           {(query || role || level) && (
             <button
@@ -273,8 +242,7 @@ export default function DataTable({ people, levels }) {
                       ? "Level assigned"
                       : !to
                         ? "Level cleared"
-                        : levels.indexOf(to + " Leader") >
-                            levels.indexOf(from + " Leader")
+                        : levels.indexOf(to) > levels.indexOf(from)
                           ? "Moved up"
                           : "Moved down";
                     return (

@@ -162,13 +162,7 @@ export async function getPhotos() {
     src: "/files/photos/" + p.id,
   }));
 }
-export const levels = [
-  "Emerging",
-  "Developing",
-  "Equipping",
-  "Empowering",
-  "Multiplying",
-].map((l) => l + " Leader");
+export { levels } from "./roster-input.mjs";
 const historyDate = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
   year: "numeric",
@@ -201,7 +195,7 @@ export async function getPeople() {
     key: index,
     name,
     role,
-    level: level ? level + " Leader" : "",
+    level: level ?? "",
     added: historyDate.format(new Date(created_at)),
     history: byId.get(id),
   }));

@@ -89,3 +89,7 @@ html:has(.person-history[open]) {
     font-size: 14px;
   }
 }
+.data-ladder {
+  margin-top: 0;
+  margin-bottom: 36px;
+}
