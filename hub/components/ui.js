@@ -20,6 +20,7 @@ export function SectionHero({ children, count, unit }) {
   );
 }
 export function Card({
+  id,
   title,
   meta,
   description,
@@ -28,7 +29,7 @@ export function Card({
   download = false,
 }) {
   return (
-    <article className="entry">
+    <article id={id} className="entry">
       <div className="hidden lg:block">
         <h2>{title}</h2>
         <p>{description}</p>

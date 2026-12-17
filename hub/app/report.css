@@ -779,3 +779,195 @@ details p {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+.archive-years,
+.archive-chart-controls,
+.milestone-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 14px;
+}
+.archive-years {
+  margin-block: 18px;
+  color: var(--text-muted);
+}
+.archive-years :is(select, button),
+.archive-chart-controls button,
+.milestone-controls button {
+  min-height: 44px;
+}
+.archive-years select {
+  padding-inline: 8px;
+  color: var(--text);
+}
+.growth-over-time,
+.season-comparison,
+.milestone-exceptions {
+  margin-top: 28px;
+}
+.archive-chart {
+  padding-top: 20px;
+  border-top: var(--rule);
+}
+.chart-key {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.chart-swatch {
+  width: 16px;
+  border-top: 2px solid var(--accent-text);
+}
+.chart-swatch.moves {
+  border-top: 2px dashed var(--text-muted);
+}
+.chart-plot {
+  position: relative;
+}
+.chart-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.chart-plot svg text {
+  font-size: 16px;
+  fill: var(--text-muted);
+}
+.chart-grid,
+.chart-gap {
+  stroke: var(--border);
+}
+.chart-gap {
+  stroke: var(--text-muted);
+}
+.chart-ink.people {
+  color: var(--accent-text);
+}
+.chart-ink.moves {
+  color: var(--text-muted);
+}
+.chart-ink path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.chart-ink.moves path {
+  stroke-dasharray: 6 5;
+}
+.chart-ink circle {
+  fill: currentColor;
+}
+.chart-targets {
+  position: absolute;
+  inset: 10% 0 14%;
+  pointer-events: none;
+}
+.chart-targets button {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+.chart-targets button:focus-visible {
+  outline-offset: -2px;
+}
+.chart-tooltip {
+  display: block;
+  min-height: 1.5em;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.chart-records li {
+  border-top: var(--rule);
+  padding: 8px 0;
+}
+.season-comparison table {
+  width: 100%;
+  table-layout: fixed;
+}
+.season-comparison caption {
+  text-align: left;
+  color: var(--text-muted);
+  font-size: 14px;
+  padding-bottom: 10px;
+}
+.season-comparison :is(th, td) {
+  border-top: var(--rule);
+  padding: 8px 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.season-comparison thead th {
+  font-size: 14px;
+}
+.milestone-track {
+  --card-width: min(82%, 390px);
+  --card-gap: 14px;
+  display: flex;
+  gap: var(--card-gap);
+  overflow-x: auto;
+  position: relative;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+.milestone-track::after {
+  content: "";
+  flex: 0 0 max(0px, calc(100% - var(--card-width) - var(--card-gap)));
+}
+.milestone-track > li {
+  flex: 0 0 var(--card-width);
+  scroll-snap-align: start;
+  border-top: var(--rule);
+  padding-block: 12px;
+}
+.milestone-controls button {
+  min-width: 44px;
+  color: var(--accent-text);
+}
+.milestone-controls button:disabled {
+  color: var(--text-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+.milestone-card h3,
+.milestone-exceptions h3 {
+  font: 26px/1.16 var(--display);
+}
+.milestone-card .milestone-value strong {
+  display: inline;
+  font-size: 32px;
+}
+.milestone-comparison,
+.milestone-status {
+  color: var(--text-muted);
+}
+.milestone-card summary {
+  min-height: 44px;
+  display: list-item;
+  padding-block: 10px;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.milestone-exceptions {
+  border-top: var(--rule);
+  padding-top: 16px;
+}
+.milestone-exceptions .milestone-card {
+  border-bottom: var(--rule);
+  padding-block: 12px;
+}
+@media (max-width: 640px) {
+  .chart-plot svg .minor-month .chart-month {
+    display: none;
+  }
+  .chart-plot svg text {
+    font-size: 20px;
+  }
+  .season-comparison tbody td {
+    font-size: 13px;
+  }
+}

@@ -1,3 +1,4 @@
+import { YearSwitcher } from "../../../components/ArchiveStories";
 import { pageMetadata } from "../../../lib/site-metadata";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { SectionHero, date } from "../../../components/ui";
 import GrowthLadder from "../../../components/GrowthLadder";
 import { Figure } from "../../../components/ReportControls";
 import { getEvents, getReportInputs, levels } from "../../../lib/content";
-import { day, seasonReport } from "../../../lib/report.mjs";
+import { seasonReport } from "../../../lib/report.mjs";
 import "../../report.css";
 import "./season.css";
 
@@ -17,10 +18,7 @@ const metrics = [
   ],
   ["Lessons dated", "Lesson dates on file. Attendance is unverified."],
   ["Materials added", "Resources added, regardless of download count."],
-  [
-    "Events held",
-    "Scheduled events whose end time has passed. Attendance is unverified.",
-  ],
+  ["Events held", "Gatherings marked held. Attendance is recorded separately."],
 ];
 const quarters = ["First", "Second", "Third", "Fourth"];
 export async function generateMetadata({ params }) {
@@ -62,16 +60,15 @@ function Resources({ title, items, href }) {
     </section>
   );
 }
-export default async function Season({ params }) {
+export default async function Season({ params, searchParams }) {
+  const { year } = await searchParams;
   const { quarter } = await params;
   if (!/^q[1-4]$/.test(quarter)) notFound();
   const q = Number(quarter[1]);
   const now = Date.now();
-  const [inputs, events] = await Promise.all([
-    getReportInputs(day(now).slice(0, 4)),
-    getEvents(),
-  ]);
-  const season = seasonReport(inputs, events, levels, now, q);
+  const [inputs, events] = await Promise.all([getReportInputs(), getEvents()]);
+  const season = seasonReport(inputs, events, levels, now, q, year);
+  const yearQuery = "?year=" + season.year;
   const status = season.future
     ? "Upcoming"
     : season.current
@@ -83,17 +80,22 @@ export default async function Season({ params }) {
       <SectionHero>
         {quarters[q - 1]} <em>quarter.</em>
       </SectionHero>
+      <YearSwitcher
+        path={"/seasons/" + quarter}
+        years={season.years}
+        year={season.year}
+      />
       <nav aria-label="Choose quarter" className="quarter-picker">
         {[1, 2, 3, 4].map((n) => (
           <Link
             key={n}
-            href={"/seasons/q" + n}
+            href={"/seasons/q" + n + yearQuery}
             aria-current={n === q ? "page" : undefined}
           >
             Q{n}
           </Link>
         ))}
-        <Link href="/#seasons" className="accent">
+        <Link href={"/" + yearQuery + "#seasons"} className="accent">
           All seasons ↑
         </Link>
       </nav>
@@ -147,11 +149,11 @@ export default async function Season({ params }) {
         />
       </div>
       <footer>
-        <Link href="/#seasons" className="accent">
+        <Link href={"/" + yearQuery + "#seasons"} className="accent">
           ← Back to seasons
         </Link>
         {q < 4 && (
-          <Link href={"/seasons/q" + (q + 1)} className="accent">
+          <Link href={"/seasons/q" + (q + 1) + yearQuery} className="accent">
             Q{q + 1} →
           </Link>
         )}

@@ -1,0 +1,172 @@
+import { date } from "./ui";
+import MilestoneRail from "./MilestoneRail";
+import { quarterMetrics } from "../lib/report.mjs";
+
+export function YearSwitcher({ years, year, path = "/" }) {
+  if (years.length < 2) return null;
+  return (
+    <form className="archive-years" method="get" action={path}>
+      <label htmlFor="archive-year">Archive year</label>
+      <select id="archive-year" name="year" defaultValue={year}>
+        {years.map((value) => (
+          <option value={value} key={value}>
+            {value}
+          </option>
+        ))}
+      </select>
+      <button type="submit" className="accent">
+        View year →
+      </button>
+    </form>
+  );
+}
+
+const fullDate = (value) => date(value);
+
+export function SeasonComparison({ comparison }) {
+  if (!comparison) return null;
+  const { current, previous, days } = comparison;
+  return (
+    <div className="season-comparison">
+      <h3>Two quarters, the same span</h3>
+      <table>
+        <caption>
+          First {days} completed Manila calendar {days === 1 ? "day" : "days"}{" "}
+          of each quarter. {fullDate(current.start)} to {fullDate(current.end)}{" "}
+          compared with {fullDate(previous.start)} to {fullDate(previous.end)}.{" "}
+          Counts roster additions, upward level moves, dated lessons, added
+          materials, and gatherings marked held. Lesson delivery is unverified.
+          “Unreported” marks a metric with no qualifying record.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Measure</th>
+            <th scope="col">
+              Q{current.q} {current.year}
+            </th>
+            <th scope="col">
+              Q{previous.q} {previous.year}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {quarterMetrics.map((label, index) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{current.counts[index] ?? "Unreported"}</td>
+              <td>{previous.counts[index] ?? "Unreported"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Milestone({ item, timeline }) {
+  const Tag = timeline ? "h4" : "h3";
+  const event = item.type !== "Promotion";
+  const value = event ? item.attendance : item.moves;
+  const compare = item.comparison;
+  return (
+    <li className="milestone-card">
+      <time dateTime={item.date}>
+        {date(item.date, { day: "2-digit", month: "short" })}
+      </time>
+      <div>
+        <span className="label">{item.type}</span>
+        <Tag>{item.title}</Tag>
+        {value != null ? (
+          <p className="milestone-value">
+            <strong>{value}</strong>{" "}
+            {event ? "attended" : value === 1 ? "upward move" : "upward moves"}
+          </p>
+        ) : (
+          <p className="milestone-status">{item.status}</p>
+        )}
+        {item.reason && <p>{item.reason}</p>}
+        {compare && (
+          <p className="milestone-comparison">
+            {compare.difference === 0
+              ? "Matches the earlier average"
+              : `${compare.difference > 0 ? "+" : "−"}${Math.abs(compare.difference)} vs the earlier average`}{" "}
+            · {compare.average} across {compare.samples}{" "}
+            {event
+              ? "reported gatherings of this type"
+              : "earlier promotion days"}
+          </p>
+        )}
+        <details>
+          <summary>
+            The story<span className="sr-only"> · {item.title}</span>
+          </summary>
+          <p>{item.story}</p>
+        </details>
+      </div>
+    </li>
+  );
+}
+
+export function Milestones({ records, year }) {
+  const { items, exceptions } = records;
+  const byMonth = new Map();
+  if (items.length > 12) {
+    for (const item of items) {
+      const month = item.date.slice(0, 7);
+      if (!byMonth.has(month)) byMonth.set(month, []);
+      byMonth.get(month).push(item);
+    }
+  }
+  return (
+    <section className="story" id="milestones" aria-label="Milestones">
+      {!items.length && !exceptions.length ? (
+        <p className="empty">Milestones · No records yet</p>
+      ) : (
+        <>
+          <div className="report-heading">
+            <div className="label">Milestones / {year}</div>
+            <h2>Moments along the way</h2>
+            <p>Gatherings and upward level changes in the archive.</p>
+          </div>
+          {items.length > 12
+            ? [...byMonth].map(([month, entries]) => (
+                <div key={month} className="month">
+                  <h3>{date(month + "-01", { month: "long" })}</h3>
+                  <ol>
+                    {entries.map((item) => (
+                      <Milestone key={item.key} item={item} timeline />
+                    ))}
+                  </ol>
+                </div>
+              ))
+            : items.length > 0 && (
+                <MilestoneRail>
+                  {items.map((item) => (
+                    <Milestone key={item.key} item={item} />
+                  ))}
+                </MilestoneRail>
+              )}
+          {exceptions.length > 0 && (
+            <section
+              className="milestone-exceptions"
+              aria-label="Changes to gatherings"
+            >
+              <h3>Changes to gatherings</h3>
+              <ol>
+                {exceptions.map((item) => (
+                  <Milestone key={item.key} item={item} timeline />
+                ))}
+              </ol>
+            </section>
+          )}
+          <p className="fine">
+            Unreported means attendance is missing. No gathering means the date
+            was intentionally skipped. Skipped, cancelled, disrupted, and
+            unreported gatherings are excluded from attendance averages. A
+            reported attendance of zero is included.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

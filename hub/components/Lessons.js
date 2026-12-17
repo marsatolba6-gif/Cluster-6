@@ -23,6 +23,7 @@ export default function Lessons({ lessons }) {
           .map((l) => (
             <Card
               key={l.id}
+              id={"lesson-" + l.id}
               title={l.title}
               description={l.summary}
               meta={date(l.date) + " · " + l.speaker}

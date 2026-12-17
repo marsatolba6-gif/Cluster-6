@@ -1,3 +1,9 @@
+import {
+  gatheringKinds,
+  gatheringStatuses,
+  isException,
+} from "./gatherings.mjs";
+
 // ISO calendar days give consistent boundaries on Vercel and in Manila.
 const calendar = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Manila",
@@ -6,149 +12,348 @@ const calendar = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 export const day = (value) => calendar.format(new Date(value));
-const quarter = (d) => Math.ceil(Number(d.slice(5, 7)) / 3);
+const quarter = (date) => Math.ceil(Number(date.slice(5, 7)) / 3);
+const pad = (number) => String(number).padStart(2, "0");
+const yearOf = (date) => date.slice(0, 4);
+const instant = (date) => Date.parse(date + "T00:00:00+08:00");
+const oneDay = 86400000;
+const offsetDay = (date, days) => day(instant(date) + days * oneDay);
+const endOfMonth = (year, month) =>
+  day(Date.UTC(Number(year), month, 1) - 8 * 3600000 - 1);
+
+export const quarterMetrics = [
+  "New people",
+  "Level moves",
+  "Lessons held",
+  "Materials added",
+  "Events held",
+];
+
 export function levelCounts(activePeople, levels) {
-  const assigned = activePeople.filter((p) => p.level);
+  const assigned = activePeople.filter((person) => person.level);
   return levels.map((level) =>
-    assigned.length ? assigned.filter((p) => p.level === level).length : null,
-  );
-}
-export function report(
-  { people, history, lessons, materials },
-  events,
-  levels,
-  now,
-) {
-  const today = day(now),
-    year = today.slice(0, 4);
-  const active = people.filter((p) => p.is_active);
-  const counts = levelCounts(active, levels);
-  const roles = ["Leader", "Disciple"].map((r) =>
-    active.length ? active.filter((p) => p.role === r).length : null,
-  );
-  const inYear = (d) => d.startsWith(year) && d <= today;
-  const changes = history.filter(
-    (h) =>
-      Date.parse(h.changed_at) <= now &&
-      inYear(day(h.changed_at)) &&
-      h.from_level &&
-      h.to_level,
-  );
-  const ups = changes.filter(
-    (h) => levels.indexOf(h.to_level) > levels.indexOf(h.from_level),
-  );
-  const moves = ups.map((h) => day(h.changed_at));
-  const resources = materials.filter((m) => Date.parse(m.created_at) <= now);
-  const taught = lessons.filter((l) => l.lesson_date <= today);
-  const past = events.filter(
-    (e) => Date.parse(e.end) <= now && inYear(day(e.start)),
-  );
-  const series = [
-    people
-      .filter((p) => Date.parse(p.created_at) <= now)
-      .map((p) => day(p.created_at)),
-    moves,
-    taught.map((l) => l.lesson_date),
-    resources.map((m) => day(m.created_at)),
-    past.map((event) => day(event.start)),
-  ];
-  const seasons = [1, 2, 3, 4].map((q) => ({
-    q,
-    current: q === quarter(today),
-    counts: series.map(
-      (days) =>
-        days.filter((d) => inYear(d) && quarter(d) === q).length || null,
-    ),
-  }));
-  // Group promotions by Manila day. Keep separate events even on the same day.
-  const promotions = new Map();
-  for (const move of ups) {
-    const d = day(move.changed_at);
-    if (!promotions.has(d)) promotions.set(d, new Map());
-    const group = promotions.get(d);
-    group.set(move.to_level, (group.get(move.to_level) || 0) + 1);
-  }
-  const moments = past.map((e) => ({
-    key: e.id,
-    date: day(e.start),
-    type: "Event",
-    title: e.title,
-    story:
-      [e.location, e.description].filter(Boolean).join(" · ") ||
-      "No event notes on file.",
-  }));
-  for (const [date, group] of promotions) {
-    const n = [...group.values()].reduce((a, b) => a + b, 0);
-    moments.push({
-      key: date,
-      date,
-      type: "Promotion",
-      title: n === 1 ? "One level move recorded" : n + " level moves recorded",
-      story:
-        levels
-          .filter((l) => group.has(l))
-          .map((l) => l + " · " + group.get(l))
-          .join(" / ") + ". Counts upward changes, including repeat moves.",
-    });
-  }
-  const months = new Map();
-  for (const moment of moments.sort((a, b) => b.date.localeCompare(a.date))) {
-    const key = moment.date.slice(0, 7);
-    if (!months.has(key)) months.set(key, []);
-    months.get(key).push(moment);
-  }
-  // Count distinct arrivals from lower levels, not net changes in headcount.
-  const arrivals = levels.map((level) =>
-    changes.length
-      ? new Set(ups.filter((h) => h.to_level === level).map((h) => h.person_id))
-          .size
+    assigned.length
+      ? assigned.filter((person) => person.level === level).length
       : null,
   );
+}
+const eventDate = (event) => event.date || day(event.start);
+
+function quarterWindow(year, q) {
+  const start = year + "-" + pad(q * 3 - 2) + "-01";
+  return { year, q, start, end: endOfMonth(year, q * 3) };
+}
+
+function countWindow(series, start, end) {
+  return series.map(
+    (days) =>
+      days.filter((date) => date >= start && date <= end).length || null,
+  );
+}
+
+function records({ people, history, lessons, materials }, events, levels, now) {
+  const today = day(now);
+  const additions = people
+    .filter((person) => Date.parse(person.created_at) <= now)
+    .map((person) => day(person.created_at));
+  const changes = history
+    .filter((change) => Date.parse(change.changed_at) <= now)
+    .map((change) => ({
+      ...change,
+      date: change.effective_date || day(change.changed_at),
+    }))
+    .filter((change) => change.date <= today);
+  const ups = changes.filter(
+    (change) =>
+      levels.includes(change.from_level) &&
+      levels.includes(change.to_level) &&
+      levels.indexOf(change.to_level) > levels.indexOf(change.from_level),
+  );
+  const taught = lessons
+    .filter((lesson) => lesson.lesson_date <= today)
+    .sort(
+      (a, b) =>
+        b.lesson_date.localeCompare(a.lesson_date) || a.id.localeCompare(b.id),
+    );
+  const resources = materials
+    .filter((material) => Date.parse(material.created_at) <= now)
+    .sort(
+      (a, b) =>
+        b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
+    );
+  const past = events.filter(
+    (event) =>
+      Date.parse(event.end) <= now ||
+      (isException(event) && eventDate(event) <= today),
+  );
+  const held = past.filter((event) => event.gathering_status === "held");
+  const series = [
+    additions,
+    ups.map((change) => change.date),
+    taught.map((lesson) => lesson.lesson_date),
+    resources.map((material) => day(material.created_at)),
+    held.map(eventDate),
+  ];
+  const years = [
+    ...new Set(
+      [
+        ...series.flat(),
+        ...changes.map((change) => change.date),
+        ...events
+          .map(eventDate)
+          .filter((date) => yearOf(date) <= yearOf(today)),
+      ].map(yearOf),
+    ),
+  ]
+    .sort()
+    .reverse();
   return {
     today,
-    year,
-    counts,
-    roles,
-    total: active.length || null,
-    // A dated lesson or elapsed event is a proxy, not verified attendance.
-    annual: [
-      series[0].filter(inYear).length || null,
-      changes.length ? new Set(ups.map((h) => h.person_id)).size : null,
-      series[2].filter(inYear).length || null,
-      series[3].filter(inYear).length || null,
-      past.length || null,
-    ],
-    seasons,
-    months: [...months],
-    arrivals,
-    next: events.find(
-      (e) => Date.parse(e.start) >= now && Date.parse(e.end) > now,
-    ),
-    lesson: taught[0],
-    material: resources[0],
+    additions,
+    changes,
+    ups,
+    taught,
+    resources,
+    past,
+    held,
+    series,
+    years,
   };
 }
 
-// Reconstruct the last known level before the next quarter's Manila midnight.
-// The first later transition's from_level can itself be null (unassigned).
-export function seasonReport(inputs, events, levels, now, q) {
-  const annual = report(inputs, events, levels, now);
-  const summary = annual.seasons[q - 1];
-  const future = q > quarter(annual.today);
-  const start = Date.parse(
-    annual.year +
-      "-" +
-      String(q * 3 - 2).padStart(2, "0") +
-      "-01T00:00:00+08:00",
+// Both columns cover the same count of complete Manila calendar days.
+function compareSeasons(series, year, today, selectedQuarter) {
+  const current = quarterWindow(year, selectedQuarter);
+  const previous =
+    selectedQuarter > 1
+      ? quarterWindow(year, selectedQuarter - 1)
+      : quarterWindow(String(Number(year) - 1), 4);
+  const yesterday = offsetDay(today, -1);
+  const currentEnd = current.end < yesterday ? current.end : yesterday;
+  const days = Math.min(
+    (instant(currentEnd) - instant(current.start)) / oneDay + 1,
+    (instant(previous.end) - instant(previous.start)) / oneDay + 1,
   );
-  const end = Date.UTC(Number(annual.year), q * 3, 1) - 8 * 3600000;
-  const asOf = Math.min(now, end - 1);
+  if (days < 1) return null;
+  const windows = [current, previous].map((period) => {
+    const end = offsetDay(period.start, days - 1);
+    return { ...period, end, counts: countWindow(series, period.start, end) };
+  });
+  return windows.every((period) => period.counts.some((value) => value != null))
+    ? { days, current: windows[0], previous: windows[1] }
+    : null;
+}
+
+function monthlyGrowth(year, today, additions, changes, ups) {
+  const finalMonth = year === yearOf(today) ? Number(today.slice(5, 7)) : 12;
+  const yearStart = year + "-01-01";
+  const reportedMonths = new Set(
+    [...additions, ...changes.map((change) => change.date)].map((date) =>
+      date.slice(0, 7),
+    ),
+  );
+  return Array.from({ length: finalMonth }, (_, index) => {
+    const month = year + "-" + pad(index + 1);
+    const end = endOfMonth(year, index + 1);
+    const through = end < today ? end : today;
+    const reported = reportedMonths.has(month);
+    return {
+      month,
+      through,
+      people: reported
+        ? additions.filter((date) => date <= through).length
+        : null,
+      moves: reported
+        ? ups.filter(
+            (change) => change.date >= yearStart && change.date <= through,
+          ).length
+        : null,
+    };
+  });
+}
+
+function typical(value, earlier) {
+  if (value == null || earlier.length < 2) return null;
+  const average = Math.round(
+    earlier.reduce((sum, n) => sum + n, 0) / earlier.length,
+  );
+  return { average, difference: value - average, samples: earlier.length };
+}
+
+function milestoneRecords(facts, levels, year) {
+  const inYear = (date) => yearOf(date) === year;
+  const baselines = facts.held.filter((event) => event.attendance != null);
+  const events = facts.past.filter((event) => inYear(eventDate(event)));
+  const items = [];
+  const exceptions = [];
+  for (const event of events) {
+    const exception = isException(event);
+    const attendance =
+      event.gathering_status === "held" ? event.attendance : null;
+    const type = gatheringKinds[event.gathering_kind] || "Event";
+    const story =
+      [event.location, event.description].filter(Boolean).join(" · ") ||
+      "No gathering notes on file.";
+    const moment = {
+      key: event.id,
+      date: eventDate(event),
+      title: event.title,
+      type,
+      attendance,
+      story,
+      status: exception
+        ? gatheringStatuses[event.gathering_status]
+        : attendance == null
+          ? "Unreported"
+          : null,
+      reason: event.status_reason,
+      comparison: typical(
+        attendance,
+        baselines
+          .filter(
+            (other) =>
+              other.gathering_kind === event.gathering_kind &&
+              Date.parse(other.end) < Date.parse(event.start),
+          )
+          .map((other) => other.attendance),
+      ),
+    };
+    (exception ? exceptions : items).push(moment);
+  }
+  const promotedByDay = new Map();
+  for (const move of facts.ups) {
+    if (!promotedByDay.has(move.date)) promotedByDay.set(move.date, []);
+    promotedByDay.get(move.date).push(move);
+  }
+  for (const [date, changes] of promotedByDay) {
+    if (!inYear(date)) continue;
+    const n = changes.length;
+    const story = levels
+      .map((level) => [
+        level,
+        changes.filter((change) => change.to_level === level).length,
+      ])
+      .filter(([, count]) => count > 0)
+      .map(([level, count]) => level + " · " + count)
+      .join(" / ");
+    items.push({
+      key: "promotion-" + date,
+      date,
+      title: n === 1 ? "A level move on record" : "Level moves on record",
+      type: "Promotion",
+      moves: n,
+      story: story + ". Repeat moves count separately.",
+      comparison: typical(
+        n,
+        [...promotedByDay]
+          .filter(([other]) => other < date)
+          .map(([, moves]) => moves.length),
+      ),
+    });
+  }
+  const newest = (a, b) =>
+    b.date.localeCompare(a.date) || a.key.localeCompare(b.key);
+  return { items: items.sort(newest), exceptions: exceptions.sort(newest) };
+}
+
+export function report(inputs, events, levels, now, requestedYear) {
+  const facts = records(inputs, events, levels, now);
+  const { today, series, years, changes, ups, taught, resources, additions } =
+    facts;
+  const currentYear = yearOf(today);
+  const year = years.includes(requestedYear)
+    ? requestedYear
+    : years[0] || currentYear;
+  const inYear = (date) => yearOf(date) === year;
+  const liveYear = currentYear === year;
+  const active = inputs.people.filter((person) => person.is_active);
+  const seasons = [1, 2, 3, 4].map((q) => {
+    const period = quarterWindow(year, q);
+    return {
+      ...period,
+      current: liveYear && q === quarter(today),
+      counts: countWindow(
+        series,
+        period.start,
+        period.end < today ? period.end : today,
+      ),
+    };
+  });
+  const recentSeason = seasons.findLast((season) =>
+    season.counts.some((value) => value != null),
+  );
+  const windowEnd = liveYear ? today : year + "-12-31";
+  const annual = countWindow(series, year + "-01-01", windowEnd);
+  const assignedChanges = changes.filter(
+    (change) => inYear(change.date) && change.from_level && change.to_level,
+  );
+  annual[1] = assignedChanges.length
+    ? new Set(
+        ups.filter((move) => inYear(move.date)).map((move) => move.person_id),
+      ).size
+    : null;
+  return {
+    today,
+    year,
+    years,
+    liveYear,
+    windowEnd,
+    counts: levelCounts(active, levels),
+    roles: ["Leader", "Disciple"].map((role) =>
+      active.length
+        ? active.filter((person) => person.role === role).length
+        : null,
+    ),
+    total: active.length || null,
+    annual,
+    seasons,
+    growth: monthlyGrowth(year, today, additions, changes, ups),
+    comparison: compareSeasons(
+      series,
+      year,
+      today,
+      liveYear ? quarter(today) : (recentSeason?.q ?? 4),
+    ),
+    milestones: milestoneRecords(facts, levels, year),
+    arrivals: liveYear
+      ? levels.map((level) =>
+          assignedChanges.length
+            ? new Set(
+                ups
+                  .filter(
+                    (move) => inYear(move.date) && move.to_level === level,
+                  )
+                  .map((move) => move.person_id),
+              ).size
+            : null,
+        )
+      : undefined,
+    next: events.find(
+      (event) =>
+        !isException(event) &&
+        event.gathering_status !== "held" &&
+        Date.parse(event.start) >= now &&
+        Date.parse(event.end) > now,
+    ),
+    lesson: taught.find((lesson) => inYear(lesson.lesson_date)),
+    material: resources.find((material) => inYear(day(material.created_at))),
+  };
+}
+
+// Past ladder counts reconstruct levels from the original sequence of recorded updates.
+export function seasonReport(inputs, events, levels, now, q, requestedYear) {
+  const annual = report(inputs, events, levels, now, requestedYear);
+  const summary = annual.seasons[q - 1];
+  const start = instant(summary.start);
+  const end = instant(offsetDay(summary.end, 1)) - 1;
+  const future = start > now;
+  const asOf = Math.min(now, end);
   const later = new Map();
   if (!summary.current && !future) {
     for (const change of inputs.history) {
       const at = Date.parse(change.changed_at);
       if (
-        at >= end &&
+        at > end &&
         at <= now &&
         (!later.has(change.person_id) || later.get(change.person_id).at > at)
       ) {
@@ -157,29 +362,29 @@ export function seasonReport(inputs, events, levels, now, q) {
     }
   }
   const historical = inputs.people
-    .filter((p) => Date.parse(p.created_at) <= asOf)
-    .map((p) => (later.has(p.id) ? later.get(p.id).level : p.level))
-    .filter(Boolean);
-  const ladder = summary.current
-    ? annual.counts
-    : levels.map((level) =>
-        future || !historical.length
-          ? null
-          : historical.filter((l) => l === level).length,
-      );
-  const within = (d) => d >= day(start) && d <= day(asOf);
+    .filter((person) => Date.parse(person.created_at) <= asOf)
+    .map((person) => ({
+      level: later.has(person.id) ? later.get(person.id).level : person.level,
+    }));
+  const ladder = future
+    ? levels.map(() => null)
+    : summary.current
+      ? annual.counts
+      : levelCounts(historical, levels);
+  const within = (date) => date >= summary.start && date <= day(asOf);
   return {
     ...summary,
-    year: annual.year,
+    years: annual.years,
     start,
-    end: end - 1,
+    end,
     asOf,
     future,
     ladder,
-    lessons: inputs.lessons.filter((l) => within(l.lesson_date)),
+    lessons: inputs.lessons.filter((lesson) => within(lesson.lesson_date)),
     materials: inputs.materials.filter(
-      (m) =>
-        Date.parse(m.created_at) >= start && Date.parse(m.created_at) <= asOf,
+      (material) =>
+        Date.parse(material.created_at) >= start &&
+        Date.parse(material.created_at) <= asOf,
     ),
   };
 }

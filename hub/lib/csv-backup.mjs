@@ -29,6 +29,14 @@ function cell(value) {
 }
 
 async function* csv(db, table, fields) {
+  if (table === "events") {
+    const result = await db
+      .from(table)
+      .select("gathering_status", { head: true })
+      .limit(1);
+    if (!result.error)
+      fields += ",gathering_status,gathering_kind,attendance,status_reason";
+  }
   const columns = fields.split(",");
   yield Buffer.from(fields + "\r\n", "utf8");
   let last;

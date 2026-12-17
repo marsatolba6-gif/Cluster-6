@@ -21,6 +21,7 @@ export default function Materials({ materials }) {
           return (
             <Card
               key={m.id}
+              id={"material-" + m.id}
               title={m.title}
               description={m.description}
               meta={m.category}

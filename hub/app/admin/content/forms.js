@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  gatheringStatuses,
+  gatheringKinds,
+  isException,
+} from "../../../lib/gatherings.mjs";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -181,6 +186,71 @@ async function resizePhoto(file) {
   }
 }
 
+function GatheringFields({ record }) {
+  const [status, setStatus] = useState(record?.gathering_status ?? "scheduled");
+  const needsReason = isException({ gathering_status: status });
+  return (
+    <>
+      <label>
+        Gathering type
+        <select
+          name="gathering_kind"
+          defaultValue={record?.gathering_kind ?? "event"}
+        >
+          {Object.entries(gatheringKinds).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Gathering status
+        <select
+          name="gathering_status"
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+        >
+          {Object.entries(gatheringStatuses).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {status === "held" ? (
+        <label>
+          People who attended (optional)
+          <input
+            name="attendance"
+            type="number"
+            min="0"
+            max="100000"
+            step="1"
+            defaultValue={record?.attendance ?? ""}
+          />
+        </label>
+      ) : (
+        <input type="hidden" name="attendance" value="" />
+      )}
+      {needsReason ? (
+        <label>
+          Reason shown in the archive
+          <textarea
+            name="status_reason"
+            rows={3}
+            required
+            maxLength={500}
+            defaultValue={record?.status_reason ?? ""}
+          />
+        </label>
+      ) : (
+        <input type="hidden" name="status_reason" value="" />
+      )}
+    </>
+  );
+}
+
 export function ContentForm({ kind, record, today }) {
   const router = useRouter();
   const lock = useRef(false);
@@ -278,6 +348,7 @@ export function ContentForm({ kind, record, today }) {
         {contentFields[kind].map((field) => (
           <Field key={field[0]} field={field} record={record} today={today} />
         ))}
+        {kind === "events" && <GatheringFields record={record} />}
         {kind === "announcements" && (
           <p>
             Turn on Publish to show this on the site. If a publish time is set,

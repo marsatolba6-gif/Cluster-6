@@ -102,14 +102,36 @@ export async function getAnnouncements() {
     }));
 }
 export async function getEvents() {
-  const events = await rows(
-    "events",
-    "id,title,date,start_time,location,description,ends_at",
-    (q) => q.order("date").order("start_time"),
+  const events = await rows("events", "*", (q) =>
+    q.order("date").order("start_time"),
   );
   return events.map((e) => {
     const start = e.date + "T" + e.start_time + "+08:00";
-    return { ...e, start, end: e.ends_at || start };
+    // Keep pre-migration rows readable and preserve their unreported outcomes.
+    const {
+      id,
+      title,
+      date,
+      location,
+      description,
+      gathering_status,
+      gathering_kind,
+      attendance,
+      status_reason,
+    } = e;
+    return {
+      id,
+      title,
+      date,
+      location,
+      description,
+      gathering_status: gathering_status ?? "scheduled",
+      gathering_kind: gathering_kind ?? "event",
+      attendance: attendance ?? null,
+      status_reason,
+      start,
+      end: e.ends_at || start,
+    };
   });
 }
 function resourceLink(kind, id, url) {
@@ -203,13 +225,10 @@ export async function getPeople() {
 
 // Keep names, person IDs and history on the server. The dashboard needs
 // archived creation dates for historical counts, but excludes them from totals.
-export async function getReportInputs(year) {
-  const from = year + "-01-01T00:00:00+08:00";
+export async function getReportInputs() {
   const [people, history, lessons, materials] = await Promise.all([
     rows("people", "id,role,level,created_at,is_active"),
-    rows("level_history", "person_id,from_level,to_level,changed_at", (q) =>
-      q.gte("changed_at", from),
-    ),
+    rows("level_history", "*"),
     rows("lessons", "id,title,lesson_date,link_url", (q) =>
       q.order("lesson_date", { ascending: false }),
     ),
@@ -219,14 +238,24 @@ export async function getReportInputs(year) {
   ]);
   return {
     people,
-    history,
+    history: history.map(
+      ({ person_id, from_level, to_level, changed_at, effective_date }) => ({
+        person_id,
+        from_level,
+        to_level,
+        changed_at,
+        effective_date,
+      }),
+    ),
     lessons: lessons.map((l) => ({
       ...l,
       link: resourceLink("lessons", l.id, l.link_url),
+      recordHref: "/lessons#lesson-" + l.id,
     })),
     materials: materials.map((m) => ({
       ...m,
       link: resourceLink("materials", m.id, m.url),
+      recordHref: "/materials#material-" + m.id,
     })),
   };
 }

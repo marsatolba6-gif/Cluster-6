@@ -76,9 +76,10 @@ export function AnnualLadder({ levels, counts, total, arrivals, children }) {
             <>
               People on record, not a measure of discipleship outcomes. Shares
               use all active people, including those without a level.{" "}
-              {arrivals[0] === null
-                ? "No promotion records yet this year."
-                : "Plus figures count distinct people promoted into each level this year, including those later archived. First assignments are excluded."}
+              {arrivals &&
+                (arrivals[0] === null
+                  ? "No promotion records yet this year."
+                  : "Plus figures count distinct people promoted into each level this year, including those later archived. First assignments are excluded.")}
               <span className="bar-caption">
                 {" "}
                 Bar length is relative to the largest group.

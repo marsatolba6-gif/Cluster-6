@@ -8,20 +8,22 @@ import {
 } from "../lib/content";
 import { SectionHero, Stamp, date } from "../components/ui";
 
-import { report, day } from "../lib/report.mjs";
+import { report } from "../lib/report.mjs";
 import HomeReport from "../components/HomeReport";
+import { YearSwitcher } from "../components/ArchiveStories";
 import { Figure } from "../components/ReportControls";
 import "./report.css";
 import Events from "../components/Events";
-export default async function Home() {
+export default async function Home({ searchParams }) {
+  const { year } = await searchParams;
   const now = Date.now();
   const [announcements, events, photos, inputs] = await Promise.all([
     getAnnouncements(),
     getEvents(),
     getPhotoCount(),
-    getReportInputs(day(now).slice(0, 4)),
+    getReportInputs(),
   ]);
-  const data = report(inputs, events, levels, now);
+  const data = report(inputs, events, levels, now, year);
   return (
     <>
       <section id="overview" aria-label="Overview">
@@ -42,6 +44,7 @@ export default async function Home() {
                 See the roster <span aria-hidden="true">→</span>
               </Link>
             </div>
+            <YearSwitcher years={data.years} year={data.year} />
           </div>
           <section
             className="snapshot"
