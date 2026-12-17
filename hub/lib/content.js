@@ -44,7 +44,7 @@ export const viewerDatabase = cache(async function viewerDatabase() {
 
 // Demo rows are already sorted, published and active. Resolve the same
 // column aliases as the database. Never fall back to live data after a wipe.
-const fixture = cache(async () => {
+export const fixture = cache(async () => {
   try {
     return JSON.parse(await readFile(process.cwd() + "/.demo.json", "utf8"));
   } catch (error) {

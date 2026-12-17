@@ -25,10 +25,17 @@ export async function GET(request, { params }) {
   const path = row?.storage_path;
   if (error || !path || !path.startsWith(kind + "/") || path.includes(".."))
     return missing();
-  const { data: file, error: failure } = await db.storage
+  const { data: signed, error: failure } = await db.storage
     .from("cluster6-private")
-    .download(path);
-  if (failure || !file) return missing();
+    .createSignedUrl(path, 60);
+  if (failure || !signed?.signedUrl) return missing();
+  // Consume the signed URL on the server to preserve the viewer gate and sandbox headers.
+  const response = await fetch(signed.signedUrl, {
+    cache: "no-store",
+    redirect: "error",
+  });
+  if (!response.ok) return missing();
+  const file = await response.blob();
   const name = path
     .split("/")
     .pop()

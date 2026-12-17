@@ -46,6 +46,7 @@ export default function Navbar({ demo }) {
     [open, set] = useState(false),
     toggle = useRef();
   useEffect(() => set(false), [current]);
+  if (current === "/admin" || current.startsWith("/admin/")) return null;
   return (
     <header
       className="sticky top-0 z-10"

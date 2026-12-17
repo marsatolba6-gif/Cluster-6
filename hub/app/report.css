@@ -738,3 +738,7 @@ details p {
 .hub-end a {
   justify-content: center;
 }
+.hub-end .admin-entry {
+  color: var(--text-muted);
+  font-size: 14px;
+}

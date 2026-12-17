@@ -270,7 +270,9 @@ export default function HomeReport({ data: r, levels, counts, now }) {
             ),
           )}
         </nav>
-        <small>Admin sign in · Unavailable</small>
+        <Link className="admin-entry" prefetch={false} href="/admin/login">
+          Admin sign in
+        </Link>
         <a className="accent" href="#main">
           Back to top ↑
         </a>

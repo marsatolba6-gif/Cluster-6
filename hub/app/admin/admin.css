@@ -1,0 +1,217 @@
+.admin {
+  --line: 1px solid var(--border);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.admin :is(button, a) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+}
+.admin button {
+  min-width: 44px;
+  justify-content: center;
+}
+.admin :is(a:hover, button:hover) {
+  color: var(--accent-text);
+}
+.admin h1 {
+  font-size: clamp(44px, 6vw, 72px);
+  margin: 10px 0 30px;
+}
+.admin h2 {
+  font-size: 30px;
+  padding: 0 0 14px;
+}
+.admin .login {
+  max-width: 440px;
+  margin: auto;
+  padding-top: 10vh;
+}
+.login h1 {
+  margin-top: 28px;
+}
+.login h1 em {
+  color: var(--accent);
+}
+.login form {
+  margin-top: 36px;
+}
+.login input {
+  display: block;
+  width: 100%;
+  font-size: 17px;
+}
+.login [role] {
+  min-height: 60px;
+  padding-block: 10px;
+}
+.admin [role="alert"] {
+  color: var(--text);
+}
+.admin-actions {
+  display: flex;
+  justify-content: space-between;
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  border-top: var(--line);
+}
+.admin-actions .send,
+.admin .toast,
+.admin nav [aria-current] {
+  color: var(--accent-text);
+}
+.admin .console header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  background: var(--bg);
+  border-bottom: var(--line);
+}
+.admin header .back {
+  font: 24px var(--display);
+  margin-right: 12px;
+}
+.admin header button:last-child {
+  margin-left: auto;
+}
+.admin .live {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.live:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  margin-right: 8px;
+}
+.admin nav {
+  display: none;
+}
+.admin nav.open {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  position: fixed;
+  inset: 64px 0 0;
+  z-index: 9;
+  overflow: auto;
+  padding: 20px 6%;
+}
+.admin nav .label {
+  margin-bottom: 16px;
+}
+.admin nav a {
+  border-top: var(--line);
+}
+.admin-content {
+  padding: 32px 0;
+  min-width: 0;
+  max-width: 900px;
+}
+.admin-content section {
+  margin-top: 36px;
+}
+.attention > div,
+.admin .metric {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 10px 0;
+  border-top: var(--line);
+}
+.admin .metric {
+  grid-template-columns: minmax(0, 1fr) 60px 37%;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.admin .metric > :nth-child(2) {
+  text-align: right;
+}
+.admin .metric > :last-child {
+  text-align: right;
+}
+.admin .metric.label {
+  font-size: 12px;
+}
+.admin .metric time,
+.admin .meta {
+  font:
+    400 14px/1.5 var(--font-inter),
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+.admin strong {
+  font: 28px var(--display);
+}
+.admin .desktop-menu {
+  display: none;
+}
+.admin .toast {
+  padding: 12px 0;
+  margin-bottom: 20px;
+  border-bottom: var(--line);
+}
+@media (max-width: 580px) {
+  .admin header .back {
+    display: none;
+  }
+}
+@media (min-width: 800px) {
+  .admin .console {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    column-gap: clamp(32px, 6vw, 88px);
+  }
+  .admin .console.folded {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin .desktop-menu {
+    display: flex;
+  }
+  .admin .mobile-menu {
+    display: none;
+  }
+  .admin .console header {
+    grid-column: 1/-1;
+  }
+  .admin .console:not(.folded) nav {
+    position: sticky;
+    inset: auto;
+    top: 64px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    padding: 36px 0;
+    max-height: calc(100dvh - 64px);
+    overflow: auto;
+  }
+  .admin .folded nav {
+    display: none;
+  }
+  .admin .metric {
+    font-size: 16px;
+  }
+}
+@media (max-width: 400px) {
+  .admin .metric {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) 56px 34%;
+  }
+  .admin .metric.label {
+    letter-spacing: 0.08em;
+  }
+}

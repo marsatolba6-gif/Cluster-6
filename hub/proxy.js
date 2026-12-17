@@ -31,6 +31,19 @@ function gate(message = "", status = 401) {
 }
 // Keep noindex and cache controls in both access modes.
 export async function proxy(request) {
+  const h = new Headers(headers);
+  if (
+    request.nextUrl.pathname.startsWith("/admin/") ||
+    request.nextUrl.pathname === "/admin"
+  ) {
+    h.set("X-Frame-Options", "DENY");
+    h.set("Referrer-Policy", "no-referrer");
+    h.set(
+      "Content-Security-Policy",
+      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    );
+    if (!requiresPassword()) return NextResponse.next({ headers: h });
+  }
   if (!requiresPassword()) {
     // A browser may still have the previous login form open.
     if (request.method === "POST" && request.nextUrl.pathname === "/")
@@ -84,5 +97,5 @@ export async function proxy(request) {
     equal(signature, sign(expiry))
   ))
     return gate();
-  return NextResponse.next({ headers });
+  return NextResponse.next({ headers: h });
 }
