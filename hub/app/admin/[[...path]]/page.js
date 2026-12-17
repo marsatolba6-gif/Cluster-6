@@ -5,6 +5,7 @@ import { tables, needs, overview } from "../../../lib/overview";
 import { date } from "../../../components/ui";
 import { Content } from "../content/views";
 import { contentFields } from "../../../lib/content-fields.mjs";
+import { Activity, DataQuality, SafetyTools } from "../safety/views";
 import { Roster } from "../roster/views";
 import { Shell } from "../controls";
 
@@ -76,11 +77,20 @@ export default async function Admin({ params, searchParams }) {
         <Content kind={key} segments={path.slice(1)} query={query} />
       </Shell>
     );
+  if (key === "activity")
+    return (
+      <Shell
+        role={user.role}
+        demo={demoEnabled()}
+        links={links}
+        current={link(key)}
+      >
+        <Activity user={user} query={query} />
+      </Shell>
+    );
   const { stats, needs: flags } = await overview(user);
   const issues = Object.keys(needs).filter((k) => flags[k] > 0);
-  const selected =
-    key === "roster" ? "people" : key === "activity" ? "audit_log" : key;
-  const shown = key === "overview" ? Object.keys(tables) : [selected];
+  const shown = Object.keys(tables);
   return (
     <Shell
       role={user.role}
@@ -108,7 +118,7 @@ export default async function Admin({ params, searchParams }) {
         </section>
       )}
       <section>
-        <h2>{key === "overview" ? "Records" : "Summary"}</h2>
+        <h2>Records</h2>
         <div className="metric label">
           <span>Table</span>
           <span>Count</span>
@@ -126,13 +136,8 @@ export default async function Admin({ params, searchParams }) {
           began, dates show the latest creation or level change.
         </p>
       </section>
-      {key !== "overview" && (
-        <p>
-          {key === "activity"
-            ? "The activity feed is planned for Phase D."
-            : "Editing is not available in this phase."}
-        </p>
-      )}
+      <DataQuality />
+      <SafetyTools user={user} />
     </Shell>
   );
 }
