@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { site } from "../config/site";
 import { identity } from "../lib/admin";
+import { libraryEnabled } from "../lib/library-config.mjs";
 import { demoEnabled } from "../lib/demo.mjs";
 import "./library.css";
 
@@ -54,7 +55,12 @@ export default async function Library({
           <p className="empty">{emptyCopy[section]}</p>
           {canAdd && (
             <Link
-              href={"/admin/" + section + "/new"}
+              href={
+                libraryEnabled() && section !== "photos"
+                  ? "/admin/library/new?kind=" +
+                    (section === "lessons" ? "lesson" : "material")
+                  : "/admin/" + section + "/new"
+              }
               className="action"
               prefetch={false}
             >

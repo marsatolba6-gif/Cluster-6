@@ -1,4 +1,6 @@
 import { demoEnabled } from "../../../../lib/demo.mjs";
+import { libraryEnabled } from "../../../../lib/library-config.mjs";
+import { libraryFileUrl } from "../../../../lib/admin-library";
 import { viewerDatabase } from "../../../../lib/content";
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,28 @@ export async function GET(request, { params }) {
     !/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
   )
     return missing();
+  if (libraryEnabled() && kind !== "photos") {
+    const { data, error } = await db
+      .from("library_items")
+      .select("id,source_type,storage_path,file_name")
+      .eq("id", id)
+      .eq("kind", kind === "lessons" ? "lesson" : "material")
+      .eq("is_published", true)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (error || !data || data.source_type !== "upload") return missing();
+    const file = await libraryFileUrl(data, "download");
+    return file?.mode === "download"
+      ? new Response(null, {
+          status: 303,
+          headers: {
+            Location: file.url,
+            "Cache-Control": "private, no-store",
+            "Referrer-Policy": "no-referrer",
+          },
+        })
+      : missing();
+  }
   const { data: row, error } = await db
     .from(kind)
     .select("storage_path")

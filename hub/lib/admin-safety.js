@@ -9,6 +9,7 @@ export const activityTables = {
   events: "Events",
   lessons: "Lessons",
   materials: "Materials",
+  library_items: "Library",
   photos: "Photos",
   quarter_snapshots: "Quarter snapshots",
 };

@@ -1,4 +1,5 @@
 import { crc32 } from "node:zlib";
+import { libraryEnabled } from "./library-config.mjs";
 
 export const backupColumns = {
   people: "id,name,role,level,is_active,created_at,roster_version",
@@ -74,7 +75,11 @@ async function* csv(db, table, fields) {
 export async function* csvBackup(db) {
   const directory = [];
   let offset = 0;
-  for (const [table, fields] of Object.entries(backupColumns)) {
+  const tables = { ...backupColumns };
+  if (libraryEnabled())
+    tables.library_items =
+      "id,kind,title,description,category,item_date,speaker,source_type,source_url,preview_url,download_url,storage_path,preview_path,thumb_path,file_name,file_size_bytes,mime_type,page_count,sha256,is_published,is_pinned,uploaded_by,created_at,updated_at,deleted_at,content_version";
+  for (const [table, fields] of Object.entries(tables)) {
     const name = Buffer.from(table + ".csv");
     const start = offset;
     const local = Buffer.alloc(30);

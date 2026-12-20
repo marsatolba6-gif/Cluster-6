@@ -1,0 +1,115 @@
+.library-admin-filters,
+.library-admin-pair,
+.library-segments,
+.library-row-actions,
+.library-admin-save {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.library-admin-filters {
+  align-items: end;
+  margin: 12px 0 22px;
+}
+.library-admin-filters label {
+  display: grid;
+  flex: 1 1 140px;
+  min-width: 0;
+  gap: 4px;
+  font-size: 14px;
+}
+.library-admin-filters :is(input, select) {
+  min-width: 0;
+  min-height: 44px;
+}
+.library-admin-form .library-segments {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.library-segments label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: var(--rule);
+}
+.library-segments input[type="radio"] {
+  min-height: auto;
+  width: auto;
+}
+.library-segments label:has(input:checked) {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+.library-admin-pair {
+  align-items: start;
+}
+.library-admin-pair > label {
+  flex: 1 1 178px;
+}
+.library-admin-save {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  background: var(--bg);
+  border-top: var(--rule);
+  padding: 10px 0 max(8px, env(safe-area-inset-bottom));
+}
+.library-admin-save p {
+  width: 100%;
+}
+.library-admin-list > li {
+  border-top: var(--rule);
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.library-admin-list h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.library-admin-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--text-muted);
+  margin: 0;
+  font-size: 14px;
+}
+.library-admin-labels time {
+  font: inherit;
+}
+:is(.library-row-actions, .library-admin-save, .library-admin-filters)
+  :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.library-preview {
+  width: min(92vw, 780px);
+  max-height: 90dvh;
+  margin: auto;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  border: var(--rule);
+  overflow: auto;
+}
+.library-preview::backdrop {
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+}
+.library-preview iframe {
+  width: 100%;
+  height: min(65dvh, 550px);
+  border: var(--rule);
+}
+.library-preview canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.library-preview canvas[hidden] {
+  display: none;
+}

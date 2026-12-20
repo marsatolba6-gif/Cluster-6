@@ -8,6 +8,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cache } from "react";
 
 import { rosterSince, manilaDay } from "./roster-input.mjs";
+import { libraryEnabled, libraryLink } from "./library-config.mjs";
 import { requiresPassword } from "./access";
 
 export const hasViewerSession = cache(async () => {
@@ -139,7 +140,31 @@ function resourceLink(kind, id, url) {
     throw Error("Resource requires HTTPS.");
   return url;
 }
+const useUnifiedLibrary = () => libraryEnabled() && !demoEnabled();
+
+const libraryRows = cache(async (kind) =>
+  rows(
+    "library_items",
+    "id,title,description,category,item_date,speaker,source_url,created_at",
+    (q) =>
+      q
+        .eq("kind", kind)
+        .eq("is_published", true)
+        .is("deleted_at", null)
+        .order("is_pinned", { ascending: false })
+        .order("item_date", { ascending: false }),
+  ),
+);
+
+const libraryResource = (row, kind) =>
+  libraryLink(row.source_url)?.url || resourceLink(kind, row.id);
+
 export async function getMaterials() {
+  if (useUnifiedLibrary())
+    return (await libraryRows("material")).map((row) => ({
+      ...row,
+      link: libraryResource(row, "materials"),
+    }));
   const data = await rows(
     "materials",
     "id,title,description,category,url",
@@ -151,6 +176,15 @@ export async function getMaterials() {
   }));
 }
 export async function getLessons() {
+  if (useUnifiedLibrary())
+    return (await libraryRows("lesson")).map((row) => ({
+      id: row.id,
+      title: row.title,
+      date: row.item_date,
+      speaker: row.speaker,
+      summary: row.description,
+      link: libraryResource(row, "lessons"),
+    }));
   const data = await rows(
     "lessons",
     "id,title,date:lesson_date,speaker:leader_name,summary,link_url",
@@ -248,6 +282,27 @@ export const getRosterReportInputs = cache(async () => {
 });
 
 export async function getReportInputs() {
+  if (useUnifiedLibrary()) {
+    const [roster, lessons, materials] = await Promise.all([
+      getRosterReportInputs(),
+      libraryRows("lesson"),
+      libraryRows("material"),
+    ]);
+    return {
+      ...roster,
+      lessons: lessons.map((row) => ({
+        ...row,
+        lesson_date: row.item_date,
+        link: libraryResource(row, "lessons"),
+        recordHref: "/lessons#lesson-" + row.id,
+      })),
+      materials: materials.map((row) => ({
+        ...row,
+        link: libraryResource(row, "materials"),
+        recordHref: "/materials#material-" + row.id,
+      })),
+    };
+  }
   const [roster, lessons, materials] = await Promise.all([
     getRosterReportInputs(),
     rows("lessons", "id,title,lesson_date,link_url", (q) =>

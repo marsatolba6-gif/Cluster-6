@@ -54,15 +54,16 @@ export async function proxy(request) {
     return NextResponse.next({
       headers: { "X-Robots-Tag": headers["X-Robots-Tag"] },
     });
-  if (
-    request.nextUrl.pathname.startsWith("/admin/") ||
-    request.nextUrl.pathname === "/admin"
-  ) {
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/admin/") || request.nextUrl.pathname === "/admin") {
     h.set("X-Frame-Options", "DENY");
     h.set("Referrer-Policy", "no-referrer");
     h.set(
       "Content-Security-Policy",
-      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" +
+        (path === "/admin/library" || path.startsWith("/admin/library/")
+          ? "; frame-src https://drive.google.com https://docs.google.com https://onedrive.live.com; worker-src 'self' blob:"
+          : ""),
     );
     if (!requiresPassword()) return NextResponse.next({ headers: h });
   }

@@ -1,4 +1,5 @@
 import "server-only";
+import { libraryEnabled } from "./library-config.mjs";
 import { demoEnabled } from "./demo.mjs";
 import { viewerDatabase, fixture } from "./content";
 export const tables = {
@@ -21,8 +22,41 @@ export const needs = {
 export async function overview(user) {
   if (!["Admin", "Editor"].includes(user?.role)) throw Error("Forbidden");
   if (!demoEnabled()) {
-    const { data, error } = await (await viewerDatabase()).rpc("hub_overview");
+    const db = await viewerDatabase();
+    const { data, error } = await db.rpc("hub_overview");
     if (error) throw Error("Admin overview unavailable");
+    if (libraryEnabled()) {
+      const stats = (kind) =>
+        db
+          .from("library_items")
+          .select("updated_at", { count: "exact" })
+          .eq("kind", kind)
+          .is("deleted_at", null)
+          .order("updated_at", { ascending: false })
+          .limit(1);
+      const [lessons, materials, missingCategory] = await Promise.all([
+        stats("lesson"),
+        stats("material"),
+        db
+          .from("library_items")
+          .select("id", { count: "exact", head: true })
+          .eq("kind", "material")
+          .eq("category", "")
+          .is("deleted_at", null),
+      ]);
+      if (lessons.error || materials.error || missingCategory.error)
+        throw Error("Library overview unavailable");
+      data.stats.lessons = {
+        count: lessons.count,
+        last: lessons.data[0]?.updated_at ?? null,
+      };
+      data.stats.materials = {
+        count: materials.count,
+        last: materials.data[0]?.updated_at ?? null,
+      };
+      data.needs.lessons = 0;
+      data.needs.materials = missingCategory.count;
+    }
     return data;
   }
   const d = await fixture();

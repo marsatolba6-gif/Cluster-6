@@ -26,7 +26,7 @@ export default function Lessons({ lessons }) {
               id={"lesson-" + l.id}
               title={l.title}
               description={l.summary}
-              meta={date(l.date) + " · " + l.speaker}
+              meta={[date(l.date), l.speaker].filter(Boolean).join(" · ")}
               link={l.link}
               action="Open"
             />

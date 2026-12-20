@@ -8,6 +8,8 @@ import { Content } from "../content/views";
 import { contentFields } from "../../../lib/content-fields.mjs";
 import { Activity, DataQuality, SafetyTools } from "../safety/views";
 import { Roster } from "../roster/views";
+import { AdminLibrary } from "../library/views";
+import { libraryEnabled, uuid } from "../../../lib/library-config.mjs";
 import { Shell } from "../controls";
 
 const sections = {
@@ -17,6 +19,7 @@ const sections = {
   events: "Events",
   lessons: "Lessons",
   materials: "Materials",
+  library: "Library",
   photos: "Photos",
   activity: "Activity",
 };
@@ -69,6 +72,15 @@ export default async function Admin({ params, searchParams }) {
   if (!user) redirect("/admin/login");
   const { path = [] } = await params;
   const key = path[0] || "overview";
+  const unified = libraryEnabled();
+  if (unified && ["lessons", "materials"].includes(key)) {
+    const kind = key === "lessons" ? "lesson" : "material";
+    if (path[1] === "new") redirect("/admin/library/new?kind=" + kind);
+    if (uuid.test(path[1] || ""))
+      redirect("/admin/library/" + path[1] + "/edit");
+    redirect("/admin/library?kind=" + kind);
+  }
+  if (key === "library" && !unified) notFound();
   if (!Object.hasOwn(sections, key)) notFound();
   const admin = user.role === "Admin";
   if (
@@ -78,10 +90,17 @@ export default async function Admin({ params, searchParams }) {
         (["new", "bulk", "edit"].includes(path[1]) || path.length > 2)))
   )
     redirect("/admin?denied=1");
-  if (key !== "roster" && !Object.hasOwn(contentFields, key) && path.length > 1)
+  if (
+    !["roster", "library"].includes(key) &&
+    !Object.hasOwn(contentFields, key) &&
+    path.length > 1
+  )
     notFound();
   const links = Object.entries(sections)
     .filter(([k]) => admin || k !== "activity")
+    .filter(([k]) =>
+      unified ? !["lessons", "materials"].includes(k) : k !== "library",
+    )
     .map(([k, v]) => [link(k), v]);
   const query = await searchParams;
   if (key === "roster")
@@ -93,6 +112,17 @@ export default async function Admin({ params, searchParams }) {
         current={link(key)}
       >
         <Roster query={query} sections={path} admin={admin} />
+      </Shell>
+    );
+  if (key === "library")
+    return (
+      <Shell
+        role={user.role}
+        demo={demoEnabled()}
+        links={links}
+        current={link(key)}
+      >
+        <AdminLibrary segments={path.slice(1)} query={query} />
       </Shell>
     );
   if (Object.hasOwn(contentFields, key))

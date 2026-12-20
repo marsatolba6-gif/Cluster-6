@@ -1,0 +1,8 @@
+-- Use a fresh, private working directory for each run. psql --single-transaction
+-- keeps the source tables locked until both CSV exports and the SQL copy finish.
+lock table public.lessons, public.materials in share mode;
+\copy (select * from public.lessons order by id) to 'lessons-before-library.csv' with (format csv, header true)
+\copy (select * from public.materials order by id) to 'materials-before-library.csv' with (format csv, header true)
+select 'lessons' as source, count(*) from public.lessons
+union all select 'materials', count(*) from public.materials;
+select set_config('hub.library_csv_exported','yes',true);
