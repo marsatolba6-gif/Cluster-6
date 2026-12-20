@@ -35,14 +35,9 @@ async function Roster({ asOf }) {
           <p>Data as of {date(asOf)}, Manila time</p>
         </div>
         <AnnualLadder levels={levels} counts={counts} total={people.length}>
-          {!people.length
-            ? "No records yet. "
-            : counts.every((n) => n === null)
-              ? "Not yet reported. "
-              : ""}
-          Counts active people by assigned leadership level. Percentages use the
-          full active roster, including people without a level. Archived people
-          are excluded.
+          {counts.some((count) => count > 0)
+            ? "Counts active people by assigned leadership level. Percentages use the full active roster, including people without a level. Archived people are excluded."
+            : "The steps fill when active people have an assigned leadership level."}
         </AnnualLadder>
       </section>
       {people.length > 0 ? (

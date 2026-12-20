@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 import { site } from "../config/site";
+import { EditorialLabel } from "./ui";
 import { homeSections, useHomeSection } from "./HomeSections";
 
 const chapters = ["Materials", "Lessons", "Photos", "Data"];
@@ -18,7 +19,7 @@ export function Shortcuts({ counts = [] }) {
   ];
   return (
     <nav id="chapters" aria-label="Chapters" className="chapters">
-      <div className="label mb-5">Chapter index</div>
+      <EditorialLabel index="09">Chapter index</EditorialLabel>
       <h2>Inside the Hub</h2>
       <p className="chapter-intro">
         Find the notes, resources and people behind the year.
@@ -40,7 +41,12 @@ export function Shortcuts({ counts = [] }) {
                     : " items")
               : ""}
           </small>
-          <span className="accent">Explore →</span>
+          <span className="accent">
+            Explore{" "}
+            <span className="row-arrow" aria-hidden="true">
+              →
+            </span>
+          </span>
         </Link>
       ))}
     </nav>

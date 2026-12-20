@@ -1,4 +1,4 @@
-import { date } from "./ui";
+import { EditorialLabel, date } from "./ui";
 import MilestoneRail from "./MilestoneRail";
 import { quarterMetrics } from "../lib/report.mjs";
 
@@ -162,7 +162,7 @@ export function Milestones({ records, year }) {
   return (
     <section className="story" id="milestones" aria-label="Milestones">
       <div className="report-heading">
-        <div className="label">Milestones / {year}</div>
+        <EditorialLabel index="08">Milestones / {year}</EditorialLabel>
         <h2>Moments along the way</h2>
         <p>Gatherings and promotions mark the days worth revisiting.</p>
       </div>

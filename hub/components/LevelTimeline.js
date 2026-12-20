@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { date } from "./ui";
+import { ChartScaffold, date } from "./ui";
 
 const sum = (counts) => counts.reduce((total, value) => total + value, 0);
 const monthName = (month) => date(month + "-01", { month: "long" });
@@ -21,9 +21,9 @@ export default function LevelTimeline({ months, levels }) {
   const latest = months.findLast((point) => point.counts !== null);
   if (!latest)
     return (
-      <p className="empty">
+      <ChartScaffold bars>
         No roster joins or level history dated in this year yet.
-      </p>
+      </ChartScaffold>
     );
 
   const selected = months.find((point) => point.month === active) || latest;

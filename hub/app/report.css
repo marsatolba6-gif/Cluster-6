@@ -199,11 +199,6 @@ footer a {
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .story {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 22%;
-    }
     .track span {
       animation: grow linear both;
       animation-timeline: view();
@@ -385,96 +380,69 @@ details p {
 }
 .steps {
   display: grid;
-  gap: 22px;
+  gap: 10px;
 }
 .steps li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
   position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
   min-width: 0;
-  padding-bottom: 16px;
+  min-height: 96px;
+  border: 1px solid var(--tone);
+  padding: 12px clamp(10px, 2vw, 24px);
+  overflow: hidden;
+}
+.steps .step-ghost {
+  border: 1px dashed var(--border);
 }
 .steps strong {
   grid-column: 2;
-  grid-row: 1/3;
+  grid-row: 1 / 3;
   color: var(--tone);
-  font-size: 44px;
+  font: 400 clamp(64px, 7vw, 96px) / 0.95 var(--display);
+}
+.steps .label {
+  color: var(--text);
+}
+.steps .step-ghost .label,
+.steps small {
+  color: var(--text-muted);
 }
 .steps small {
   margin: 0;
 }
-.steps li::before,
-.steps li::after {
-  content: "";
+.step-fill {
   position: absolute;
-  bottom: 0;
-  height: 8px;
-  width: 100%;
-  background: var(--surface);
-}
-.steps li::after {
+  z-index: -1;
+  inset: 0 auto 0 0;
   width: var(--share);
   background: var(--tone);
+  opacity: 0.18;
   transform-origin: left;
-}
-.steps-empty li {
-  padding-bottom: 6px;
-}
-.steps-empty li::before {
-  height: 2px;
-  background: var(--border);
-}
-.steps-empty strong {
-  font-size: 36px;
 }
 @media (min-width: 800px) {
   .steps {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: start;
     gap: clamp(10px, 1.5vw, 24px);
   }
   .steps li {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    margin-top: calc((4 - var(--step)) * clamp(42px, 4.5vw, 72px));
-    border-top: 3px solid var(--tone);
-    padding: 16px 0 24px;
-    border-bottom: var(--rule);
+    justify-content: flex-start;
+    gap: 9px;
+    min-height: clamp(186px, 18vw, 230px);
+    margin-top: calc((4 - var(--step)) * clamp(34px, 4.1vw, 58px));
   }
-  .steps li::before,
-  .steps li::after,
-  .bar-caption {
-    display: none;
-  }
-  .steps strong {
-    font-size: clamp(56px, 6vw, 92px);
-    margin-bottom: 10px;
-  }
-  .steps .label {
-    color: var(--text);
-  }
-  .steps small {
-    margin-top: 6px;
-  }
-  .steps-empty li {
-    border-color: var(--border);
-    margin-top: calc((4 - var(--step)) * 32px);
-  }
-  .steps-empty .label {
-    color: var(--text-muted);
-  }
-  .steps-empty strong {
-    font-size: 40px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (max-width: 799px) {
-  @supports (animation-timeline: view()) {
-    .steps li::after {
-      animation: grow linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 20%;
-    }
+  .step-fill {
+    inset: auto 0 0;
+    width: 100%;
+    height: var(--share);
+    transform-origin: bottom;
   }
 }
 .year-grid {
@@ -547,61 +515,6 @@ details p {
     padding: 0;
     margin: 12px 0;
   }
-}
-.year-grid.compact {
-  grid-template-columns: repeat(5, minmax(215px, 1fr));
-  padding-block: 0;
-  overflow-x: auto;
-}
-.year-grid.compact article {
-  display: grid;
-  grid-template-columns: 1fr;
-  align-content: start;
-  padding: 8px 12px 10px;
-  border-top: 0;
-}
-.year-grid.compact article + article {
-  border-left: var(--rule);
-}
-.year-grid.compact h3 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  padding: 0;
-  font-size: 14px;
-}
-.year-grid.compact strong {
-  grid-column: auto;
-  grid-row: auto;
-  padding: 0;
-  margin: 0;
-  font-size: 27px;
-}
-.year-grid.compact .unreported {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.year-grid.compact .figure-empty-label {
-  margin: 0;
-}
-.year-grid.compact p {
-  max-width: none;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.year-grid.compact .hint button {
-  position: static;
-}
-.year-grid.compact .hint [role="tooltip"] {
-  top: 53px;
-  left: 6px;
-  right: 6px;
-  width: auto;
-}
-.year-grid.compact article:has(.hint button[aria-expanded="true"]) {
-  min-height: 240px;
 }
 .moment strong {
   font-size: clamp(100px, 12vw, 170px);
@@ -1091,4 +1004,274 @@ details p {
   .growth-notes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.year-ghost-note {
+  margin-top: 14px;
+}
+.editorial-home .editorial-label,
+.archive-chart .editorial-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+}
+.editorial-label::before {
+  content: "";
+  width: 22px;
+  flex: none;
+  border-top: 1px solid var(--accent-text);
+}
+.editorial-label > span {
+  color: var(--accent-text);
+}
+.editorial-home {
+  --section-gap: 84px;
+}
+.editorial-home :is(.report-heading h2, .chapters h2, .bulletin h2) {
+  font-size: clamp(40px, 5vw, 56px);
+  line-height: 1.06;
+}
+.editorial-home .bulletin h2 {
+  min-height: 0;
+  padding-top: 10px;
+}
+.overview {
+  position: relative;
+  isolation: isolate;
+}
+.hero-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero-grid,
+.hero-bars line {
+  fill: none;
+  stroke: var(--accent-text);
+  vector-effect: non-scaling-stroke;
+}
+.hero-grid {
+  opacity: 0.04;
+}
+.hero-six {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5px;
+  opacity: 0.055;
+  font: 650px var(--display);
+}
+.hero-bars {
+  opacity: 0.3;
+}
+.hero-bars line {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.overview .hero .editorial-label {
+  margin-top: 12px;
+}
+.overview .hero .hero-kicker {
+  margin: 4px 0 12px;
+}
+.editorial-home .snapshot dd,
+.editorial-home .snapshot dd:has(.unreported) {
+  font-size: clamp(54px, 6vw, 88px);
+}
+.snapshot > a,
+.snapshot .brief a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.snapshot .brief a {
+  display: grid;
+}
+.bulletin-columns {
+  display: grid;
+  gap: 24px;
+  margin-top: 10px;
+}
+.bulletin-columns > section {
+  min-width: 0;
+}
+.bulletin-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 204px;
+  border: var(--rule);
+  padding: 18px clamp(16px, 3vw, 32px);
+}
+.bulletin-zero {
+  font: 400 clamp(64px, 8vw, 96px) / 0.9 var(--display);
+  color: var(--text-muted);
+  letter-spacing: -0.06em;
+}
+.bulletin-empty p {
+  margin-top: 12px;
+}
+.bulletin-empty a,
+.editorial-home .report-heading a,
+.editorial-home .moment a,
+.editorial-home .past summary {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+}
+.chart-scaffold svg {
+  display: block;
+  width: 100%;
+  max-height: 250px;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 7;
+  opacity: 0.38;
+}
+.chart-scaffold figcaption {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-top: 8px;
+}
+.year-grid strong {
+  font-size: clamp(64px, 7vw, 96px);
+  min-width: 0;
+}
+.year-grid p {
+  font-size: 14px;
+}
+.year-grid article:has(.unreported) {
+  border-block-end: 1px dashed var(--border);
+}
+.moment-empty {
+  margin-top: 12px;
+  border-top-style: dashed;
+}
+.moment-empty strong {
+  color: var(--text-muted);
+  font-size: clamp(64px, 7vw, 96px);
+}
+.row-arrow {
+  display: inline-block;
+}
+.editorial-home
+  :is(.record, .quarter-empty, .chapters a, .milestone-card, .quarter-card):is(
+    :hover,
+    :focus-within
+  ) {
+  background-color: var(--surface);
+}
+@media (min-width: 768px) {
+  .editorial-home {
+    --section-gap: 128px;
+  }
+  .bulletin-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .editorial-home .overview {
+    gap: 32px;
+  }
+  .hero-art {
+    top: 82px;
+  }
+  .editorial-home .snapshot dd,
+  .editorial-home .snapshot dd:has(.unreported) {
+    font-size: clamp(44px, 17.1vw, 64px);
+  }
+  .editorial-home .year-grid h3 {
+    overflow-wrap: anywhere;
+  }
+}
+@keyframes hero-bar-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scaleX(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes step-fill-rise {
+  from {
+    scale: 1 0;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes editorial-rise {
+  from {
+    opacity: 0.66;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-bars line {
+    animation: hero-bar-rise 460ms ease-out both;
+    animation-delay: calc(var(--step) * 66ms);
+  }
+  .row-arrow {
+    transition: transform 180ms ease-out;
+  }
+  .editorial-home a:is(:hover, :focus-visible) .row-arrow {
+    transform: translateX(4px);
+  }
+  .editorial-home
+    :is(.record, .quarter-empty, .chapters a, .milestone-card, .quarter-card) {
+    transition: background-color 180ms ease-out;
+  }
+  @supports (animation-timeline: view()) {
+    .editorial-home
+      :is(
+        .report-heading,
+        .bulletin-columns > section,
+        .year-grid article,
+        .quarters > *,
+        .chapters a
+      ) {
+      animation: editorial-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+    .steps li {
+      animation: editorial-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--step) * 4%) entry
+        calc(28% + var(--step) * 4%);
+    }
+    .step-fill {
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    @media (min-width: 800px) {
+      .step-fill {
+        animation-name: step-fill-rise;
+      }
+    }
+  }
+}
+
+.mini-ladder-empty li {
+  border: 1px dashed var(--border);
+  padding-inline: 10px;
+}
+.mini-ladder-empty .track {
+  display: none;
+}
+.season-page .season-totals article:has(.unreported) {
+  border-top-style: dashed;
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { gatheringStatuses, isException } from "../lib/gatherings.mjs";
 import { Stamp, date } from "./ui";
 function row(e, past = false) {
@@ -24,18 +25,44 @@ function row(e, past = false) {
     </article>
   );
 }
-export default function Events({ events, now }) {
+export function BulletinEmpty({ kind, copy, canAdd }) {
+  return (
+    <div className="bulletin-empty">
+      <span className="bulletin-zero" aria-hidden="true">
+        00
+      </span>
+      <p>{copy}</p>
+      {canAdd && (
+        <Link
+          href={"/admin/" + kind + "/new"}
+          className="accent"
+          prefetch={false}
+        >
+          Add the first one{" "}
+          <span className="row-arrow" aria-hidden="true">
+            →
+          </span>
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function isUpcomingEvent(event, now) {
+  return (
+    !isException(event) &&
+    event.gathering_status !== "held" &&
+    Date.parse(event.end) > now
+  );
+}
+
+export default function Events({ events, now, canAdd }) {
   // The layout renders per request. No client-side loading step is needed.
 
   const sorted = [...events].sort(
     (a, b) => Date.parse(a.start) - Date.parse(b.start),
   );
-  const upcoming = sorted.filter(
-    (e) =>
-      !isException(e) &&
-      e.gathering_status !== "held" &&
-      Date.parse(e.end) > now,
-  );
+  const upcoming = sorted.filter((event) => isUpcomingEvent(event, now));
   const past = sorted
     .filter((e) => !isException(e) && Date.parse(e.end) <= now)
     .reverse();
@@ -53,11 +80,11 @@ export default function Events({ events, now }) {
       {upcoming.length ? (
         upcoming.map((event) => row(event))
       ) : (
-        <p>
-          {past.length || exceptions.length
-            ? "No upcoming dates."
-            : "No records yet"}
-        </p>
+        <BulletinEmpty
+          kind="events"
+          copy="The next gathering will appear here once it’s scheduled."
+          canAdd={canAdd}
+        />
       )}
       {exceptions.length > 0 && (
         <details className="past">

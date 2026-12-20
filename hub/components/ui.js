@@ -1,12 +1,13 @@
 import { ArrowUpRight, Download } from "lucide-react";
 import { site } from "../config/site";
-export function SectionHero({ children, count, unit, kicker }) {
+export function SectionHero({ children, count, unit, kicker, index }) {
   return (
     <div className="hero">
       <div className="label">
         {site.name}　/　Leadership Hub　/　
         {date(new Date(), { year: "numeric" })}
       </div>
+      {index && <EditorialLabel index={index}>Overview</EditorialLabel>}
       {kicker && <p className="label hero-kicker">{kicker}</p>}
       <div className="title-line">
         <h1>{children}</h1>
@@ -20,6 +21,34 @@ export function SectionHero({ children, count, unit, kicker }) {
     </div>
   );
 }
+export function EditorialLabel({ index, children }) {
+  return (
+    <div className="label editorial-label">
+      <span aria-hidden="true">{index} /</span> {children}
+    </div>
+  );
+}
+
+export function ChartScaffold({ children, bars = false }) {
+  return (
+    <figure className="chart-scaffold">
+      <svg viewBox="0 0 720 168" aria-hidden="true" focusable="false">
+        <path d="M24 12v132h672M24 101h672M24 58h672" />
+        {bars ? (
+          <>
+            <rect x="92" y="98" width="54" height="46" />
+            <rect x="210" y="80" width="54" height="64" />
+            <rect x="328" y="65" width="54" height="79" />
+            <rect x="446" y="46" width="54" height="98" />
+            <rect x="564" y="29" width="54" height="115" />
+          </>
+        ) : null}
+      </svg>
+      <figcaption>{children}</figcaption>
+    </figure>
+  );
+}
+
 export function Card({
   id,
   title,

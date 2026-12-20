@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { date } from "./ui";
+import { ChartScaffold, EditorialLabel, date } from "./ui";
 
 const monthName = (month) => date(month + "-01", { month: "long" });
 const chartWidth = 720;
@@ -54,9 +54,15 @@ export default function ArchiveChart({ points, year }) {
   const available = points.filter((point) => point.people != null);
   if (available.length < 3)
     return (
-      <p className="empty">
-        Growth over time · At least three months with roster records are needed.
-      </p>
+      <div className="archive-chart">
+        <div className="report-heading">
+          <EditorialLabel index="04">Growth over time / {year}</EditorialLabel>
+          <h2>How the roster took shape</h2>
+        </div>
+        <ChartScaffold>
+          At least three months with roster records are needed.
+        </ChartScaffold>
+      </div>
     );
 
   const movesAvailable = available.some((point) => point.moves > 0);
@@ -77,7 +83,7 @@ export default function ArchiveChart({ points, year }) {
   return (
     <figure className="archive-chart">
       <div className="report-heading">
-        <div className="label">Growth over time / {year}</div>
+        <EditorialLabel index="04">Growth over time / {year}</EditorialLabel>
         <h2>How the roster took shape</h2>
       </div>
       <div className="archive-chart-controls">

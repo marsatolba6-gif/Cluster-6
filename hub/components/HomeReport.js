@@ -7,17 +7,20 @@ import { AnnualLadder } from "./GrowthLadder";
 import Link from "next/link";
 import { Figure, Hint } from "./ReportControls";
 import { Shortcuts } from "./Navbar";
-import { date } from "./ui";
+import { EditorialLabel, date } from "./ui";
 
-function Heading({ label, children, copy, href }) {
+function Heading({ index, label, children, copy, href }) {
   return (
     <div className="report-heading">
-      <div className="label">{label}</div>
+      <EditorialLabel index={index}>{label}</EditorialLabel>
       <h2>{children}</h2>
       {copy && <p>{copy}</p>}
       {href && (
         <Link className="accent" href={href} aria-label={"Explore " + label}>
-          Explore →
+          Explore{" "}
+          <span className="row-arrow" aria-hidden="true">
+            →
+          </span>
         </Link>
       )}
     </div>
@@ -71,6 +74,7 @@ function Seasons({ report }) {
   return (
     <section className="story" id="seasons" aria-label="Seasons">
       <Heading
+        index="07"
         label={"Seasons / " + report.year}
         copy="Each quarter holds its own part of the cluster’s record."
       >
@@ -104,26 +108,26 @@ function Seasons({ report }) {
                       </Hint>
                     </dt>
                     <dd>
-                      <Figure
-                        value={counts[j]}
-                        emptyLabel="No records yet"
-                        showEmptyLabel
-                      />
+                      <Figure value={counts[j]} emptyLabel="No records yet" />
                     </dd>
                   </div>
                 ))}
               </dl>
               <Link href={href} className="accent" aria-label={"Explore Q" + q}>
-                Explore →
+                Explore{" "}
+                <span className="row-arrow" aria-hidden="true">
+                  →
+                </span>
               </Link>
             </article>
           );
         })}
       </div>
       <p className="fine">
-        People are counted by roster start date, including people later
-        archived. Materials are counted by date added, moves include repeat
-        promotions, and gatherings count when marked held.
+        Figures appear as quarter records are added. People are counted by
+        roster start date, including people later archived. Materials are
+        counted by date added, moves include repeat promotions, and gatherings
+        count when marked held.
       </p>
       <SeasonComparison comparison={report.comparison} />
     </section>
@@ -165,12 +169,20 @@ function Standout({ record, event, now }) {
   if (!record && !event)
     return (
       <section className="story" id="standout" aria-label="Standout moment">
-        <p className="empty">Up next · No upcoming gathering scheduled.</p>
+        <EditorialLabel index="06">Up next</EditorialLabel>
+        <div className="moment moment-empty">
+          <strong className="unreported" aria-hidden="true">
+            —
+          </strong>
+          <p className="empty">
+            The next gathering will appear here once scheduled.
+          </p>
+        </div>
       </section>
     );
   return (
     <section className="story" id="standout" aria-label="Standout moment">
-      <Heading label={record ? "Standout moment" : "Up next"}>
+      <Heading index="06" label={record ? "Standout moment" : "Up next"}>
         {record ? "A closer look at the record" : "Mark the date."}
       </Heading>
       <div className="moment">
@@ -204,7 +216,10 @@ function Standout({ record, event, now }) {
             href={record.href}
             aria-label={"Explore " + record.title}
           >
-            Explore →
+            Explore{" "}
+            <span className="row-arrow" aria-hidden="true">
+              →
+            </span>
           </Link>
         ) : (
           <a
@@ -221,11 +236,11 @@ function Standout({ record, event, now }) {
 }
 
 export default function HomeReport({ data: r, levels, counts, now }) {
-  const compactYear = r.annual.filter((value) => value == null).length >= 4;
   return (
     <>
       <section className="story" id="ladder">
         <Heading
+          index="03"
           label="Growth ladder"
           copy="The ladder shows where people are serving across five leadership levels."
           href="/data"
@@ -249,6 +264,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
       </section>
       <section className="story" id="year-in-numbers">
         <Heading
+          index="05"
           label={"The year in numbers / " + r.year}
           copy="Here’s what the cluster put on record this year."
         >
@@ -257,12 +273,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
         <p className="fine year-window">
           January 1 through {date(r.windowEnd)}, Manila time.
         </p>
-        <div
-          className={"year-grid" + (compactYear ? " compact" : "")}
-          role={compactYear ? "region" : undefined}
-          aria-label={compactYear ? "Year metrics" : undefined}
-          tabIndex={compactYear ? 0 : undefined}
-        >
+        <div className="year-grid">
           {captions.map(([label, caption, hint], i) => (
             <article key={label}>
               <h3>
@@ -280,16 +291,17 @@ export default function HomeReport({ data: r, levels, counts, now }) {
                 </Hint>
               </h3>
               <strong>
-                <Figure
-                  value={r.annual[i]}
-                  emptyLabel="No records yet"
-                  showEmptyLabel
-                />
+                <Figure value={r.annual[i]} emptyLabel="No records yet" />
               </strong>
               <p>{caption}</p>
             </article>
           ))}
         </div>
+        {r.annual.includes(null) && (
+          <p className="fine year-ghost-note">
+            Figures appear here as records are added for the selected year.
+          </p>
+        )}
       </section>
       <Standout record={r.standout} event={r.next} now={now} />
       <Seasons report={r} />
@@ -298,6 +310,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
       {(r.lesson || r.material) && (
         <section className="story" id="from-the-library">
           <Heading
+            index="10"
             label="From the library"
             copy="Recent additions to the library."
           >

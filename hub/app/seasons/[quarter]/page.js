@@ -140,6 +140,7 @@ export default async function Season({ params, searchParams }) {
       ? "In progress"
       : "Past quarter";
   const windowEnd = season.future ? season.end : season.asOf;
+  const hasLevels = season.ladder.some((count) => count > 0);
   return (
     <div className="season-page">
       <SectionHero>
@@ -178,37 +179,36 @@ export default async function Season({ params, searchParams }) {
               </Hint>
             </h2>
             <strong>
-              <Figure
-                value={season.counts[i]}
-                emptyLabel="No records yet"
-                showEmptyLabel
-              />
+              <Figure value={season.counts[i]} emptyLabel="No records yet" />
             </strong>
           </article>
         ))}
       </section>
-      {season.ladder.some(Boolean) && (
-        <section className="story">
-          <div className="report-heading">
-            <div className="label">Q{q} / Growth ladder</div>
-            <h2>
-              Levels on <em>record.</em>
-            </h2>
-            <p>
-              {season.future
-                ? "Reporting begins when the quarter opens."
-                : season.current
-                  ? "Active people by assigned level as of today."
-                  : "Levels at quarter end, reconstructed from roster join dates and effective level changes. Includes people archived since registration."}
-            </p>
-          </div>
-          <GrowthLadder levels={levels} counts={season.ladder}>
-            People on record, not a measure of discipleship outcomes. Unassigned
-            levels are excluded. Bars scale to the largest group in this
-            quarter.
-          </GrowthLadder>
-        </section>
+      {season.counts.includes(null) && (
+        <p className="fine">
+          Quarter totals fill in as qualifying records are added.
+        </p>
       )}
+      <section className="story">
+        <div className="report-heading">
+          <div className="label">Q{q} / Growth ladder</div>
+          <h2>
+            Levels on <em>record.</em>
+          </h2>
+          {hasLevels && (
+            <p>
+              {season.current
+                ? "Active people by assigned level as of today."
+                : "Levels at quarter end, reconstructed from roster join dates and effective level changes. Includes people archived since registration."}
+            </p>
+          )}
+        </div>
+        <GrowthLadder levels={levels} counts={season.ladder}>
+          {hasLevels
+            ? "People on record, not a measure of discipleship outcomes. Unassigned levels are excluded. Bars scale to the largest group in this quarter."
+            : "The steps fill once assigned levels are on record for this quarter."}
+        </GrowthLadder>
+      </section>
       <div className="season-resources">
         <Resources
           title="Lessons"

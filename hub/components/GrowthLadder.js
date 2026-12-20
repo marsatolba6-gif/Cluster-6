@@ -1,9 +1,10 @@
 import { Figure } from "./ReportControls";
 export default function GrowthLadder({ levels, counts, children }) {
   const max = Math.max(1, ...counts);
+  const empty = !counts.some((count) => count > 0);
   return (
     <figure>
-      <ol className="ladder">
+      <ol className={empty ? "ladder mini-ladder-empty" : "ladder"}>
         {levels.map((level, i) => (
           <li
             key={level}
@@ -14,7 +15,13 @@ export default function GrowthLadder({ levels, counts, children }) {
           >
             <span className="label">{level}</span>
             <strong>
-              <Figure value={counts[i]} />
+              {empty ? (
+                <span className="unreported" aria-hidden="true">
+                  —
+                </span>
+              ) : (
+                <Figure value={counts[i]} />
+              )}
             </strong>
             <span className="track" aria-hidden="true">
               {counts[i] > 0 && (
@@ -31,32 +38,37 @@ export default function GrowthLadder({ levels, counts, children }) {
 
 // The dashboard uses a fixed staircase. Quarter pages retain their mini ladder.
 export function AnnualLadder({ levels, counts, total, arrivals, children }) {
-  const empty = counts.every((n) => n === null);
+  const empty = !counts.some((n) => n > 0);
   const max = Math.max(1, ...counts);
   return (
     <figure>
-      <ol className={"steps" + (empty ? " steps-empty" : "")}>
+      <ol className="steps">
         {levels.map((name, i) => {
           const n = counts[i];
           return (
             <li
               key={name}
+              className={n > 0 ? undefined : "step-ghost"}
               style={{
                 "--step": i,
                 "--tone": "var(--level-" + (i + 1) + ")",
                 "--share": (100 * n) / max + "%",
               }}
             >
+              <span className="step-fill" aria-hidden="true" />
               <strong>
-                <Figure
-                  value={n}
-                  emptyLabel={total ? "Not yet reported" : "No records yet"}
-                />
+                {empty ? (
+                  <span className="unreported" aria-hidden="true">
+                    —
+                  </span>
+                ) : (
+                  <Figure value={n} emptyLabel="Not yet reported" />
+                )}
               </strong>
               <span className="label">{name}</span>
               {!empty && (
                 <small>
-                  {Math.round((n / total) * 100)}%
+                  {total > 0 ? Math.round((n / total) * 100) + "%" : ""}
                   {arrivals?.[i] != null && <> · +{arrivals[i]} this year</>}
                 </small>
               )}
@@ -67,11 +79,7 @@ export function AnnualLadder({ levels, counts, total, arrivals, children }) {
       <figcaption>
         {children ??
           (empty ? (
-            total ? (
-              "Not yet reported · No levels assigned."
-            ) : (
-              "No records yet"
-            )
+            "The steps fill when active people have an assigned leadership level."
           ) : (
             <>
               People on record, not a measure of discipleship outcomes. Shares
@@ -82,7 +90,7 @@ export function AnnualLadder({ levels, counts, total, arrivals, children }) {
                   : "Plus figures count distinct people promoted into each level this year, including those later archived. First assignments are excluded.")}
               <span className="bar-caption">
                 {" "}
-                Bar length is relative to the largest group.
+                Step fill is relative to the largest group.
               </span>
             </>
           ))}

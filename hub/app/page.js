@@ -6,14 +6,51 @@ import {
   getReportInputs,
   levels,
 } from "../lib/content";
-import { SectionHero, Stamp, date } from "../components/ui";
+import { EditorialLabel, SectionHero, Stamp, date } from "../components/ui";
 
 import { report } from "../lib/report.mjs";
 import HomeReport from "../components/HomeReport";
 import { YearSwitcher } from "../components/ArchiveStories";
 import { Figure, Hint } from "../components/ReportControls";
 import "./report.css";
-import Events from "../components/Events";
+import Events, { BulletinEmpty, isUpcomingEvent } from "../components/Events";
+import { identity } from "../lib/admin";
+import { demoEnabled } from "../lib/demo.mjs";
+
+function HeroArt() {
+  return (
+    <svg
+      className="hero-art"
+      viewBox="0 0 1200 550"
+      preserveAspectRatio="xMidYMin meet"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        className="hero-grid"
+        d={Array.from({ length: 13 }, (_, i) => "M" + i * 100 + " 0v550").join(
+          " ",
+        )}
+      />
+      <text className="hero-six" x="18" y="575">
+        6
+      </text>
+      <g className="hero-bars">
+        {[0, 1, 2, 3, 4].map((step) => (
+          <line
+            key={step}
+            x1={522 + step * 124}
+            x2={634 + step * 124}
+            y1={430 - step * 79}
+            y2={430 - step * 79}
+            style={{ "--step": step }}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 export default async function Home({ searchParams }) {
   const { year } = await searchParams;
   const now = Date.now();
@@ -24,17 +61,23 @@ export default async function Home({ searchParams }) {
     getReportInputs(),
   ]);
   const data = report(inputs, events, levels, now, year);
+  const canAdd =
+    (!announcements.length ||
+      !events.some((event) => isUpcomingEvent(event, now))) &&
+    !demoEnabled() &&
+    (await identity())?.role === "Admin";
   const rosterStats = [
     ["People", "Everyone with an active roster entry."],
     ["Leaders", "Active roster entries with the Leader role."],
     ["Disciples", "Active roster entries with the Disciple role."],
   ];
   return (
-    <>
+    <div className="editorial-home">
       <section id="overview" aria-label="Overview">
         <div className="overview">
+          <HeroArt />
           <div>
-            <SectionHero kicker="Leadership in the making">
+            <SectionHero index="01" kicker="Leadership in the making">
               Leadership, <em>recorded.</em>
             </SectionHero>
             <p className="home-story">
@@ -104,7 +147,9 @@ export default async function Home({ searchParams }) {
               </div>
             )}
             <p className="snapshot-note">
-              Active records only, excluding archived people
+              {data.total
+                ? "Active records only, excluding archived people."
+                : "Active people appear here as they join the roster."}
             </p>
           </section>
         </div>
@@ -115,16 +160,9 @@ export default async function Home({ searchParams }) {
           <p className="records-note">Records appear here as they're added.</p>
         )}
       </section>
-      {!announcements.length && !events.length ? (
-        <section className="bulletin" id="bulletins">
-          <h2>Announcements and upcoming events</h2>
-          <p>No records yet</p>
-        </section>
-      ) : (
-        <div
-          className="bulletin grid lg:grid-cols-2 gap-8 lg:gap-16"
-          id="bulletins"
-        >
+      <section className="bulletin" id="bulletins" aria-label="Bulletins">
+        <EditorialLabel index="02">Bulletins</EditorialLabel>
+        <div className="bulletin-columns">
           <section id="announcements">
             <h2>
               Announcements{" "}
@@ -132,7 +170,13 @@ export default async function Home({ searchParams }) {
                 <span title="Published posts only">{announcements.length}</span>
               )}
             </h2>
-            {!announcements.length && <p>No records yet</p>}
+            {!announcements.length && (
+              <BulletinEmpty
+                kind="announcements"
+                copy="Cluster updates will appear here when published."
+                canAdd={canAdd}
+              />
+            )}
             {[...announcements]
               .sort((a, b) => b.date.localeCompare(a.date))
               .map((a) => (
@@ -152,9 +196,9 @@ export default async function Home({ searchParams }) {
                 </article>
               ))}
           </section>
-          <Events events={events} now={now} />
+          <Events events={events} now={now} canAdd={canAdd} />
         </div>
-      )}
+      </section>
       <HomeReport
         data={data}
         levels={levels}
@@ -166,6 +210,6 @@ export default async function Home({ searchParams }) {
         ]}
         now={now}
       />
-    </>
+    </div>
   );
 }
