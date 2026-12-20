@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { rosterRows, rosterPerson } from "../../../lib/roster";
-import { roles, levels, manilaDay } from "../../../lib/roster-input.mjs";
+import {
+  roles,
+  levels,
+  manilaDay,
+  rosterSince,
+} from "../../../lib/roster-input.mjs";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { PersonForm, StatusForm, BulkForm } from "./forms";
 import "./roster.css";
@@ -44,6 +49,11 @@ export async function Roster({ query, sections, admin }) {
           {person.role} · {person.level ?? "No level"} ·{" "}
           {person.is_active ? "Active" : "Archived"}
         </p>
+        <p>
+          On roster since{" "}
+          <time dateTime={rosterSince(person)}>{rosterSince(person)}</time> ·
+          Manila time
+        </p>
         {canWrite && (
           <div className="roster-actions">
             <Link href={"/admin/roster/" + person.id + "/edit"}>
@@ -62,7 +72,9 @@ export async function Roster({ query, sections, admin }) {
                     {entry.effective_date}
                   </time>
                   <span>
-                    {entry.from_level ?? "No level"} →{" "}
+                    {entry.is_starting_level
+                      ? "Starting level: "
+                      : (entry.from_level ?? "No level") + " → "}
                     {entry.to_level ?? "No level"}
                   </span>
                   <small>

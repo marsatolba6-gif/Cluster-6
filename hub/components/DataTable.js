@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { date } from "./ui";
 import { Figure } from "./ReportControls";
 
 const roles = ["Leader", "Disciple"];
@@ -229,45 +230,49 @@ export default function DataTable({ people, levels }) {
               {selected.role} · {badge(selected.level)}
             </p>
             <p className="fine-print">
-              Record added {selected.added} · Manila time
+              On roster since {date(selected.joined)} · Manila time
             </p>
             {selected.history.length ? (
               <>
                 <div className="history-label label">
-                  Newest first · Manila time
+                  By effective date · Manila time
                 </div>
                 <ol>
-                  {selected.history.map(({ from, to, at, when }, i) => {
-                    const label = !from
-                      ? "Level assigned"
-                      : !to
-                        ? "Level cleared"
-                        : levels.indexOf(to) > levels.indexOf(from)
-                          ? "Moved up"
-                          : "Moved down";
-                    return (
-                      <li key={at + i}>
-                        <time dateTime={at}>{when}</time>
-                        <div className="change-kind">{label}</div>
-                        <div>
-                          {from || "Unassigned"}{" "}
-                          <span aria-hidden="true" className="accent">
-                            →
-                          </span>
-                          <span className="sr-only">to</span>{" "}
-                          {to || "Unassigned"}
-                        </div>
-                      </li>
-                    );
-                  })}
+                  {selected.history.map(
+                    ({ from, to, at, effective, starting }, i) => {
+                      const label = starting
+                        ? "Starting level"
+                        : !from
+                          ? "Level assigned"
+                          : !to
+                            ? "Level cleared"
+                            : levels.indexOf(to) > levels.indexOf(from)
+                              ? "Moved up"
+                              : "Moved down";
+                      return (
+                        <li key={at + i}>
+                          <time dateTime={effective}>{date(effective)}</time>
+                          <div className="change-kind">{label}</div>
+                          <div>
+                            {from || "Unassigned"}{" "}
+                            <span aria-hidden="true" className="accent">
+                              →
+                            </span>
+                            <span className="sr-only">to</span>{" "}
+                            {to || "Unassigned"}
+                          </div>
+                        </li>
+                      );
+                    },
+                  )}
                 </ol>
               </>
             ) : (
               <p className="empty">No level changes recorded yet.</p>
             )}
             <p className="fine-print">
-              History starts with the first saved change. The level set when a
-              record is created is excluded.
+              Starting levels appear when recorded. Upward moves count only
+              changes between assigned levels.
             </p>
           </>
         )}

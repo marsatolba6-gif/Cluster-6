@@ -217,10 +217,9 @@ export default function ArchiveChart({ points, year }) {
         )}
       </div>
       <figcaption>
-        People on record is the cumulative count of roster entries by their
-        creation dates, including archived people. A month is shown when an
-        addition or a level change is on file. Unreported months stay blank in
-        the chart.
+        People on record counts cumulative joins by On roster since, including
+        people later archived. A month is shown when a join or effective level
+        change is on file. Unreported months stay blank in the chart.
         {movesAvailable &&
           " The optional series counts upward level moves in the selected year, including repeat moves."}
       </figcaption>

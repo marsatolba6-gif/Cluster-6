@@ -34,7 +34,7 @@ export function SeasonComparison({ comparison }) {
           First {days} completed Manila calendar {days === 1 ? "day" : "days"}{" "}
           of each quarter. {fullDate(current.start)} to {fullDate(current.end)}{" "}
           compared with {fullDate(previous.start)} to {fullDate(previous.end)}.{" "}
-          Counts roster additions, upward level moves, dated lessons, added
+          Counts roster joins, upward level moves, dated lessons, added
           materials, and gatherings marked held. Lesson delivery is unverified.
           “Unreported” marks a metric with no qualifying record.
         </caption>

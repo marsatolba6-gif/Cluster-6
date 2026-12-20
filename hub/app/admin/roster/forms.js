@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
-import { roles, levels } from "../../../lib/roster-input.mjs";
+import { roles, levels, rosterSince } from "../../../lib/roster-input.mjs";
 
 function useRosterRequest() {
   const [busy, setBusy] = useState(false);
@@ -98,13 +98,26 @@ export function PersonForm({ person, today }) {
           ))}
         </select>
       </label>
+      <label>
+        On roster since (optional)
+        <input
+          name="onRosterSince"
+          type="date"
+          max={today}
+          defaultValue={person ? rosterSince(person) : today}
+          aria-describedby="roster-date-note"
+        />
+      </label>
+      <p id="roster-date-note">
+        Backdated dates are recorded as entered, using Manila time. For a new
+        record, a blank date uses today.
+      </p>
       {changed && (
         <label>
-          Effective date
+          Effective date (optional)
           <input
             name="effectiveDate"
             type="date"
-            required
             max={today}
             defaultValue={today}
           />

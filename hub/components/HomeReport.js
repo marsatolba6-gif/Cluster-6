@@ -26,8 +26,8 @@ function Heading({ label, children, copy, href }) {
 const captions = [
   [
     "New people this year",
-    "Roster entries added",
-    "Counts each record created during the selected year, including people later archived. The date added may differ from the date someone joined.",
+    "By roster start date",
+    "Counts On roster since dates during the selected year, including people later archived. Older records use their Manila creation date when no roster date is set.",
   ],
   [
     "Moved up this year",
@@ -36,12 +36,12 @@ const captions = [
   ],
   [
     "Lessons held",
-    "By lesson date · delivery unverified",
+    "By date · delivery unverified",
     "Counts dated lessons through the end of the reporting window. A date alone does not confirm that a session took place or who attended.",
   ],
   [
     "Materials added",
-    "Resources added to the library",
+    "Added to the library",
     "Counts materials created during the selected year, regardless of downloads or revisions.",
   ],
   [
@@ -81,38 +81,47 @@ function Seasons({ report }) {
         A year in four quarters
       </Heading>
       <div className="quarters">
-        {report.seasons.map(({ q, current, counts }, i) => (
-          <Link
-            key={q}
-            href={"/seasons/q" + q + "?year=" + report.year}
-            className={current ? "current" : undefined}
-          >
-            <h3>
-              Q{q} · {quarters[i].replace("–", "to")}
-            </h3>
-            {current && <span className="accent">In progress</span>}
-            <dl>
-              {quarterMetrics.map((name, j) => (
-                <div key={name}>
-                  <dt>{name}</dt>
-                  <dd>
-                    <Figure
-                      value={counts[j]}
-                      emptyLabel="No records yet"
-                      showEmptyLabel
-                    />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <span className="accent">Explore →</span>
-          </Link>
-        ))}
+        {report.seasons.map(({ q, current, counts }, i) => {
+          const title = "Q" + q + " · " + quarters[i].replace("–", "to");
+          const href = "/seasons/q" + q + "?year=" + report.year;
+          if (!current && !counts.some((value) => value != null)) {
+            return (
+              <Link key={q} href={href} className="quarter-empty">
+                {title} — No records yet
+              </Link>
+            );
+          }
+          return (
+            <Link
+              key={q}
+              href={href}
+              className={"quarter-card" + (current ? " current" : "")}
+            >
+              <h3>{title}</h3>
+              {current && <span className="accent">In progress</span>}
+              <dl>
+                {quarterMetrics.map((name, j) => (
+                  <div key={name}>
+                    <dt>{name}</dt>
+                    <dd>
+                      <Figure
+                        value={counts[j]}
+                        emptyLabel="No records yet"
+                        showEmptyLabel
+                      />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <span className="accent">Explore →</span>
+            </Link>
+          );
+        })}
       </div>
       <p className="fine">
-        People and materials count records added, including people later
-        archived. Moves include repeat promotions. Lessons are counted by date.
-        Gatherings count when marked held.
+        People are counted by roster start date, including people later
+        archived. Materials are counted by date added, moves include repeat
+        promotions, and gatherings count when marked held.
       </p>
       <SeasonComparison comparison={report.comparison} />
     </section>
@@ -121,7 +130,7 @@ function Seasons({ report }) {
 
 export default function HomeReport({ data: r, levels, counts, now }) {
   const e = r.liveYear ? r.next : null;
-  const hasYear = r.annual.some((n) => n !== null);
+  const compactYear = r.annual.filter((value) => value == null).length >= 4;
   return (
     <>
       <section className="story" id="ladder">
@@ -149,7 +158,12 @@ export default function HomeReport({ data: r, levels, counts, now }) {
         >
           What changed this year?
         </Heading>
-        <div className={"year-grid" + (hasYear ? "" : " compact")}>
+        <div
+          className={"year-grid" + (compactYear ? " compact" : "")}
+          role={compactYear ? "region" : undefined}
+          aria-label={compactYear ? "Year metrics" : undefined}
+          tabIndex={compactYear ? 0 : undefined}
+        >
           {captions.map(([label, caption, hint], i) => (
             <article key={label}>
               <h3>
@@ -173,7 +187,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
                   showEmptyLabel
                 />
               </strong>
-              {r.annual[i] !== null && <p>{caption}</p>}
+              <p>{caption}</p>
             </article>
           ))}
         </div>

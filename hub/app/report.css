@@ -504,14 +504,7 @@ details p {
   padding: 0;
 }
 .year-grid p {
-  font-size: 14px;
-}
-.year-grid.compact article {
-  padding-block: 6px;
-  min-height: 56px;
-}
-.year-grid.compact strong {
-  font-size: 36px;
+  font-size: 13px;
 }
 .year-grid .hint button {
   right: 0;
@@ -522,7 +515,7 @@ details p {
   width: min(100%, 32ch);
   font-size: 14px;
 }
-@media (min-width: 960px) {
+@media (min-width: 1100px) {
   .year-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding-block: 24px;
@@ -554,9 +547,61 @@ details p {
     padding: 0;
     margin: 12px 0;
   }
-  .year-grid.compact strong {
-    margin: 0;
-  }
+}
+.year-grid.compact {
+  grid-template-columns: repeat(5, minmax(215px, 1fr));
+  padding-block: 0;
+  overflow-x: auto;
+}
+.year-grid.compact article {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: start;
+  padding: 8px 12px 10px;
+  border-top: 0;
+}
+.year-grid.compact article + article {
+  border-left: var(--rule);
+}
+.year-grid.compact h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0;
+  font-size: 14px;
+}
+.year-grid.compact strong {
+  grid-column: auto;
+  grid-row: auto;
+  padding: 0;
+  margin: 0;
+  font-size: 27px;
+}
+.year-grid.compact .unreported {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.year-grid.compact .figure-empty-label {
+  margin: 0;
+}
+.year-grid.compact p {
+  max-width: none;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.year-grid.compact .hint button {
+  position: static;
+}
+.year-grid.compact .hint [role="tooltip"] {
+  top: 53px;
+  left: 6px;
+  right: 6px;
+  width: auto;
+}
+.year-grid.compact article:has(.hint button[aria-expanded="true"]) {
+  min-height: 240px;
 }
 .moment strong {
   font-size: clamp(100px, 12vw, 170px);
@@ -575,6 +620,17 @@ details p {
   gap: 10px;
   align-content: start;
   color: var(--text-muted);
+}
+.quarters .quarter-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 8px;
+}
+.quarters:has(.quarter-card):not(:has(.quarter-card ~ .quarter-card))
+  .quarter-card {
+  grid-column: 1 / -1;
 }
 .quarters a:hover {
   text-decoration: none;

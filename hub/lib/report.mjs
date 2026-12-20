@@ -1,3 +1,4 @@
+import { manilaDay, rosterSince } from "./roster-input.mjs";
 import {
   gatheringKinds,
   gatheringStatuses,
@@ -5,21 +6,19 @@ import {
 } from "./gatherings.mjs";
 
 // ISO calendar days give consistent boundaries on Vercel and in Manila.
-const calendar = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Manila",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-export const day = (value) => calendar.format(new Date(value));
+export const day = manilaDay;
 const quarter = (date) => Math.ceil(Number(date.slice(5, 7)) / 3);
 const pad = (number) => String(number).padStart(2, "0");
 const yearOf = (date) => date.slice(0, 4);
 const instant = (date) => Date.parse(date + "T00:00:00+08:00");
 const oneDay = 86400000;
-const offsetDay = (date, days) => day(instant(date) + days * oneDay);
-const endOfMonth = (year, month) =>
-  day(Date.UTC(Number(year), month, 1) - 8 * 3600000 - 1);
+const offsetDay = (date, days) =>
+  new Date(Date.parse(date) + days * oneDay).toISOString().slice(0, 10);
+const endOfMonth = (year, month) => {
+  const next = new Date(year + "-01-01");
+  next.setUTCMonth(month);
+  return new Date(+next - oneDay).toISOString().slice(0, 10);
+};
 
 export const quarterMetrics = [
   "New people",
@@ -53,9 +52,7 @@ function countWindow(series, start, end) {
 
 function records({ people, history, lessons, materials }, events, levels, now) {
   const today = day(now);
-  const additions = people
-    .filter((person) => Date.parse(person.created_at) <= now)
-    .map((person) => day(person.created_at));
+  const additions = people.map(rosterSince).filter((date) => date <= today);
   const changes = history
     .filter((change) => Date.parse(change.changed_at) <= now)
     .map((change) => ({
@@ -123,11 +120,12 @@ function records({ people, history, lessons, materials }, events, levels, now) {
 
 // Both columns cover the same count of complete Manila calendar days.
 function compareSeasons(series, year, today, selectedQuarter) {
+  if (year === "0001" && selectedQuarter === 1) return null;
   const current = quarterWindow(year, selectedQuarter);
   const previous =
     selectedQuarter > 1
       ? quarterWindow(year, selectedQuarter - 1)
-      : quarterWindow(String(Number(year) - 1), 4);
+      : quarterWindow(String(Number(year) - 1).padStart(4, "0"), 4);
   const yesterday = offsetDay(today, -1);
   const currentEnd = current.end < yesterday ? current.end : yesterday;
   const days = Math.min(
@@ -340,7 +338,7 @@ export function report(inputs, events, levels, now, requestedYear) {
   };
 }
 
-// Past ladder counts reconstruct levels from the original sequence of recorded updates.
+// Read each person's timeline in effective-date order, with save time as a tie-breaker.
 export function seasonReport(inputs, events, levels, now, q, requestedYear) {
   const annual = report(inputs, events, levels, now, requestedYear);
   const summary = annual.seasons[q - 1];
@@ -348,23 +346,35 @@ export function seasonReport(inputs, events, levels, now, q, requestedYear) {
   const end = instant(offsetDay(summary.end, 1)) - 1;
   const future = start > now;
   const asOf = Math.min(now, end);
-  const later = new Map();
+  const through = day(asOf);
+  const latest = new Map();
+  const next = new Map();
   if (!summary.current && !future) {
     for (const change of inputs.history) {
-      const at = Date.parse(change.changed_at);
+      const saved = Date.parse(change.changed_at);
+      if (saved > now) continue;
+      const date = change.effective_date || day(saved);
+      const order = date + "|" + new Date(saved).toISOString();
+      const map = date <= through ? latest : next;
+      const existing = map.get(change.person_id);
       if (
-        at > end &&
-        at <= now &&
-        (!later.has(change.person_id) || later.get(change.person_id).at > at)
-      ) {
-        later.set(change.person_id, { at, level: change.from_level });
-      }
+        !existing ||
+        (map === latest ? order > existing.order : order < existing.order)
+      )
+        map.set(change.person_id, {
+          order,
+          level: map === latest ? change.to_level : change.from_level,
+        });
     }
   }
   const historical = inputs.people
-    .filter((person) => Date.parse(person.created_at) <= asOf)
+    .filter((person) => rosterSince(person) <= through)
     .map((person) => ({
-      level: later.has(person.id) ? later.get(person.id).level : person.level,
+      level: latest.has(person.id)
+        ? latest.get(person.id).level
+        : next.has(person.id)
+          ? next.get(person.id).level
+          : person.level,
     }));
   const ladder = future
     ? levels.map(() => null)

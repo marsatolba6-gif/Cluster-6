@@ -6,13 +6,20 @@ export const levels = [
   "Empowering",
   "Multiplying",
 ];
-export const manilaDay = () =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+const manilaCalendar = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Manila",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function manilaDay(value = new Date()) {
+  const [year, month, day] = manilaCalendar.format(new Date(value)).split("-");
+  return year.padStart(4, "0") + "-" + month + "-" + day;
+}
+
+export const rosterSince = (person) =>
+  person.on_roster_since || manilaDay(person.created_at);
 
 function csv(text) {
   const rows = [];

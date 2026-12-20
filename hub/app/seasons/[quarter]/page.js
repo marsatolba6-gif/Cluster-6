@@ -11,7 +11,7 @@ import "../../report.css";
 import "./season.css";
 
 const metrics = [
-  ["New people", "Records added, including people later archived."],
+  ["New people", "On roster since dates, including people later archived."],
   [
     "Level moves",
     "Upward changes, including repeat moves. First assignments excluded.",
@@ -130,7 +130,7 @@ export default async function Season({ params, searchParams }) {
                 ? "Reporting begins when the quarter opens."
                 : season.current
                   ? "Active people by assigned level as of today."
-                  : "Levels at quarter end, reconstructed from creation dates and recorded changes. Includes people archived since registration."}
+                  : "Levels at quarter end, reconstructed from roster join dates and effective level changes. Includes people archived since registration."}
             </p>
           </div>
           <GrowthLadder levels={levels} counts={season.ladder}>

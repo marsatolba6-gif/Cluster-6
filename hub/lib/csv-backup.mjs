@@ -37,6 +37,19 @@ async function* csv(db, table, fields) {
     if (!result.error)
       fields += ",gathering_status,gathering_kind,attendance,status_reason";
   }
+  const dateField =
+    table === "people"
+      ? "on_roster_since"
+      : table === "level_history"
+        ? "is_starting_level"
+        : null;
+  if (dateField) {
+    const { error } = await db
+      .from(table)
+      .select(dateField, { head: true })
+      .limit(1);
+    if (!error) fields += "," + dateField;
+  }
   const columns = fields.split(",");
   yield Buffer.from(fields + "\r\n", "utf8");
   let last;

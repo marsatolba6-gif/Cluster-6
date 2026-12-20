@@ -80,7 +80,7 @@ export async function rosterPerson(id) {
   for (;;) {
     const page = await db
       .from("level_history")
-      .select("id,from_level,to_level,effective_date,changed_at")
+      .select("*")
       .eq("person_id", id)
       .order("effective_date", { ascending: false })
       .order("changed_at", { ascending: false })
@@ -90,6 +90,12 @@ export async function rosterPerson(id) {
     history.push(...page.data);
     if (page.data.length < 400) break;
   }
+  history.sort(
+    (a, b) =>
+      (b.effective_date ?? manilaDay(b.changed_at)).localeCompare(
+        a.effective_date ?? manilaDay(a.changed_at),
+      ) || b.changed_at.localeCompare(a.changed_at),
+  );
   return { person: result.data, history };
 }
 
@@ -119,13 +125,44 @@ export async function rosterAction(user, input) {
     )
       return invalid("Check the name, role and level.");
     data = { name: input.name, role: input.role, level: input.level };
-    if (action === "edit") {
-      const effectiveDate = input.effectiveDate;
+    const today = manilaDay();
+    const validDay = (value) => {
       if (
-        typeof effectiveDate !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate) ||
-        effectiveDate > manilaDay()
+        typeof value !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        value > today
       )
+        return false;
+      const date = new Date(value);
+      return (
+        !Number.isNaN(+date) &&
+        date.toISOString().slice(0, 10) === value &&
+        !value.startsWith("0000")
+      );
+    };
+    if (Object.hasOwn(input, "onRosterSince")) {
+      const since = input.onRosterSince;
+      if (since !== "" && !validDay(since))
+        return invalid("Enter an On roster since date on or before today.");
+      const { error } = await (
+        await viewerDatabase()
+      )
+        .from("people")
+        .select("on_roster_since", { head: true })
+        .limit(1);
+      if (error)
+        return {
+          status: 503,
+          message: "Run 08-roster-dates.sql before saving On roster since.",
+        };
+      data.onRosterSince = since;
+    }
+    if (action === "edit") {
+      const effectiveDate =
+        input.effectiveDate === "" || input.effectiveDate === undefined
+          ? today
+          : input.effectiveDate;
+      if (!validDay(effectiveDate))
         return invalid("Enter a valid effective date on or before today.");
       Object.assign(data, {
         effectiveDate,

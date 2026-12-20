@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cache } from "react";
 
+import { rosterSince, manilaDay } from "./roster-input.mjs";
 import { requiresPassword } from "./access";
 
 // cache() only shares this client within the current server render.
@@ -185,49 +186,45 @@ export async function getPhotos() {
   }));
 }
 export { levels } from "./roster-input.mjs";
-const historyDate = new Intl.DateTimeFormat("en-PH", {
-  timeZone: "Asia/Manila",
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
 export async function getPeople() {
-  const people = await rows("people", "id,name,role,level,created_at", (q) =>
+  const people = await rows("people", "*", (q) =>
     q.eq("is_active", true).order("name"),
   );
   if (!people.length) return [];
   // Match by UUID on the server. Never include archived histories in the page.
   const byId = new Map(people.map((person) => [person.id, []]));
-  const changes = await rows(
-    "level_history",
-    "person_id,from_level,to_level,changed_at",
-    (q) => q.order("changed_at", { ascending: false }),
+  const changes = await rows("level_history", "*", (q) =>
+    q.order("changed_at", { ascending: false }),
+  );
+  changes.sort((a, b) =>
+    (b.effective_date || manilaDay(b.changed_at)).localeCompare(
+      a.effective_date || manilaDay(a.changed_at),
+    ),
   );
   for (const change of changes) {
     byId.get(change.person_id)?.push({
       from: change.from_level,
       to: change.to_level,
       at: change.changed_at,
-      when: historyDate.format(new Date(change.changed_at)),
+      effective: change.effective_date || manilaDay(change.changed_at),
+      starting: change.is_starting_level === true,
     });
   }
-  return people.map(({ id, name, role, level, created_at }, index) => ({
+  return people.map((person, index) => ({
     key: index,
-    name,
-    role,
-    level: level ?? "",
-    added: historyDate.format(new Date(created_at)),
-    history: byId.get(id),
+    name: person.name,
+    role: person.role,
+    level: person.level ?? "",
+    joined: rosterSince(person),
+    history: byId.get(person.id),
   }));
 }
 
 // Keep names, person IDs and history on the server. The dashboard needs
-// archived creation dates for historical counts, but excludes them from totals.
+// join dates for archived people for historical counts, but excludes them from totals.
 export async function getReportInputs() {
   const [people, history, lessons, materials] = await Promise.all([
-    rows("people", "id,role,level,created_at,is_active"),
+    rows("people", "*"),
     rows("level_history", "*"),
     rows("lessons", "id,title,lesson_date,link_url", (q) =>
       q.order("lesson_date", { ascending: false }),
@@ -237,7 +234,16 @@ export async function getReportInputs() {
     ),
   ]);
   return {
-    people,
+    people: people.map(
+      ({ id, role, level, created_at, is_active, on_roster_since }) => ({
+        id,
+        role,
+        level,
+        created_at,
+        is_active,
+        on_roster_since,
+      }),
+    ),
     history: history.map(
       ({ person_id, from_level, to_level, changed_at, effective_date }) => ({
         person_id,
