@@ -1,25 +1,27 @@
-import { YearSwitcher } from "../../../components/ArchiveStories";
+import {
+  SeasonComparison,
+  YearSwitcher,
+} from "../../../components/ArchiveStories";
 import { pageMetadata } from "../../../lib/site-metadata";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SectionHero, date } from "../../../components/ui";
 import GrowthLadder from "../../../components/GrowthLadder";
-import { Figure } from "../../../components/ReportControls";
-import { getEvents, getReportInputs, levels } from "../../../lib/content";
-import { seasonReport } from "../../../lib/report.mjs";
+import { Figure, Hint } from "../../../components/ReportControls";
+import {
+  getEvents,
+  getReportInputs,
+  getSeasonMoveNames,
+  levels,
+} from "../../../lib/content";
+import {
+  quarterMetricHints,
+  quarterMetrics,
+  seasonReport,
+} from "../../../lib/report.mjs";
 import "../../report.css";
 import "./season.css";
 
-const metrics = [
-  ["New people", "On roster since dates, including people later archived."],
-  [
-    "Level moves",
-    "Upward changes, including repeat moves. First assignments excluded.",
-  ],
-  ["Lessons dated", "Lesson dates on file. Attendance is unverified."],
-  ["Materials added", "Resources added, regardless of download count."],
-  ["Events held", "Gatherings marked held. Attendance is recorded separately."],
-];
 const quarters = ["First", "Second", "Third", "Fourth"];
 export async function generateMetadata({ params }) {
   const { quarter } = await params;
@@ -37,7 +39,7 @@ export async function generateMetadata({ params }) {
     "/seasons/" + quarter,
   );
 }
-function Resources({ title, items, href }) {
+function Resources({ title, items, href, empty }) {
   return (
     <section>
       <h2>{title}</h2>
@@ -45,21 +47,81 @@ function Resources({ title, items, href }) {
         <ul>
           {items.map((item) => (
             <li key={item.id}>
-              <a href={item.link}>
+              <Link href={item.recordHref}>
                 <span>{item.title}</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-              <small>{date(item.lesson_date || item.created_at)}</small>
+                <span aria-hidden="true">→</span>
+              </Link>
+              <time dateTime={item.lesson_date || item.created_at}>
+                {date(item.lesson_date || item.created_at)}
+              </time>
             </li>
           ))}
         </ul>
-      ) : null}
+      ) : (
+        <p className="empty">{empty}</p>
+      )}
       <Link className="action" href={href}>
         All {title.toLowerCase()} →
       </Link>
     </section>
   );
 }
+function LevelMoves({ moves, names }) {
+  if (!names) return null;
+  return (
+    <section className="season-moves" aria-labelledby="season-moves-title">
+      <h2 id="season-moves-title">Level moves</h2>
+      {moves.length ? (
+        <>
+          <p className="fine">
+            Changes between assigned levels are shown by effective date. Quarter
+            totals count upward moves.
+          </p>
+          <ul>
+            {moves.map((move, index) => (
+              <li key={move.person_id + ":" + move.changed_at + ":" + index}>
+                <span>{names.get(move.person_id) ?? "Name unavailable"}</span>
+                <span>
+                  {move.from_level} <span aria-hidden="true">→</span>
+                  <span className="sr-only">to</span> {move.to_level}
+                </span>
+                <time dateTime={move.date}>{date(move.date)}</time>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="empty">No level moves recorded in this quarter yet.</p>
+      )}
+    </section>
+  );
+}
+
+function adjacentQuarter(season, q, direction) {
+  const next = q + direction;
+  if (next >= 1 && next <= 4) return { q: next, year: season.year };
+  const year = String(Number(season.year) + direction).padStart(4, "0");
+  if (season.years.includes(year)) return { q: next === 0 ? 4 : 1, year };
+  return null;
+}
+
+function QuarterArrow({ period, direction, year }) {
+  if (!period) return null;
+  const target =
+    "Q" + period.q + (period.year === year ? "" : " " + period.year);
+  const label = direction === -1 ? "Previous quarter" : "Next quarter";
+  return (
+    <Link
+      className="accent"
+      href={"/seasons/q" + period.q + "?year=" + period.year}
+      aria-label={label + ", " + target}
+      rel={direction === -1 ? "prev" : "next"}
+    >
+      {direction === -1 ? "← " + target : target + " →"}
+    </Link>
+  );
+}
+
 export default async function Season({ params, searchParams }) {
   const { year } = await searchParams;
   const { quarter } = await params;
@@ -68,6 +130,9 @@ export default async function Season({ params, searchParams }) {
   const now = Date.now();
   const [inputs, events] = await Promise.all([getReportInputs(), getEvents()]);
   const season = seasonReport(inputs, events, levels, now, q, year);
+  const names = await getSeasonMoveNames(
+    season.moves.map(({ person_id }) => person_id),
+  );
   const yearQuery = "?year=" + season.year;
   const status = season.future
     ? "Upcoming"
@@ -104,9 +169,14 @@ export default async function Season({ params, searchParams }) {
         {date(windowEnd)} · Manila time
       </p>
       <section aria-label="Quarter totals" className="story season-totals">
-        {metrics.map(([name, copy], i) => (
+        {quarterMetrics.map((name, i) => (
           <article key={name}>
-            <h2>{name}</h2>
+            <h2>
+              {name}
+              <Hint label={name} inline>
+                {quarterMetricHints[i]}
+              </Hint>
+            </h2>
             <strong>
               <Figure
                 value={season.counts[i]}
@@ -114,7 +184,6 @@ export default async function Season({ params, searchParams }) {
                 showEmptyLabel
               />
             </strong>
-            {season.counts[i] !== null && <p>{copy}</p>}
           </article>
         ))}
       </section>
@@ -141,22 +210,46 @@ export default async function Season({ params, searchParams }) {
         </section>
       )}
       <div className="season-resources">
-        <Resources title="Lessons" items={season.lessons} href="/lessons" />
+        <Resources
+          title="Lessons"
+          items={season.lessons}
+          href="/lessons"
+          empty="No lessons dated in this quarter yet."
+        />
         <Resources
           title="Materials"
           items={season.materials}
           href="/materials"
+          empty="No materials added in this quarter yet."
         />
       </div>
-      <footer>
+      <LevelMoves moves={season.moves} names={names} />
+      {season.comparison ? (
+        <SeasonComparison comparison={season.comparison} singleRow />
+      ) : (
+        <section className="season-comparison">
+          <h3>Compared with the previous quarter</h3>
+          <p className="empty">
+            A matched comparison needs records in both quarters.
+          </p>
+        </section>
+      )}
+      <footer className="season-footer">
+        <nav aria-label="Adjacent quarters">
+          <QuarterArrow
+            period={adjacentQuarter(season, q, -1)}
+            direction={-1}
+            year={season.year}
+          />
+          <QuarterArrow
+            period={adjacentQuarter(season, q, 1)}
+            direction={1}
+            year={season.year}
+          />
+        </nav>
         <Link href={"/" + yearQuery + "#seasons"} className="accent">
-          ← Back to seasons
+          All seasons ↑
         </Link>
-        {q < 4 && (
-          <Link href={"/seasons/q" + (q + 1) + yearQuery} className="accent">
-            Q{q + 1} →
-          </Link>
-        )}
       </footer>
     </div>
   );

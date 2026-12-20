@@ -23,21 +23,62 @@ export function YearSwitcher({ years, year, path = "/" }) {
 
 const fullDate = (value) => date(value);
 
-export function SeasonComparison({ comparison }) {
+export function SeasonComparison({ comparison, singleRow = false }) {
   if (!comparison) return null;
   const { current, previous, days } = comparison;
+  const caption = (
+    <>
+      First {days} completed Manila calendar {days === 1 ? "day" : "days"} of
+      each quarter. {fullDate(current.start)} to {fullDate(current.end)}{" "}
+      compared with {fullDate(previous.start)} to {fullDate(previous.end)}.
+      Counts roster joins, upward level moves, dated lessons, added materials,
+      and gatherings marked held. Lesson delivery is unverified. “Unreported”
+      marks a metric with no qualifying record.
+    </>
+  );
+  if (singleRow) {
+    return (
+      <div className="season-comparison season-comparison-paired">
+        <h3>Compared with the previous quarter</h3>
+        <p className="fine" id="season-comparison-window">
+          Q{current.q} {current.year} / Q{previous.q} {previous.year}. {caption}
+        </p>
+        <div
+          className="season-comparison-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label="Quarter comparison"
+        >
+          <table aria-describedby="season-comparison-window">
+            <thead>
+              <tr>
+                {quarterMetrics.map((label) => (
+                  <th key={label} scope="col">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {quarterMetrics.map((label, index) => (
+                  <td key={label}>
+                    {current.counts[index] ?? "Unreported"} /{" "}
+                    {previous.counts[index] ?? "Unreported"}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="season-comparison">
       <h3>Two quarters, the same span</h3>
       <table>
-        <caption>
-          First {days} completed Manila calendar {days === 1 ? "day" : "days"}{" "}
-          of each quarter. {fullDate(current.start)} to {fullDate(current.end)}{" "}
-          compared with {fullDate(previous.start)} to {fullDate(previous.end)}.{" "}
-          Counts roster joins, upward level moves, dated lessons, added
-          materials, and gatherings marked held. Lesson delivery is unverified.
-          “Unreported” marks a metric with no qualifying record.
-        </caption>
+        <caption>{caption}</caption>
         <thead>
           <tr>
             <th scope="col">Measure</th>
@@ -119,15 +160,15 @@ export function Milestones({ records, year }) {
   }
   return (
     <section className="story" id="milestones" aria-label="Milestones">
+      <div className="report-heading">
+        <div className="label">Milestones / {year}</div>
+        <h2>Moments along the way</h2>
+        <p>Gatherings and promotions mark the days worth revisiting.</p>
+      </div>
       {!items.length && !exceptions.length ? (
-        <p className="empty">Milestones · No records yet</p>
+        <p className="empty">No records yet</p>
       ) : (
         <>
-          <div className="report-heading">
-            <div className="label">Milestones / {year}</div>
-            <h2>Moments along the way</h2>
-            <p>Gatherings and upward level changes in the archive.</p>
-          </div>
           {items.length > 12
             ? [...byMonth].map(([month, entries]) => (
                 <div key={month} className="month">

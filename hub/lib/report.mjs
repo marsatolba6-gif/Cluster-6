@@ -28,6 +28,14 @@ export const quarterMetrics = [
   "Events held",
 ];
 
+export const quarterMetricHints = [
+  "Counts roster start dates, including people later archived.",
+  "Counts upward changes between assigned levels, including repeat moves.",
+  "Counts lessons by their recorded date. Delivery and attendance are unverified.",
+  "Counts materials by date added, regardless of downloads.",
+  "Counts gatherings marked held, regardless of attendance.",
+];
+
 export function levelCounts(activePeople, levels) {
   const assigned = activePeople.filter((person) => person.level);
   return levels.map((level) =>
@@ -255,7 +263,25 @@ function milestoneRecords(facts, levels, year) {
 }
 
 export function report(inputs, events, levels, now, requestedYear) {
-  const facts = records(inputs, events, levels, now);
+  return annualReport(
+    inputs,
+    events,
+    levels,
+    now,
+    requestedYear,
+    records(inputs, events, levels, now),
+  );
+}
+
+function annualReport(
+  inputs,
+  events,
+  levels,
+  now,
+  requestedYear,
+  facts,
+  selectedQuarter,
+) {
   const { today, series, years, changes, ups, taught, resources, additions } =
     facts;
   const currentYear = yearOf(today);
@@ -310,7 +336,7 @@ export function report(inputs, events, levels, now, requestedYear) {
       series,
       year,
       today,
-      liveYear ? quarter(today) : (recentSeason?.q ?? 4),
+      selectedQuarter ?? (liveYear ? quarter(today) : (recentSeason?.q ?? 4)),
     ),
     milestones: milestoneRecords(facts, levels, year),
     arrivals: liveYear
@@ -340,7 +366,16 @@ export function report(inputs, events, levels, now, requestedYear) {
 
 // Read each person's timeline in effective-date order, with save time as a tie-breaker.
 export function seasonReport(inputs, events, levels, now, q, requestedYear) {
-  const annual = report(inputs, events, levels, now, requestedYear);
+  const facts = records(inputs, events, levels, now);
+  const annual = annualReport(
+    inputs,
+    events,
+    levels,
+    now,
+    requestedYear,
+    facts,
+    q,
+  );
   const summary = annual.seasons[q - 1];
   const start = instant(summary.start);
   const end = instant(offsetDay(summary.end, 1)) - 1;
@@ -390,6 +425,20 @@ export function seasonReport(inputs, events, levels, now, q, requestedYear) {
     asOf,
     future,
     ladder,
+    comparison: annual.comparison,
+    moves: facts.changes
+      .filter(
+        (change) =>
+          within(change.date) &&
+          levels.includes(change.from_level) &&
+          levels.includes(change.to_level) &&
+          change.from_level !== change.to_level,
+      )
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          Date.parse(b.changed_at) - Date.parse(a.changed_at),
+      ),
     lessons: inputs.lessons.filter((lesson) => within(lesson.lesson_date)),
     materials: inputs.materials.filter(
       (material) =>

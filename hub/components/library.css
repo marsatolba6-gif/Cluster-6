@@ -84,12 +84,16 @@
   height: 44px;
 }
 .library-index {
-  margin-top: 30px;
-  border-block: var(--rule);
+  margin-bottom: 24px;
+  border-bottom: var(--rule);
   font: clamp(16px, 3vw, 24px) var(--display);
 }
 .library-index a {
-  padding: 16px 0;
+  padding: 12px 0;
+  border-bottom: 2px solid transparent;
+}
+.library-index [aria-current] {
+  border-bottom-color: var(--accent-text);
 }
 .library-index [aria-current],
 .library-index a:hover span {

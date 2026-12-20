@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { date } from "./ui";
-import { Figure } from "./ReportControls";
+import { Figure, Hint } from "./ReportControls";
 
 const roles = ["Leader", "Disciple"];
 const columns = { name: "Name", role: "Role", level: "Leadership level" };
@@ -82,8 +82,13 @@ export default function DataTable({ people, levels }) {
       <section>
         <div className="stats">
           {["Total people", ...roles].map((r, i) => (
-            <div key={r}>
+            <div key={r} className="stat-tile">
               <small>{i ? r + "s" : r}</small>
+              <Hint label={i ? r + "s" : r} inline>
+                {i
+                  ? "Active roster entries with the " + r + " role."
+                  : "Everyone with an active roster entry."}
+              </Hint>
               <strong className="block text-3xl">
                 <Figure
                   value={

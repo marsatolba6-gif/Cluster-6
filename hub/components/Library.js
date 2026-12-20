@@ -36,6 +36,17 @@ export default async function Library({
           )}
         </div>
       </div>
+      <nav aria-label="Library sections" className="library-index">
+        {["Materials", "Lessons", "Photos"].map((name, i) => (
+          <Link
+            key={name}
+            href={i === 0 ? "/library" : "/library?tab=" + name.toLowerCase()}
+            aria-current={section === name.toLowerCase() ? "page" : undefined}
+          >
+            <span className="label">{["I", "II", "III"][i]}</span> {name}
+          </Link>
+        ))}
+      </nav>
       {count ? (
         children
       ) : (
@@ -52,17 +63,6 @@ export default async function Library({
           )}
         </div>
       )}
-      <nav aria-label="Library" className="library-index">
-        {["Materials", "Lessons", "Photos"].map((name, i) => (
-          <Link
-            key={name}
-            href={"/" + name.toLowerCase()}
-            aria-current={section === name.toLowerCase() ? "page" : undefined}
-          >
-            <span className="label">{["I", "II", "III"][i]}</span> {name}
-          </Link>
-        ))}
-      </nav>
     </div>
   );
 }

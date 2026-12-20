@@ -1,12 +1,13 @@
 import { ArrowUpRight, Download } from "lucide-react";
 import { site } from "../config/site";
-export function SectionHero({ children, count, unit }) {
+export function SectionHero({ children, count, unit, kicker }) {
   return (
     <div className="hero">
       <div className="label">
         {site.name}　/　Leadership Hub　/　
         {date(new Date(), { year: "numeric" })}
       </div>
+      {kicker && <p className="label hero-kicker">{kicker}</p>}
       <div className="title-line">
         <h1>{children}</h1>
         {count > 0 && (

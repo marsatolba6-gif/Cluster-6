@@ -86,3 +86,50 @@
     padding-inline: 6px;
   }
 }
+
+.season-resources time,
+.season-moves time {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.season-moves,
+.season-footer {
+  margin-top: 40px;
+}
+.season-moves li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  border-top: var(--rule);
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.season-moves time {
+  grid-column: 1 / -1;
+}
+@media (min-width: 640px) {
+  .season-moves li {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .season-moves time {
+    grid-column: auto;
+  }
+}
+.season-comparison-scroll {
+  overflow-x: auto;
+}
+.season-comparison-paired table {
+  min-width: 560px;
+}
+.season-footer,
+.season-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+.season-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

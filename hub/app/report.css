@@ -613,7 +613,7 @@ details p {
   display: grid;
   gap: 16px;
 }
-.quarters a {
+.quarters :is(.quarter-card, .quarter-empty) {
   display: grid;
   border-top: var(--rule);
   padding: 14px 0;
@@ -632,7 +632,7 @@ details p {
   .quarter-card {
   grid-column: 1 / -1;
 }
-.quarters a:hover {
+.quarters :is(.quarter-card:focus-within, .quarter-empty:hover) {
   text-decoration: none;
   border-color: var(--accent-text);
   color: var(--text);
@@ -640,7 +640,7 @@ details p {
 .quarters h3 {
   font-size: 16px;
 }
-.quarters dl div {
+.quarters dl > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1026,4 +1026,43 @@ details p {
   .season-comparison tbody td {
     font-size: 13px;
   }
+}
+
+.stat-tile,
+.snapshot dl > div,
+.quarters dl > div,
+.season-totals article {
+  position: relative;
+}
+.hint-inline {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.hint-inline button {
+  position: static;
+  padding: 0;
+}
+.hint-inline [role="tooltip"] {
+  top: 44px;
+  inset-inline: 0 auto;
+  width: min(28ch, calc(100vw - 48px));
+  max-width: none;
+  font-family: var(--font-inter), sans-serif;
+  text-align: left;
+  text-wrap: wrap;
+}
+:is(
+    .snapshot dl > div:last-child,
+    .stats > div:last-child,
+    .season-totals article:nth-child(even)
+  )
+  .hint-inline
+  [role="tooltip"] {
+  inset-inline: auto 0;
+}
+.quarters .quarter-card > a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
 }

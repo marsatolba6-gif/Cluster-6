@@ -11,7 +11,7 @@ import { SectionHero, Stamp, date } from "../components/ui";
 import { report } from "../lib/report.mjs";
 import HomeReport from "../components/HomeReport";
 import { YearSwitcher } from "../components/ArchiveStories";
-import { Figure } from "../components/ReportControls";
+import { Figure, Hint } from "../components/ReportControls";
 import "./report.css";
 import Events from "../components/Events";
 export default async function Home({ searchParams }) {
@@ -24,12 +24,17 @@ export default async function Home({ searchParams }) {
     getReportInputs(),
   ]);
   const data = report(inputs, events, levels, now, year);
+  const rosterStats = [
+    ["People", "Everyone with an active roster entry."],
+    ["Leaders", "Active roster entries with the Leader role."],
+    ["Disciples", "Active roster entries with the Disciple role."],
+  ];
   return (
     <>
       <section id="overview" aria-label="Overview">
         <div className="overview">
           <div>
-            <SectionHero>
+            <SectionHero kicker="Leadership in the making">
               Leadership, <em>recorded.</em>
             </SectionHero>
             <p className="home-story">
@@ -56,9 +61,14 @@ export default async function Home({ searchParams }) {
               <span className="asof">{date(now)}</span>
             </div>
             <dl>
-              {["People", "Leaders", "Disciples"].map((label, i) => (
+              {rosterStats.map(([label, hint], i) => (
                 <div key={label}>
-                  <dt>{label}</dt>
+                  <dt>
+                    {label}
+                    <Hint label={label} inline>
+                      {hint}
+                    </Hint>
+                  </dt>
                   <dd>
                     <Figure
                       value={[data.total, ...data.roles][i]}

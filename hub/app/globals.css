@@ -582,32 +582,15 @@ time,
   }
 }
 
-.section-navigation {
-  display: none;
+.main-nav-link {
+  border-bottom: 2px solid transparent;
 }
-@media (min-width: 768px) {
-  body:has(.with-section-nav) {
-    --nav-height: calc(7rem + 1px);
-  }
-  .section-navigation {
-    display: block;
-    background: var(--bg);
-    border-top: var(--rule);
-  }
-  .section-navigation .wrap {
-    display: flex;
-    gap: 22px;
-  }
-  .section-navigation a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 43px;
-    border-bottom: 2px solid transparent;
-    color: var(--text-muted);
-    font-size: 14px;
-  }
-  .section-navigation a[aria-current="location"] {
-    border-bottom-color: var(--accent-text);
-    color: var(--text);
-  }
+.main-nav-link[aria-current] {
+  border-bottom-color: var(--accent-text);
+}
+.chapters .chapter-intro {
+  margin: 0 0 20px;
+}
+.hero .hero-kicker {
+  margin-top: 12px;
 }

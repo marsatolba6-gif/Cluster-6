@@ -55,19 +55,22 @@ export function Figure({
     </span>
   );
 }
-export function Hint({ label, children }) {
+export function Hint({ label, children, inline = false }) {
   const id = useId(),
     [open, set] = useState(false);
   return (
     <span
-      className="hint"
+      className={inline ? "hint hint-inline" : "hint"}
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") set(true);
       }}
       onMouseLeave={() => set(false)}
       onBlur={() => set(false)}
       onKeyDown={(e) => {
-        if (e.key === "Escape") set(false);
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          set(false);
+        }
       }}
     >
       <button
@@ -75,10 +78,9 @@ export function Hint({ label, children }) {
         aria-label={"About " + label}
         aria-describedby={id}
         aria-expanded={open}
-        onFocus={() => set(true)}
         onClick={() => set(true)}
       >
-        <Info size={16} />
+        <Info size={16} aria-hidden="true" />
       </button>
       <span hidden={!open} role="tooltip" id={id}>
         {children}

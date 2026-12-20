@@ -10,23 +10,21 @@ import { cache } from "react";
 import { rosterSince, manilaDay } from "./roster-input.mjs";
 import { requiresPassword } from "./access";
 
+export const hasViewerSession = cache(async () => {
+  const password = process.env.HUB_PASSWORD;
+  const token = (await cookies()).get("hub_access")?.value || "";
+  if (!password || !/^\d+\.[a-f0-9]{64}$/.test(token)) return false;
+  const [expiry, signature] = token.split(".");
+  if (Number(expiry) <= Date.now()) return false;
+  const expected = createHmac("sha256", password)
+    .update("hub:" + expiry)
+    .digest();
+  return timingSafeEqual(expected, Buffer.from(signature, "hex"));
+});
+
 // cache() only shares this client within the current server render.
 export const viewerDatabase = cache(async function viewerDatabase() {
-  if (requiresPassword()) {
-    const password = process.env.HUB_PASSWORD;
-    const token = (await cookies()).get("hub_access")?.value || "";
-    const [expiry, signature] = token.split(".");
-    if (
-      !password ||
-      !/^\d+\.[a-f0-9]{64}$/.test(token) ||
-      Number(expiry) <= Date.now()
-    )
-      notFound();
-    const expected = createHmac("sha256", password)
-      .update("hub:" + expiry)
-      .digest();
-    if (!timingSafeEqual(expected, Buffer.from(signature, "hex"))) notFound();
-  }
+  if (requiresPassword() && !(await hasViewerSession())) notFound();
   const url = process.env.SUPABASE_URL;
   const key =
     process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -264,4 +262,25 @@ export async function getReportInputs() {
       recordHref: "/materials#material-" + m.id,
     })),
   };
+}
+
+// Authorize before fetching names for historical moves. These can include archived people.
+export async function getSeasonMoveNames(personIds) {
+  if (!(await hasViewerSession())) {
+    const { identity } = await import("./admin");
+    if (!(await identity())) return null;
+  }
+  const ids = [...new Set(personIds)];
+  const batches = [];
+  for (let index = 0; index < ids.length; index += 50) {
+    const batch = ids.slice(index, index + 50);
+    batches.push(rows("people", "id,name", (q) => q.in("id", batch)));
+  }
+  const people = (await Promise.all(batches)).flat();
+  const requested = new Set(ids);
+  return new Map(
+    people
+      .filter(({ id }) => requested.has(id))
+      .map(({ id, name }) => [id, name]),
+  );
 }

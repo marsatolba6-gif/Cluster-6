@@ -1,6 +1,6 @@
 import ArchiveChart from "./ArchiveChart";
 import { Milestones, SeasonComparison } from "./ArchiveStories";
-import { quarterMetrics } from "../lib/report.mjs";
+import { quarterMetrics, quarterMetricHints } from "../lib/report.mjs";
 import { calendarLink } from "../lib/calendar.mjs";
 import { requiresPassword } from "../lib/access";
 import { AnnualLadder } from "./GrowthLadder";
@@ -72,11 +72,7 @@ function Seasons({ report }) {
     <section className="story" id="seasons" aria-label="Seasons">
       <Heading
         label={"Seasons / " + report.year}
-        copy={
-          report.liveYear
-            ? "The current quarter runs through today in Manila."
-            : "Four quarters in the selected archive year, using Manila dates."
-        }
+        copy="Each quarter holds its own part of the cluster’s record."
       >
         A year in four quarters
       </Heading>
@@ -92,9 +88,8 @@ function Seasons({ report }) {
             );
           }
           return (
-            <Link
+            <article
               key={q}
-              href={href}
               className={"quarter-card" + (current ? " current" : "")}
             >
               <h3>{title}</h3>
@@ -102,7 +97,12 @@ function Seasons({ report }) {
               <dl>
                 {quarterMetrics.map((name, j) => (
                   <div key={name}>
-                    <dt>{name}</dt>
+                    <dt>
+                      {name}
+                      <Hint label={name + " in Q" + q} inline>
+                        {quarterMetricHints[j]}
+                      </Hint>
+                    </dt>
                     <dd>
                       <Figure
                         value={counts[j]}
@@ -113,8 +113,10 @@ function Seasons({ report }) {
                   </div>
                 ))}
               </dl>
-              <span className="accent">Explore →</span>
-            </Link>
+              <Link href={href} className="accent" aria-label={"Explore Q" + q}>
+                Explore →
+              </Link>
+            </article>
           );
         })}
       </div>
@@ -136,7 +138,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
       <section className="story" id="ladder">
         <Heading
           label="Growth ladder"
-          copy={r.total ? "Active people at each assigned level." : null}
+          copy="The ladder shows where people are serving across five leadership levels."
           href="/data"
         >
           How leadership grows
@@ -154,10 +156,13 @@ export default function HomeReport({ data: r, levels, counts, now }) {
       <section className="story" id="year-in-numbers">
         <Heading
           label={"The year in numbers / " + r.year}
-          copy={"January 1 through " + date(r.windowEnd) + ", Manila time."}
+          copy="Here’s what the cluster put on record this year."
         >
           What changed this year?
         </Heading>
+        <p className="fine year-window">
+          January 1 through {date(r.windowEnd)}, Manila time.
+        </p>
         <div
           className={"year-grid" + (compactYear ? " compact" : "")}
           role={compactYear ? "region" : undefined}
