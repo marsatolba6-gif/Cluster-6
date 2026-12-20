@@ -93,3 +93,111 @@ html:has(.person-history[open]) {
   margin-top: 0;
   margin-bottom: 36px;
 }
+
+.data-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px clamp(16px, 4vw, 44px);
+  border-bottom: var(--rule);
+  margin-bottom: 28px;
+}
+.data-tabs a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+}
+.data-tabs a:hover,
+.data-tabs a[aria-current] {
+  color: var(--accent-text);
+}
+.data-tabs a[aria-current] {
+  border-bottom-color: var(--accent-text);
+}
+.data-timeline .archive-years {
+  margin-bottom: 18px;
+}
+.levels-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.levels-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.level-ink {
+  background: var(--level-color);
+}
+.levels-legend .level-ink {
+  width: 10px;
+  height: 10px;
+}
+.levels-plot {
+  display: flex;
+  margin-block: 16px 8px;
+  overflow-x: auto;
+  padding: 4px;
+}
+.levels-month {
+  display: flex;
+  flex: 1 0 44px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  align-items: center;
+}
+.levels-month[aria-pressed="true"] {
+  color: var(--accent-text);
+  border-bottom: 2px solid var(--accent-text);
+}
+.levels-track {
+  align-self: stretch;
+  height: clamp(124px, 26vw, 260px);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  border-bottom: var(--rule);
+}
+.levels-track .level-ink {
+  width: min(100%, 52px);
+  height: var(--share);
+}
+.levels-gap,
+.levels-zero {
+  color: var(--text-muted);
+}
+.levels-chart figcaption,
+.data-changes-note {
+  margin-top: 14px;
+}
+.data-changes-note {
+  margin-bottom: 14px;
+}
+.data-changes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  border-top: var(--rule);
+  overflow-wrap: anywhere;
+  padding: 12px 0;
+}
+.data-changes time {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+@media (min-width: 650px) {
+  .data-changes li {
+    grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .data-changes time {
+    grid-column: auto;
+  }
+}

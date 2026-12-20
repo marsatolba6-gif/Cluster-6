@@ -1066,3 +1066,29 @@ details p {
   justify-self: start;
   min-height: 44px;
 }
+
+.growth-notes {
+  display: grid;
+  gap: 16px 32px;
+  margin-top: 28px;
+}
+.growth-notes > div {
+  border-top: var(--rule);
+  padding-top: 12px;
+}
+.growth-notes dt {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.growth-notes dd:first-of-type {
+  font-family: var(--display);
+  font-size: clamp(22px, 3vw, 34px);
+}
+.growth-notes dd.fine {
+  margin-top: 4px;
+}
+@media (min-width: 640px) {
+  .growth-notes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

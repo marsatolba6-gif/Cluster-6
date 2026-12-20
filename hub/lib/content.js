@@ -218,18 +218,11 @@ export async function getPeople() {
   }));
 }
 
-// Keep names, person IDs and history on the server. The dashboard needs
-// join dates for archived people for historical counts, but excludes them from totals.
-export async function getReportInputs() {
-  const [people, history, lessons, materials] = await Promise.all([
+// Reporting uses dates and levels from active and archived records, with names omitted.
+export const getRosterReportInputs = cache(async () => {
+  const [people, history] = await Promise.all([
     rows("people", "*"),
     rows("level_history", "*"),
-    rows("lessons", "id,title,lesson_date,link_url", (q) =>
-      q.order("lesson_date", { ascending: false }),
-    ),
-    rows("materials", "id,title,created_at,url", (q) =>
-      q.order("created_at", { ascending: false }),
-    ),
   ]);
   return {
     people: people.map(
@@ -251,6 +244,21 @@ export async function getReportInputs() {
         effective_date,
       }),
     ),
+  };
+});
+
+export async function getReportInputs() {
+  const [roster, lessons, materials] = await Promise.all([
+    getRosterReportInputs(),
+    rows("lessons", "id,title,lesson_date,link_url", (q) =>
+      q.order("lesson_date", { ascending: false }),
+    ),
+    rows("materials", "id,title,created_at,url", (q) =>
+      q.order("created_at", { ascending: false }),
+    ),
+  ]);
+  return {
+    ...roster,
     lessons: lessons.map((l) => ({
       ...l,
       link: resourceLink("lessons", l.id, l.link_url),
@@ -265,7 +273,7 @@ export async function getReportInputs() {
 }
 
 // Authorize before fetching names for historical moves. These can include archived people.
-export async function getSeasonMoveNames(personIds) {
+export async function getLevelMoveNames(personIds) {
   if (!(await hasViewerSession())) {
     const { identity } = await import("./admin");
     if (!(await identity())) return null;

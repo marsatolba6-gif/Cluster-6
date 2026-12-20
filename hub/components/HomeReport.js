@@ -130,8 +130,97 @@ function Seasons({ report }) {
   );
 }
 
+function GrowthNotes({ notes, year, liveYear }) {
+  return (
+    <dl className="growth-notes">
+      <div>
+        <dt>Latest roster change</dt>
+        <dd>
+          {notes.latestRosterChange ? (
+            <time dateTime={notes.latestRosterChange}>
+              {date(notes.latestRosterChange)}
+            </time>
+          ) : (
+            "No records yet"
+          )}
+        </dd>
+        <dd className="fine">
+          Most recent roster start or effective level change in {year}, Manila
+          time.
+        </dd>
+      </div>
+      <div>
+        <dt>{liveYear ? "Records this year" : "Records in " + year}</dt>
+        <dd>{notes.joins ?? "No records yet"}</dd>
+        <dd className="fine">
+          Roster entries by start date, including people later archived. Each
+          person counts once.
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+function Standout({ record, event, now }) {
+  if (!record && !event)
+    return (
+      <section className="story" id="standout" aria-label="Standout moment">
+        <p className="empty">Up next · No upcoming gathering scheduled.</p>
+      </section>
+    );
+  return (
+    <section className="story" id="standout" aria-label="Standout moment">
+      <Heading label={record ? "Standout moment" : "Up next"}>
+        {record ? "A closer look at the record" : "Mark the date."}
+      </Heading>
+      <div className="moment">
+        <div>
+          <strong>
+            {record ? record.value : date(event.start, { day: "2-digit" })}
+          </strong>
+          <small>
+            {record
+              ? record.unit
+              : date(event.start, { month: "long", year: "numeric" })}
+          </small>
+        </div>
+        <div>
+          <h3>{record ? record.title : event.title}</h3>
+          <p>
+            {record
+              ? (record.date ? date(record.date) + " · " : "") +
+                record.copy +
+                (record.through
+                  ? " Year to " + date(record.through) + ", Manila time."
+                  : "")
+              : date(event.start, { hour: "numeric", minute: "2-digit" }) +
+                " PHT · " +
+                (event.location || "Location pending")}
+          </p>
+        </div>
+        {record ? (
+          <Link
+            className="accent"
+            href={record.href}
+            aria-label={"Explore " + record.title}
+          >
+            Explore →
+          </Link>
+        ) : (
+          <a
+            className="accent"
+            download={"cluster-6-" + event.date + ".ics"}
+            href={calendarLink(event, now)}
+          >
+            Add to calendar ↓
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function HomeReport({ data: r, levels, counts, now }) {
-  const e = r.liveYear ? r.next : null;
   const compactYear = r.annual.filter((value) => value == null).length >= 4;
   return (
     <>
@@ -150,7 +239,12 @@ export default function HomeReport({ data: r, levels, counts, now }) {
           arrivals={r.arrivals}
         />
         <div className="growth-over-time" id="growth-over-time">
-          <ArchiveChart points={r.growth} year={r.year} />
+          <ArchiveChart key={r.year} points={r.growth} year={r.year} />
+          <GrowthNotes
+            notes={r.growthNotes}
+            year={r.year}
+            liveYear={r.liveYear}
+          />
         </div>
       </section>
       <section className="story" id="year-in-numbers">
@@ -197,46 +291,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
           ))}
         </div>
       </section>
-      {r.liveYear && (
-        <section className="story" id="standout" aria-label="Standout moment">
-          {e ? (
-            <>
-              <Heading
-                label="Standout moment"
-                copy="The next scheduled gathering."
-              >
-                Mark the date.
-              </Heading>
-              <div className="moment">
-                <div>
-                  <strong>{date(e.start, { day: "2-digit" })}</strong>
-                  <small>
-                    {date(e.start, { month: "long", year: "numeric" })}
-                  </small>
-                </div>
-                <div>
-                  <h3>{e.title}</h3>
-                  <p>
-                    {date(e.start, { hour: "numeric", minute: "2-digit" })} PHT
-                    · {e.location || "Location pending"}
-                  </p>
-                </div>
-                <a
-                  className="accent"
-                  download={"cluster-6-" + e.date + ".ics"}
-                  href={calendarLink(e, now)}
-                >
-                  Add to calendar ↓
-                </a>
-              </div>
-            </>
-          ) : (
-            <p className="empty">
-              Standout moment · No upcoming gathering scheduled.
-            </p>
-          )}
-        </section>
-      )}
+      <Standout record={r.standout} event={r.next} now={now} />
       <Seasons report={r} />
       <Milestones records={r.milestones} year={r.year} />
       <Shortcuts counts={counts} />

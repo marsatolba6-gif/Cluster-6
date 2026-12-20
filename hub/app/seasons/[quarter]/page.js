@@ -11,7 +11,7 @@ import { Figure, Hint } from "../../../components/ReportControls";
 import {
   getEvents,
   getReportInputs,
-  getSeasonMoveNames,
+  getLevelMoveNames,
   levels,
 } from "../../../lib/content";
 import {
@@ -130,7 +130,7 @@ export default async function Season({ params, searchParams }) {
   const now = Date.now();
   const [inputs, events] = await Promise.all([getReportInputs(), getEvents()]);
   const season = seasonReport(inputs, events, levels, now, q, year);
-  const names = await getSeasonMoveNames(
+  const names = await getLevelMoveNames(
     season.moves.map(({ person_id }) => person_id),
   );
   const yearQuery = "?year=" + season.year;

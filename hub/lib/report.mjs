@@ -58,16 +58,21 @@ function countWindow(series, start, end) {
   );
 }
 
-function records({ people, history, lessons, materials }, events, levels, now) {
-  const today = day(now);
-  const additions = people.map(rosterSince).filter((date) => date <= today);
-  const changes = history
+function savedChanges(history, now) {
+  return history
     .filter((change) => Date.parse(change.changed_at) <= now)
     .map((change) => ({
       ...change,
       date: change.effective_date || day(change.changed_at),
-    }))
-    .filter((change) => change.date <= today);
+    }));
+}
+
+function records({ people, history, lessons, materials }, events, levels, now) {
+  const today = day(now);
+  const additions = people.map(rosterSince).filter((date) => date <= today);
+  const changes = savedChanges(history, now).filter(
+    (change) => change.date <= today,
+  );
   const ups = changes.filter(
     (change) =>
       levels.includes(change.from_level) &&
@@ -262,6 +267,58 @@ function milestoneRecords(facts, levels, year) {
   return { items: items.sort(newest), exceptions: exceptions.sort(newest) };
 }
 
+function standoutRecord(seasons, ups, levels, year, through) {
+  const ranked = seasons
+    .filter(({ counts }) => counts[1] > 0)
+    .sort((a, b) => b.counts[1] - a.counts[1] || b.q - a.q);
+  const [best, runnerUp] = ranked;
+  if (runnerUp && best.counts[1] > runnerUp.counts[1]) {
+    return {
+      value: best.counts[1],
+      unit: "Upward moves",
+      title: "Q" + best.q + " recorded the most upward moves",
+      through,
+      copy: "Quarter totals cover their recorded dates, including repeat moves.",
+      href: "/seasons/q" + best.q + "?year=" + year,
+    };
+  }
+
+  const first = ups
+    .filter(
+      (move) => yearOf(move.date) === year && move.to_level === levels.at(-1),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (first) {
+    const value = ups.filter(
+      (move) => move.date === first.date && move.to_level === first.to_level,
+    ).length;
+    return {
+      value,
+      unit: value === 1 ? "Upward move" : "Upward moves",
+      title:
+        (value === 1 ? "First move into " : "First moves into ") +
+        first.to_level +
+        " on record in " +
+        year,
+      date: first.date,
+      copy: "Counts upward moves into this level on that date. Starting assignments are excluded.",
+      href: "/seasons/q" + quarter(first.date) + "?year=" + year,
+    };
+  }
+
+  if (!runnerUp && !(best?.counts[1] >= 2)) return null;
+  return {
+    value: best.counts[1],
+    unit: best.counts[1] === 1 ? "Upward move" : "Upward moves",
+    title: runnerUp
+      ? "Q" + best.q + " tied for the most upward moves"
+      : "Q" + best.q + " put several upward moves on record",
+    through,
+    copy: "Quarter totals cover their recorded dates, including repeat moves.",
+    href: "/seasons/q" + best.q + "?year=" + year,
+  };
+}
+
 export function report(inputs, events, levels, now, requestedYear) {
   return annualReport(
     inputs,
@@ -316,6 +373,13 @@ function annualReport(
         ups.filter((move) => inYear(move.date)).map((move) => move.person_id),
       ).size
     : null;
+  const joinsThisYear = additions.filter(inYear);
+  const latestRosterChange = [
+    ...joinsThisYear,
+    ...changes
+      .filter((change) => inYear(change.date))
+      .map((change) => change.date),
+  ].reduce((latest, date) => (!latest || date > latest ? date : latest), null);
   return {
     today,
     year,
@@ -332,6 +396,8 @@ function annualReport(
     annual,
     seasons,
     growth: monthlyGrowth(year, today, additions, changes, ups),
+    growthNotes: { latestRosterChange, joins: joinsThisYear.length || null },
+    standout: standoutRecord(seasons, ups, levels, year, windowEnd),
     comparison: compareSeasons(
       series,
       year,
@@ -352,19 +418,114 @@ function annualReport(
             : null,
         )
       : undefined,
-    next: events.find(
-      (event) =>
-        !isException(event) &&
-        event.gathering_status !== "held" &&
-        Date.parse(event.start) >= now &&
-        Date.parse(event.end) > now,
-    ),
+    next: [...events]
+      .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+      .find(
+        (event) =>
+          !isException(event) &&
+          event.gathering_status !== "held" &&
+          Date.parse(event.start) >= now &&
+          Date.parse(event.end) > now,
+      ),
     lesson: taught.find((lesson) => inYear(lesson.lesson_date)),
     material: resources.find((material) => inYear(day(material.created_at))),
   };
 }
 
-// Read each person's timeline in effective-date order, with save time as a tie-breaker.
+// Use effective dates first and save time to break ties within a day.
+function levelsAt(people, changes, through) {
+  const latest = new Map();
+  const next = new Map();
+  for (const change of changes) {
+    const order = change.date + "|" + new Date(change.changed_at).toISOString();
+    const map = change.date <= through ? latest : next;
+    const existing = map.get(change.person_id);
+    if (
+      !existing ||
+      (map === latest ? order > existing.order : order < existing.order)
+    ) {
+      map.set(change.person_id, {
+        order,
+        level: map === latest ? change.to_level : change.from_level,
+      });
+    }
+  }
+  return people
+    .filter((person) => rosterSince(person) <= through)
+    .map((person) => ({
+      level: latest.has(person.id)
+        ? latest.get(person.id).level
+        : next.has(person.id)
+          ? next.get(person.id).level
+          : person.level,
+    }));
+}
+
+function isLevelMove(change, levels) {
+  return (
+    levels.includes(change.from_level) &&
+    levels.includes(change.to_level) &&
+    change.from_level !== change.to_level
+  );
+}
+
+function newestMove(a, b) {
+  return (
+    b.date.localeCompare(a.date) ||
+    Date.parse(b.changed_at) - Date.parse(a.changed_at)
+  );
+}
+
+export function rosterTimeline(
+  { people, history },
+  levels,
+  now,
+  requestedYear,
+) {
+  const today = day(now);
+  const currentYear = yearOf(today);
+  const saved = savedChanges(history, now);
+  const changes = saved.filter((change) => change.date <= today);
+  const joins = people.map(rosterSince).filter((date) => date <= today);
+  const loggedMonths = new Set(
+    [...joins, ...changes.map(({ date }) => date)].map((date) =>
+      date.slice(0, 7),
+    ),
+  );
+  const years = [...new Set([currentYear, ...[...loggedMonths].map(yearOf)])]
+    .sort()
+    .reverse();
+  const year = years.includes(requestedYear) ? requestedYear : currentYear;
+  const length = year === currentYear ? Number(today.slice(5, 7)) : 12;
+  const months = Array.from({ length }, (_, index) => {
+    const month = year + "-" + pad(index + 1);
+    const end = endOfMonth(year, index + 1);
+    const through = end < today ? end : today;
+    const assigned = loggedMonths.has(month)
+      ? levelsAt(people, saved, through)
+      : null;
+    return {
+      month,
+      through,
+      counts:
+        assigned &&
+        levels.map(
+          (level) => assigned.filter((person) => person.level === level).length,
+        ),
+    };
+  });
+  return {
+    year,
+    years,
+    months,
+    moves: changes
+      .filter(
+        (change) => yearOf(change.date) === year && isLevelMove(change, levels),
+      )
+      .sort(newestMove),
+  };
+}
+
 export function seasonReport(inputs, events, levels, now, q, requestedYear) {
   const facts = records(inputs, events, levels, now);
   const annual = annualReport(
@@ -382,40 +543,14 @@ export function seasonReport(inputs, events, levels, now, q, requestedYear) {
   const future = start > now;
   const asOf = Math.min(now, end);
   const through = day(asOf);
-  const latest = new Map();
-  const next = new Map();
-  if (!summary.current && !future) {
-    for (const change of inputs.history) {
-      const saved = Date.parse(change.changed_at);
-      if (saved > now) continue;
-      const date = change.effective_date || day(saved);
-      const order = date + "|" + new Date(saved).toISOString();
-      const map = date <= through ? latest : next;
-      const existing = map.get(change.person_id);
-      if (
-        !existing ||
-        (map === latest ? order > existing.order : order < existing.order)
-      )
-        map.set(change.person_id, {
-          order,
-          level: map === latest ? change.to_level : change.from_level,
-        });
-    }
-  }
-  const historical = inputs.people
-    .filter((person) => rosterSince(person) <= through)
-    .map((person) => ({
-      level: latest.has(person.id)
-        ? latest.get(person.id).level
-        : next.has(person.id)
-          ? next.get(person.id).level
-          : person.level,
-    }));
   const ladder = future
     ? levels.map(() => null)
     : summary.current
       ? annual.counts
-      : levelCounts(historical, levels);
+      : levelCounts(
+          levelsAt(inputs.people, savedChanges(inputs.history, now), through),
+          levels,
+        );
   const within = (date) => date >= summary.start && date <= day(asOf);
   return {
     ...summary,
@@ -427,18 +562,8 @@ export function seasonReport(inputs, events, levels, now, q, requestedYear) {
     ladder,
     comparison: annual.comparison,
     moves: facts.changes
-      .filter(
-        (change) =>
-          within(change.date) &&
-          levels.includes(change.from_level) &&
-          levels.includes(change.to_level) &&
-          change.from_level !== change.to_level,
-      )
-      .sort(
-        (a, b) =>
-          b.date.localeCompare(a.date) ||
-          Date.parse(b.changed_at) - Date.parse(a.changed_at),
-      ),
+      .filter((change) => within(change.date) && isLevelMove(change, levels))
+      .sort(newestMove),
     lessons: inputs.lessons.filter((lesson) => within(lesson.lesson_date)),
     materials: inputs.materials.filter(
       (material) =>
