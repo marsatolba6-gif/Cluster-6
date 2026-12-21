@@ -13,6 +13,7 @@ export function Figure({
     const el = ref.current;
     if (
       !el ||
+      el.closest("#main")?.dataset.entrance !== "first" ||
       !value ||
       !window.IntersectionObserver ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -32,6 +33,7 @@ export function Figure({
     });
     observer.observe(el);
     return () => {
+      el.textContent = String(value);
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
@@ -48,7 +50,12 @@ export function Figure({
       </span>
     )
   ) : (
-    <span role="img" aria-label={String(value)} className="numeric-figure">
+    <span
+      role="img"
+      aria-label={String(value)}
+      className="numeric-figure"
+      style={{ minInlineSize: String(value).length + "ch" }}
+    >
       <span aria-hidden="true" ref={ref}>
         {value}
       </span>

@@ -32,7 +32,13 @@ export function EditorialLabel({ index, children }) {
 export function ChartScaffold({ children, bars = false }) {
   return (
     <figure className="chart-scaffold">
-      <svg viewBox="0 0 720 168" aria-hidden="true" focusable="false">
+      <svg
+        viewBox="0 0 720 168"
+        width={720}
+        height={168}
+        aria-hidden="true"
+        focusable="false"
+      >
         <path d="M24 12v132h672M24 101h672M24 58h672" />
         {bars ? (
           <>

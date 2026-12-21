@@ -1,3 +1,4 @@
+import { expirePublicData } from "../../../../lib/public-cache";
 import { csrfOK, identity } from "../../../../lib/admin";
 import { writeContent } from "../../../../lib/admin-content";
 
@@ -17,6 +18,7 @@ export async function POST(request) {
   try {
     const form = await request.formData();
     const { status, ...data } = await writeContent(user, form);
+    if (status >= 200 && status < 300) expirePublicData();
     return json(data, status);
   } catch {
     return json(

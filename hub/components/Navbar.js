@@ -1,5 +1,5 @@
 "use client";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import { useState, useRef, useEffect } from "react";
@@ -61,6 +61,7 @@ export default function Navbar({ demo }) {
     [open, set] = useState(false),
     toggle = useRef(null),
     header = useRef(null);
+  const router = useRouter();
   const activeSection = useHomeSection(current, header);
   const year = useSearchParams().get("year");
   const yearQuery = /^\d{4}$/.test(year) ? "?year=" + year : "";
@@ -69,6 +70,7 @@ export default function Navbar({ demo }) {
     ...homeSections.map(([id, name]) => ({
       name,
       href: "/" + yearQuery + "#" + id,
+      section: true,
       active:
         current === "/" && id === activeSection
           ? "location"
@@ -93,6 +95,24 @@ export default function Navbar({ demo }) {
     },
   ];
   useEffect(() => set(false), [current]);
+  useEffect(() => {
+    if (
+      current.startsWith("/admin") ||
+      navigator.connection?.saveData ||
+      navigator.connection?.effectiveType === "2g"
+    )
+      return;
+    if (!open && matchMedia("(max-width: 767px)").matches) return;
+    const paths =
+      current === "/"
+        ? ["/data", "/library", "/photos"]
+        : ["/" + yearQuery, "/data", "/library", "/photos"];
+    const warm = paths
+      .filter((href) => href !== current)
+      .map((href, i) => setTimeout(() => router.prefetch(href), 220 + i * 240));
+    return () => warm.forEach(clearTimeout);
+  }, [current, open, router, yearQuery]);
+
   if (current === "/admin" || current.startsWith("/admin/")) return null;
   return (
     <header
@@ -137,10 +157,13 @@ export default function Navbar({ demo }) {
             " absolute inset-x-0 top-full flex-col  px-5 md:static md:flex md:flex-row md:bg-transparent md:p-0 md:h-full md:gap-9"
           }
         >
-          {items.map(({ name, href, active }) => (
+          {items.map(({ name, href, active, section }) => (
             <Link
               key={name}
               href={href}
+              scroll={section ? false : undefined}
+              onFocus={() => router.prefetch(href.split("#")[0])}
+              onPointerEnter={() => router.prefetch(href.split("#")[0])}
               onClick={() => set(false)}
               aria-current={active}
               className="main-nav-link flex min-h-11 min-w-11 justify-start md:justify-center items-center py-4 text-sm font-medium text-white/85 hover:text-white aria-[current]:text-(--accent-text)"

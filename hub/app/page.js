@@ -87,9 +87,9 @@ export default async function Home({ searchParams }) {
               room for others to lead.
             </p>
             <div className="home-actions">
-              <a className="home-primary" href="#ladder">
+              <Link className="home-primary" href="#ladder">
                 Explore the year <span aria-hidden="true">↓</span>
-              </a>
+              </Link>
               <Link className="home-secondary" href="/data">
                 See the roster <span aria-hidden="true">→</span>
               </Link>
@@ -129,7 +129,7 @@ export default async function Home({ searchParams }) {
             {(data.next || announcements.length > 0) && (
               <div className="brief">
                 {data.next && (
-                  <a href={"#event-" + data.next.id}>
+                  <Link href={"#event-" + data.next.id}>
                     <small>Next gathering</small>
                     <span>
                       {date(data.next.start, {
@@ -138,13 +138,13 @@ export default async function Home({ searchParams }) {
                       })}{" "}
                       · {data.next.title}
                     </span>
-                  </a>
+                  </Link>
                 )}
                 {announcements.length > 0 && (
-                  <a href={"#post-" + announcements[0].id}>
+                  <Link href={"#post-" + announcements[0].id}>
                     <small>Latest announcement</small>
                     <span>{announcements[0].title}</span>
-                  </a>
+                  </Link>
                 )}
               </div>
             )}

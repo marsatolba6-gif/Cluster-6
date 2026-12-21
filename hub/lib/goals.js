@@ -1,12 +1,12 @@
 import "server-only";
 import { cache } from "react";
-import { viewerDatabase } from "./content";
+import { publicDatabase } from "./content";
 import { demoEnabled } from "./demo.mjs";
 import { goalsEnabled } from "./goal-config.mjs";
 
 export const getGoals = cache(async () => {
   if (!goalsEnabled() || demoEnabled()) return [];
-  const db = await viewerDatabase();
+  const db = await publicDatabase();
   const result = [];
   for (let start = 0; ; start += 500) {
     const { data, error } = await db

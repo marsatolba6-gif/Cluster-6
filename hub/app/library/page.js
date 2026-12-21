@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -162,7 +163,7 @@ export default async function Page({ searchParams }) {
           </Link>
         ))}
       </nav>
-      <form
+      <Form
         action="/library"
         className="library-public-search"
         role="search"
@@ -184,7 +185,7 @@ export default async function Page({ searchParams }) {
         <button className="accent" type="submit">
           Search
         </button>
-      </form>
+      </Form>
       {displayedCategories.length > 0 && (
         <nav className="library-categories" aria-label="Filter by category">
           {["", ...displayedCategories].map((name) => (

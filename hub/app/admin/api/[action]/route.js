@@ -1,3 +1,4 @@
+import { expirePublicData } from "../../../../lib/public-cache";
 import {
   csrfOK,
   identity,
@@ -60,10 +61,9 @@ export async function POST(request, { params }) {
     }
     if (action === "roster") {
       if (user.role !== "Admin") return answer(403, "Admin access required.");
-      const { status, ...result } = await rosterAction(
-        user,
-        await request.json().catch(() => null),
-      );
+      const body = await request.json().catch(() => null);
+      const { status, ...result } = await rosterAction(user, body);
+      if (status === 200 && body?.action !== "preview") expirePublicData();
       return Response.json(result, {
         status,
         headers: { "Cache-Control": "private, no-store" },

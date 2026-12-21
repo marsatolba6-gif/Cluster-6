@@ -1,3 +1,4 @@
+import Form from "next/form";
 import { EditorialLabel, date } from "./ui";
 import MilestoneRail from "./MilestoneRail";
 import { quarterMetrics } from "../lib/report.mjs";
@@ -5,7 +6,7 @@ import { quarterMetrics } from "../lib/report.mjs";
 export function YearSwitcher({ years, year, path = "/", tab }) {
   if (years.length < 2) return null;
   return (
-    <form className="archive-years" method="get" action={path}>
+    <Form className="archive-years" action={path}>
       {tab && <input type="hidden" name="tab" value={tab} />}
       <label htmlFor="archive-year">Archive year</label>
       <select id="archive-year" name="year" defaultValue={year}>
@@ -18,7 +19,7 @@ export function YearSwitcher({ years, year, path = "/", tab }) {
       <button type="submit" className="accent">
         View year →
       </button>
-    </form>
+    </Form>
   );
 }
 

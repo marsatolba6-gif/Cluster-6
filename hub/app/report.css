@@ -199,7 +199,7 @@ footer a {
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .track span {
+    #main[data-entrance="first"] .track span {
       animation: grow linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 20%;
@@ -333,7 +333,6 @@ details p {
 /* Dashboard controls and the two quick links beneath the roster. */
 .snapshot a,
 .story a,
-.hub-end a,
 .past summary,
 .month summary {
   min-height: 44px;
@@ -682,8 +681,7 @@ details p {
     font-size: clamp(23px, 7vw, 30px);
   }
 }
-.latest small,
-.hub-end small {
+.latest small {
   display: block;
   margin: 0;
 }
@@ -691,23 +689,6 @@ details p {
   display: flex;
   width: fit-content;
 }
-.hub-end {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-}
-.hub-end nav {
-  gap: 4px 16px;
-}
-.hub-end a {
-  justify-content: center;
-}
-.hub-end .admin-entry {
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
 .home-story {
   margin-top: 20px;
   max-width: 43ch;
@@ -1127,6 +1108,8 @@ details p {
 .chart-scaffold svg {
   display: block;
   width: 100%;
+  height: auto;
+  min-height: min(25vw, 168px);
   max-height: 250px;
   fill: none;
   stroke: var(--text-muted);
@@ -1219,7 +1202,7 @@ details p {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-bars line {
+  #main[data-entrance="first"] .hero-bars line {
     animation: hero-bar-rise 460ms ease-out both;
     animation-delay: calc(var(--step) * 66ms);
   }
@@ -1234,7 +1217,8 @@ details p {
     transition: background-color 180ms ease-out;
   }
   @supports (animation-timeline: view()) {
-    .editorial-home
+    #main[data-entrance="first"]
+      .editorial-home
       :is(
         .report-heading,
         .bulletin-columns > section,
@@ -1246,19 +1230,19 @@ details p {
       animation-timeline: view();
       animation-range: entry 0% entry 45%;
     }
-    .steps li {
+    #main[data-entrance="first"] .steps li {
       animation: editorial-rise linear both;
       animation-timeline: view();
       animation-range: entry calc(var(--step) * 4%) entry
         calc(28% + var(--step) * 4%);
     }
-    .step-fill {
+    #main[data-entrance="first"] .step-fill {
       animation: grow linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
     }
     @media (min-width: 800px) {
-      .step-fill {
+      #main[data-entrance="first"] .step-fill {
         animation-name: step-fill-rise;
       }
     }

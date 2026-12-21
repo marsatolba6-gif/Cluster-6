@@ -124,6 +124,8 @@ export default function ArchiveChart({ points, year }) {
             <div className="chart-plot">
               <svg
                 viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+                width={chartWidth}
+                height={chartHeight}
                 aria-hidden="true"
               >
                 {[0, 1, 2, 3, 4].map((tick) => (

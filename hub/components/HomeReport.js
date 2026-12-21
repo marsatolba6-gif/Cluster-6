@@ -2,7 +2,6 @@ import ArchiveChart from "./ArchiveChart";
 import { Milestones, SeasonComparison } from "./ArchiveStories";
 import { quarterMetrics, quarterMetricHints } from "../lib/report.mjs";
 import { calendarLink } from "../lib/calendar.mjs";
-import { requiresPassword } from "../lib/access";
 import { AnnualLadder } from "./GrowthLadder";
 import Link from "next/link";
 import { Figure, Hint } from "./ReportControls";
@@ -328,26 +327,6 @@ export default function HomeReport({ data: r, levels, counts, now }) {
           </div>
         </section>
       )}
-      <footer className="hub-end" id="site-footer">
-        <div>
-          <small>Data as of {date(now)}, Manila time</small>
-          {requiresPassword() && <small>Visible to cluster leaders only</small>}
-        </div>
-        <nav aria-label="Footer">
-          {["Dashboard", "Library", "Photos", "Data"].map((name, i) => (
-            <Link key={name} href={i ? "/" + name.toLowerCase() : "/"}>
-              {name === "Data" ? "Full roster" : name}
-            </Link>
-          ))}
-          <Link href="/about">About this site</Link>
-        </nav>
-        <Link className="admin-entry" prefetch={false} href="/admin/login">
-          Admin sign in
-        </Link>
-        <a className="accent" href="#main">
-          Back to top ↑
-        </a>
-      </footer>
     </>
   );
 }

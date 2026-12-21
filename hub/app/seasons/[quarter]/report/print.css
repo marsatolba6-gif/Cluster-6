@@ -31,7 +31,7 @@
     color: #181818;
     color-scheme: light;
   }
-  body:has(.quarter-report) > :is(header, a),
+  body:has(.quarter-report) > :is(header, a, #site-footer),
   .quarter-report-controls {
     display: none !important;
   }

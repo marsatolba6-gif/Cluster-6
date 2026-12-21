@@ -1,4 +1,5 @@
 "use server";
+import { expirePublicData } from "../../../lib/public-cache";
 
 import { revalidatePath } from "next/cache";
 import { identity } from "../../../lib/admin";
@@ -37,6 +38,7 @@ export async function saveGoal(_state, form) {
     p_actor: user.email,
   });
   if (error) return { error: "Could not save the target. Try again." };
+  expirePublicData();
   revalidatePath("/admin/goals");
   revalidatePath("/");
   revalidatePath("/data");

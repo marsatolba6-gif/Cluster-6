@@ -1,3 +1,4 @@
+import { expirePublicData } from "../../../../lib/public-cache";
 import { csrfOK, identity } from "../../../../lib/admin";
 import { libraryEnabled } from "../../../../lib/library-config.mjs";
 import { demoEnabled } from "../../../../lib/demo.mjs";
@@ -46,7 +47,9 @@ export async function POST(request) {
         ? json(file)
         : json({ message: "This file or preview is unavailable." }, 404);
     }
-    return json(await saveLibrary(user, input));
+    const result = await saveLibrary(user, input);
+    expirePublicData();
+    return json(result);
   } catch (error) {
     return json(
       {

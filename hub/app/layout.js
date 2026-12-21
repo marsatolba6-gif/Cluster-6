@@ -1,4 +1,4 @@
-export const dynamic = "force-dynamic";
+import { connection } from "next/server";
 import "./globals.css";
 import { site } from "../config/site";
 import {
@@ -8,13 +8,17 @@ import {
   pageMetadata,
 } from "../lib/site-metadata";
 import Navbar from "../components/Navbar";
+import { NavigationFeedback, SiteFooter } from "../components/SiteNavigation";
+import { requiresPassword } from "../lib/access";
+import { date } from "../components/ui";
 import localFont from "next/font/local";
 import { demoEnabled } from "../lib/demo.mjs";
 const inter = localFont({
   src: "./fonts/Inter.woff2",
   weight: "100 900",
   display: "swap",
-  adjustFontFallback: false,
+  preload: true,
+  adjustFontFallback: "Arial",
   variable: "--font-inter",
 });
 export const metadata = {
@@ -35,7 +39,8 @@ export const metadata = {
 };
 export const viewport = { themeColor: site.background, colorScheme: "dark" };
 
-export default function Layout({ children }) {
+export default async function Layout({ children }) {
+  await connection();
   return (
     <html lang="en">
       <body
@@ -52,10 +57,12 @@ export default function Layout({ children }) {
         >
           Skip to content
         </a>
+        <NavigationFeedback />
         <Navbar demo={demoEnabled()} />
-        <main id="main" className="wrap pb-16">
+        <main id="main" className="wrap" tabIndex={-1}>
           {children}
         </main>
+        <SiteFooter asOf={date(Date.now())} privateHub={requiresPassword()} />
       </body>
     </html>
   );

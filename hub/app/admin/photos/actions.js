@@ -1,4 +1,5 @@
 "use server";
+import { expirePublicData } from "../../../lib/public-cache";
 import { identity } from "../../../lib/admin";
 import { beginPhoto, changePhoto } from "../../../lib/admin-photos";
 import { demoEnabled } from "../../../lib/demo.mjs";
@@ -25,5 +26,7 @@ export async function beginPhotoUpload(input) {
 }
 
 export async function savePhotoChange(input) {
-  return photoAction(changePhoto, input);
+  const result = await photoAction(changePhoto, input);
+  if (!result.error && input.action !== "cleanup") expirePublicData();
+  return result;
 }

@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { demoEnabled } from "./demo.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cache } from "react";
 
@@ -15,7 +14,7 @@ import {
   libraryRecordHref,
 } from "./library-config.mjs";
 import { photoVariantsEnabled } from "./photo-config.mjs";
-import { requiresPassword } from "./access";
+import { publicDataTag } from "./public-cache";
 
 export const hasViewerSession = cache(async () => {
   const password = process.env.HUB_PASSWORD;
@@ -29,9 +28,9 @@ export const hasViewerSession = cache(async () => {
   return timingSafeEqual(expected, Buffer.from(signature, "hex"));
 });
 
-// cache() only shares this client within the current server render.
-export const viewerDatabase = cache(async function viewerDatabase() {
-  if (requiresPassword() && !(await hasViewerSession())) notFound();
+// The proxy guards incoming viewer requests. Admin and file operations use
+// the uncached client and keep their own resource-level permission checks.
+function database(cachePublicReads) {
   const url = process.env.SUPABASE_URL;
   const key =
     process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -43,10 +42,19 @@ export const viewerDatabase = cache(async function viewerDatabase() {
       detectSessionInUrl: false,
     },
     global: {
-      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+      fetch: (input, init) =>
+        fetch(
+          input,
+          cachePublicReads
+            ? { ...init, next: { revalidate: 60, tags: [publicDataTag] } }
+            : { ...init, cache: "no-store" },
+        ),
     },
   });
-});
+}
+
+export const viewerDatabase = cache(() => database(false));
+export const publicDatabase = cache(() => database(true));
 
 // Demo rows are already sorted, published and active. Resolve the same
 // column aliases as the database. Never fall back to live data after a wipe.
@@ -71,30 +79,38 @@ async function demoRows(table, fields) {
 }
 
 // The query builder is created afresh for each page. Keep a stable ID tie-breaker.
-async function rows(table, fields, configure = (q) => q) {
+async function rows(
+  table,
+  fields,
+  configure = (q) => q,
+  { legacyFields, fresh } = {},
+) {
   if (demoEnabled())
     return fields === "*"
       ? ((await fixture())[table] ?? [])
       : demoRows(table, fields);
-  const db = await viewerDatabase();
+  const db = fresh ? viewerDatabase() : publicDatabase();
   const result = [];
   for (;;) {
-    const { data, error, count } = await configure(
-      db.from(table).select(fields, { count: "exact" }),
-    )
+    const { data, error } = await configure(db.from(table).select(fields))
       .order("id")
       .range(result.length, result.length + 499);
+    if (error?.code === "42703" && legacyFields)
+      return rows(table, legacyFields, configure, { fresh });
     if (error || !data)
       throw Error(
         "Cannot read " + table + " (" + (error?.code || "unavailable") + ").",
       );
     result.push(...data);
-    if (!data.length || result.length >= count) return result;
+    if (data.length < 500) return result;
   }
 }
 export async function getAnnouncements() {
-  const records = await rows("announcements", "*", (q) =>
-    q.eq("is_published", true).order("date", { ascending: false }),
+  const records = await rows(
+    "announcements",
+    demoEnabled() ? "*" : "id,title,date,body,is_important,publish_at",
+    (q) => q.eq("is_published", true).order("date", { ascending: false }),
+    { legacyFields: "id,title,date,body,is_important" },
   );
   const now = Date.now();
   return records
@@ -108,8 +124,12 @@ export async function getAnnouncements() {
     }));
 }
 export async function getEvents() {
-  const events = await rows("events", "*", (q) =>
-    q.order("date").order("start_time"),
+  const legacyFields = "id,title,date,start_time,ends_at,location,description";
+  const events = await rows(
+    "events",
+    legacyFields + ",gathering_status,gathering_kind,attendance,status_reason",
+    (q) => q.order("date").order("start_time"),
+    { legacyFields },
   );
   return events.map((e) => {
     const start = e.date + "T" + e.start_time + "+08:00";
@@ -214,7 +234,7 @@ export async function getPublicLibraryItems() {
 
 export async function getPhotoCount() {
   if (demoEnabled()) return (await fixture()).photos?.length || 0;
-  const db = await viewerDatabase();
+  const db = publicDatabase();
   const { count, error } = await db
     .from("photos")
     .select("id", { head: true, count: "exact" });
@@ -256,16 +276,30 @@ export async function getPhotos() {
   });
 }
 export { levels } from "./roster-input.mjs";
+function reportingPeople(fields, configure) {
+  return rows("people", fields + ",on_roster_since", configure, {
+    legacyFields: fields,
+  });
+}
+
+function reportingHistory(fields, configure) {
+  return rows("level_history", fields + ",is_starting_level", configure, {
+    legacyFields: fields,
+  });
+}
+
 export async function getPeople() {
-  const people = await rows("people", "*", (q) =>
-    q.eq("is_active", true).order("name"),
-  );
+  const [people, changes] = await Promise.all([
+    reportingPeople("id,name,role,level,created_at", (q) =>
+      q.eq("is_active", true).order("name"),
+    ),
+    reportingHistory(
+      "person_id,from_level,to_level,changed_at,effective_date",
+      (q) => q.order("changed_at", { ascending: false }),
+    ),
+  ]);
   if (!people.length) return [];
-  // Match by UUID on the server. Never include archived histories in the page.
   const byId = new Map(people.map((person) => [person.id, []]));
-  const changes = await rows("level_history", "*", (q) =>
-    q.order("changed_at", { ascending: false }),
-  );
   changes.sort((a, b) =>
     (b.effective_date || manilaDay(b.changed_at)).localeCompare(
       a.effective_date || manilaDay(a.changed_at),
@@ -293,8 +327,11 @@ export async function getPeople() {
 // Reporting uses dates and levels from active and archived records, with names omitted.
 export const getRosterReportInputs = cache(async () => {
   const [people, history] = await Promise.all([
-    rows("people", "*"),
-    rows("level_history", "*"),
+    reportingPeople("id,role,level,created_at,is_active"),
+    rows(
+      "level_history",
+      "person_id,from_level,to_level,changed_at,effective_date",
+    ),
   ]);
   return {
     people: people.map(
@@ -350,7 +387,9 @@ export async function getLevelMoveNames(personIds) {
   const batches = [];
   for (let index = 0; index < ids.length; index += 50) {
     const batch = ids.slice(index, index + 50);
-    batches.push(rows("people", "id,name", (q) => q.in("id", batch)));
+    batches.push(
+      rows("people", "id,name", (q) => q.in("id", batch), { fresh: true }),
+    );
   }
   const people = (await Promise.all(batches)).flat();
   const requested = new Set(ids);

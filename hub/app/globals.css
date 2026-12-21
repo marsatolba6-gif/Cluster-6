@@ -291,10 +291,8 @@ dialog::backdrop {
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .record,
-    .entry,
-    .chapters a,
-    main section button.group {
+    #main[data-entrance="first"]
+      :is(.record, .entry, .chapters a, section button.group) {
       animation: appear linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 65%;
@@ -593,4 +591,117 @@ time,
 }
 .hero .hero-kicker {
   margin-top: 12px;
+}
+
+.hub-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.hub-end small {
+  display: block;
+}
+.hub-end nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.hub-end a {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hub-end .admin-entry {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+#main:has(> .admin) {
+  padding-bottom: 4rem;
+}
+#main :is(h1, h2)[tabindex="-1"]:focus,
+#main[tabindex="-1"]:focus {
+  outline: none;
+}
+.navigation-progress {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  width: 30%;
+  height: 2px;
+  pointer-events: none;
+  background: var(--accent-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .navigation-progress {
+    animation: navigation-progress 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes navigation-progress {
+  to {
+    transform: translateX(230%);
+  }
+}
+
+.numeric-figure {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+#main:has(> .route-skeleton) {
+  position: relative;
+}
+.route-skeleton {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background: var(--bg);
+  pointer-events: none;
+}
+.route-skeleton-label,
+.route-skeleton-title {
+  display: block;
+  height: 1px;
+  background: var(--text-muted);
+  opacity: 0.28;
+}
+.route-skeleton-label {
+  width: 10rem;
+}
+.route-skeleton-title {
+  width: min(78%, 28rem);
+  height: clamp(min(3rem, 13vw), 7.4vw, 6.4rem);
+  margin-top: 24px;
+  background: transparent;
+  border-block-end: 1px solid var(--text-muted);
+}
+.route-skeleton-records {
+  display: grid;
+  gap: 12px;
+}
+.route-skeleton-records > span {
+  height: 44px;
+  border-top: 1px solid var(--border);
+}
+.route-skeleton-roster .route-skeleton-records,
+.route-skeleton-photos .route-skeleton-records {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.route-skeleton-roster .route-skeleton-records > span,
+.route-skeleton-photos .route-skeleton-records > span {
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+@media (max-width: 799px) {
+  .route-skeleton-roster .route-skeleton-records {
+    grid-template-columns: 1fr;
+  }
+  .route-skeleton-roster .route-skeleton-records > span {
+    height: 96px;
+    aspect-ratio: auto;
+  }
 }
