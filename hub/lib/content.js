@@ -8,7 +8,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cache } from "react";
 
 import { rosterSince, manilaDay } from "./roster-input.mjs";
-import { libraryEnabled, libraryLink } from "./library-config.mjs";
+import {
+  libraryEnabled,
+  libraryLink,
+  libraryPreview,
+  libraryRecordHref,
+} from "./library-config.mjs";
 import { requiresPassword } from "./access";
 
 export const hasViewerSession = cache(async () => {
@@ -134,67 +139,78 @@ export async function getEvents() {
     };
   });
 }
-function resourceLink(kind, id, url) {
-  if (!url) return "/files/" + kind + "/" + id;
-  if (new URL(url).protocol !== "https:")
-    throw Error("Resource requires HTTPS.");
-  return url;
-}
 const useUnifiedLibrary = () => libraryEnabled() && !demoEnabled();
 
-const libraryRows = cache(async (kind) =>
-  rows(
-    "library_items",
-    "id,title,description,category,item_date,speaker,source_url,created_at",
-    (q) =>
-      q
-        .eq("kind", kind)
-        .eq("is_published", true)
-        .is("deleted_at", null)
-        .order("is_pinned", { ascending: false })
-        .order("item_date", { ascending: false }),
-  ),
-);
-
-const libraryResource = (row, kind) =>
-  libraryLink(row.source_url)?.url || resourceLink(kind, row.id);
-
-export async function getMaterials() {
+const libraryRows = cache(async () => {
   if (useUnifiedLibrary())
-    return (await libraryRows("material")).map((row) => ({
+    return rows(
+      "library_items",
+      "id,kind,title,description,category,item_date,speaker,source_type,source_url,storage_path,preview_path,thumb_path,mime_type,file_size_bytes,page_count,is_pinned,created_at",
+      (q) =>
+        q
+          .eq("is_published", true)
+          .is("deleted_at", null)
+          .order("is_pinned", { ascending: false })
+          .order("item_date", { ascending: false }),
+    );
+
+  const [lessons, materials] = await Promise.all([
+    rows(
+      "lessons",
+      "id,title,item_date:lesson_date,speaker:leader_name,description:summary,source_url:link_url,storage_path,created_at",
+    ),
+    rows(
+      "materials",
+      "id,title,description,category,source_url:url,storage_path,created_at",
+    ),
+  ]);
+  return [
+    ...lessons.map((row) => ({ ...row, kind: "lesson" })),
+    ...materials.map((row) => ({
       ...row,
-      link: libraryResource(row, "materials"),
-    }));
-  const data = await rows(
-    "materials",
-    "id,title,description,category,url",
-    (q) => q.order("sort_order").order("created_at"),
-  );
-  return data.map(({ url, ...m }) => ({
-    ...m,
-    link: resourceLink("materials", m.id, url),
+      kind: "material",
+      item_date: manilaDay(row.created_at),
+    })),
+  ].map((row) => ({
+    ...row,
+    source_type: row.storage_path
+      ? "upload"
+      : libraryLink(row.source_url)?.type || "link",
   }));
-}
-export async function getLessons() {
-  if (useUnifiedLibrary())
-    return (await libraryRows("lesson")).map((row) => ({
+});
+
+export async function getPublicLibraryItems() {
+  const unified = useUnifiedLibrary();
+  return (await libraryRows()).map((row) => {
+    const link = libraryLink(row.source_url);
+    const preview = libraryPreview(row);
+    const base = "/library/file/" + encodeURIComponent(row.id) + "/";
+    return {
       id: row.id,
+      kind: row.kind,
       title: row.title,
-      date: row.item_date,
+      description: row.description,
+      category: row.category,
+      itemDate: row.item_date,
       speaker: row.speaker,
-      summary: row.description,
-      link: libraryResource(row, "lessons"),
-    }));
-  const data = await rows(
-    "lessons",
-    "id,title,date:lesson_date,speaker:leader_name,summary,link_url",
-    (q) => q.order("lesson_date", { ascending: false }),
-  );
-  return data.map(({ link_url, ...l }) => ({
-    ...l,
-    link: resourceLink("lessons", l.id, link_url),
-  }));
+      source: row.source_type,
+      mime: row.mime_type,
+      pages: row.page_count,
+      bytes: row.file_size_bytes,
+      pinned: row.is_pinned,
+      thumbnail: unified && row.thumb_path ? base + "thumbnail" : null,
+      previewUrl: unified && preview ? base + "preview" : null,
+      previewFrame: !unified && preview?.mode === "frame" ? preview.url : null,
+      download: row.storage_path
+        ? unified
+          ? base + "download"
+          : "/files/" + row.kind + "s/" + encodeURIComponent(row.id)
+        : null,
+      external: link?.url,
+    };
+  });
 }
+
 export async function getPhotoCount() {
   if (demoEnabled()) return (await fixture()).photos?.length || 0;
   const db = await viewerDatabase();
@@ -282,49 +298,24 @@ export const getRosterReportInputs = cache(async () => {
 });
 
 export async function getReportInputs() {
-  if (useUnifiedLibrary()) {
-    const [roster, lessons, materials] = await Promise.all([
-      getRosterReportInputs(),
-      libraryRows("lesson"),
-      libraryRows("material"),
-    ]);
-    return {
-      ...roster,
-      lessons: lessons.map((row) => ({
-        ...row,
-        lesson_date: row.item_date,
-        link: libraryResource(row, "lessons"),
-        recordHref: "/lessons#lesson-" + row.id,
-      })),
-      materials: materials.map((row) => ({
-        ...row,
-        link: libraryResource(row, "materials"),
-        recordHref: "/materials#material-" + row.id,
-      })),
-    };
-  }
-  const [roster, lessons, materials] = await Promise.all([
+  const [roster, records] = await Promise.all([
     getRosterReportInputs(),
-    rows("lessons", "id,title,lesson_date,link_url", (q) =>
-      q.order("lesson_date", { ascending: false }),
-    ),
-    rows("materials", "id,title,created_at,url", (q) =>
-      q.order("created_at", { ascending: false }),
-    ),
+    libraryRows(),
   ]);
-  return {
-    ...roster,
-    lessons: lessons.map((l) => ({
-      ...l,
-      link: resourceLink("lessons", l.id, l.link_url),
-      recordHref: "/lessons#lesson-" + l.id,
-    })),
-    materials: materials.map((m) => ({
-      ...m,
-      link: resourceLink("materials", m.id, m.url),
-      recordHref: "/materials#material-" + m.id,
-    })),
-  };
+  const lessons = [];
+  const materials = [];
+  for (const row of records) {
+    const entry = {
+      id: row.id,
+      title: row.title,
+      created_at: row.created_at,
+      recordHref: libraryRecordHref(row.kind, row.id),
+    };
+    if (row.kind === "lesson")
+      lessons.push({ ...entry, lesson_date: row.item_date });
+    else materials.push(entry);
+  }
+  return { ...roster, lessons, materials };
 }
 
 // Authorize before fetching names for historical moves. These can include archived people.

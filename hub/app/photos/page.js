@@ -13,8 +13,7 @@ export default async function Page() {
   const photos = await getPhotos();
   return (
     <Library
-      section="photos"
-      chapter="III"
+      chapter="II"
       count={photos.length}
       unit="photo"
       title={

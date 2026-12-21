@@ -1,0 +1,120 @@
+.library-public-search {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.library-public-search input {
+  flex: 1;
+  min-width: 0;
+  max-width: 480px;
+  min-height: 44px;
+  border-bottom: var(--rule);
+}
+.library-public-search button {
+  min-height: 44px;
+}
+.library-categories,
+.library-row-meta,
+.public-library-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+.library-categories {
+  gap: 8px;
+  margin-block: 10px 18px;
+}
+.library-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: var(--rule);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.library-categories a {
+  min-height: 44px;
+}
+.library-categories a[aria-current],
+.library-categories a:hover {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+.public-library-list {
+  border-bottom: var(--rule);
+}
+.public-library-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: start;
+  gap: 5px 14px;
+  border-top: var(--rule);
+  padding-block: 14px;
+}
+.library-file-tile {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: var(--rule);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.library-file-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.library-row-text h2 {
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  line-height: 1.2;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.library-row-text p {
+  margin-top: 5px;
+}
+.library-row-meta {
+  margin-top: 7px;
+}
+.library-row-meta,
+.library-row-meta time,
+.library-row-text p {
+  color: var(--text-muted);
+  font:
+    400 14px / 1.5 var(--font-inter),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.public-library-actions {
+  grid-column: 2;
+  gap: 4px 16px;
+}
+.public-library-actions > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--accent-text);
+}
+.public-library-actions > :is(a, button):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.public-library-actions small {
+  width: 100%;
+}
+@media (min-width: 800px) {
+  .public-library-row {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 18px;
+  }
+  .public-library-actions {
+    grid-column: 3;
+    justify-content: flex-end;
+  }
+}

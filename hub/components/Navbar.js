@@ -8,14 +8,29 @@ import { site } from "../config/site";
 import { EditorialLabel } from "./ui";
 import { homeSections, useHomeSection } from "./HomeSections";
 
-const chapters = ["Materials", "Lessons", "Photos", "Data"];
-const chapterPath = (name) => "/" + name.toLowerCase();
 export function Shortcuts({ counts = [] }) {
-  const descriptions = [
-    "Guides and templates for your group.",
-    "Notes from teaching sessions.",
-    "Moments from our gatherings.",
-    "The roster and leadership levels.",
+  const [materials = 0, lessons = 0, photos = 0, people = 0] = counts;
+  const count = (value, unit, plural = unit + "s") =>
+    (value || 0) + " " + (value === 1 ? unit : plural);
+  const chapters = [
+    {
+      name: "Library",
+      path: "/library",
+      copy: "Teaching notes and practical resources.",
+      count: count(lessons, "lesson") + " · " + count(materials, "material"),
+    },
+    {
+      name: "Photos",
+      path: "/photos",
+      copy: "Moments from our gatherings.",
+      count: photos ? count(photos, "photo") : "",
+    },
+    {
+      name: "Data",
+      path: "/data",
+      copy: "The roster and leadership levels.",
+      count: people ? count(people, "person", "people") : "",
+    },
   ];
   return (
     <nav id="chapters" aria-label="Chapters" className="chapters">
@@ -24,23 +39,12 @@ export function Shortcuts({ counts = [] }) {
       <p className="chapter-intro">
         Find the notes, resources and people behind the year.
       </p>
-      {chapters.map((name, i) => (
-        <Link key={name} href={chapterPath(name)}>
-          <span className="label">{["I", "II", "III", "IV"][i]}</span>
+      {chapters.map(({ name, path, copy, count }, i) => (
+        <Link key={name} href={path}>
+          <span className="label">{["I", "II", "III"][i]}</span>
           <strong>{name}</strong>
-          <p>{descriptions[i]}</p>
-          <small>
-            {counts[i] > 0
-              ? counts[i] +
-                (i === 3
-                  ? counts[i] === 1
-                    ? " person"
-                    : " people"
-                  : counts[i] === 1
-                    ? " item"
-                    : " items")
-              : ""}
-          </small>
+          <p>{copy}</p>
+          <small>{count}</small>
           <span className="accent">
             Explore{" "}
             <span className="row-arrow" aria-hidden="true">
@@ -75,12 +79,12 @@ export default function Navbar({ demo }) {
     {
       name: "Library",
       href: "/library",
-      active:
-        current === "/library"
-          ? "page"
-          : chapters.slice(0, 3).some((name) => chapterPath(name) === current)
-            ? "true"
-            : undefined,
+      active: current === "/library" ? "page" : undefined,
+    },
+    {
+      name: "Photos",
+      href: "/photos",
+      active: current === "/photos" ? "page" : undefined,
     },
     {
       name: "Roster",

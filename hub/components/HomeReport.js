@@ -328,13 +328,11 @@ export default function HomeReport({ data: r, levels, counts, now }) {
           {requiresPassword() && <small>Visible to cluster leaders only</small>}
         </div>
         <nav aria-label="Footer">
-          {["Dashboard", "Materials", "Lessons", "Photos", "Data"].map(
-            (name, i) => (
-              <Link key={name} href={i ? "/" + name.toLowerCase() : "/"}>
-                {name === "Data" ? "Full roster" : name}
-              </Link>
-            ),
-          )}
+          {["Dashboard", "Library", "Photos", "Data"].map((name, i) => (
+            <Link key={name} href={i ? "/" + name.toLowerCase() : "/"}>
+              {name === "Data" ? "Full roster" : name}
+            </Link>
+          ))}
         </nav>
         <Link className="admin-entry" prefetch={false} href="/admin/login">
           Admin sign in

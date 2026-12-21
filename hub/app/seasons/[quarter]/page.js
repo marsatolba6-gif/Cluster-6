@@ -213,13 +213,13 @@ export default async function Season({ params, searchParams }) {
         <Resources
           title="Lessons"
           items={season.lessons}
-          href="/lessons"
+          href="/library?kind=lesson"
           empty="No lessons dated in this quarter yet."
         />
         <Resources
           title="Materials"
           items={season.materials}
-          href="/materials"
+          href="/library?kind=material"
           empty="No materials added in this quarter yet."
         />
       </div>

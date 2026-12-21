@@ -86,30 +86,3 @@
   align-items: center;
   min-height: 44px;
 }
-.library-preview {
-  width: min(92vw, 780px);
-  max-height: 90dvh;
-  margin: auto;
-  padding: 16px;
-  background: var(--bg);
-  color: var(--text);
-  border: var(--rule);
-  overflow: auto;
-}
-.library-preview::backdrop {
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-}
-.library-preview iframe {
-  width: 100%;
-  height: min(65dvh, 550px);
-  border: var(--rule);
-}
-.library-preview canvas {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin-inline: auto;
-}
-.library-preview canvas[hidden] {
-  display: none;
-}

@@ -55,17 +55,21 @@ export async function proxy(request) {
       headers: { "X-Robots-Tag": headers["X-Robots-Tag"] },
     });
   const path = request.nextUrl.pathname;
-  if (path.startsWith("/admin/") || request.nextUrl.pathname === "/admin") {
+  const admin = path === "/admin" || path.startsWith("/admin/");
+  const libraryViewer =
+    path === "/library" ||
+    path === "/admin/library" ||
+    path.startsWith("/admin/library/");
+  if (admin || libraryViewer) {
     h.set("X-Frame-Options", "DENY");
     h.set("Referrer-Policy", "no-referrer");
     h.set(
       "Content-Security-Policy",
       "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" +
-        (path === "/admin/library" || path.startsWith("/admin/library/")
-          ? "; frame-src https://drive.google.com https://docs.google.com https://onedrive.live.com; worker-src 'self' blob:"
+        (libraryViewer
+          ? "; frame-src https://drive.google.com https://docs.google.com https://onedrive.live.com; worker-src 'self' blob:; object-src 'none'"
           : ""),
     );
-    if (!requiresPassword()) return NextResponse.next({ headers: h });
   }
   if (!requiresPassword()) {
     // A browser may still have the previous login form open.
@@ -74,7 +78,7 @@ export async function proxy(request) {
         status: 303,
         headers,
       });
-    return NextResponse.next({ headers });
+    return NextResponse.next({ headers: h });
   }
   const password = process.env.HUB_PASSWORD;
   if (!password)

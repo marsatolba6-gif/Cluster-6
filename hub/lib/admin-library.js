@@ -4,6 +4,7 @@ import { viewerDatabase } from "./content";
 import {
   libraryBucket,
   libraryLink,
+  libraryPreview,
   maxLibraryUpload,
   storedLibraryFile,
   uploadTypes,
@@ -352,23 +353,19 @@ export async function saveLibrary(user, input) {
 
 export async function libraryFileUrl(row, view) {
   if (!row) return null;
-  if (row.source_type !== "upload") {
+  const preview = view === "preview" ? libraryPreview(row) : null;
+  if (preview?.mode === "frame") return preview;
+
+  if (view === "download" && row.source_type !== "upload") {
     const link = libraryLink(row.source_url);
-    return view === "preview"
-      ? link?.frame
-        ? { mode: "frame", url: link.frame }
-        : null
-      : link
-        ? { mode: "link", url: link.url }
-        : null;
+    return link ? { mode: "link", url: link.url } : null;
   }
-  const pdf =
-    row.preview_path ||
-    (row.mime_type === "application/pdf" ||
-    /\.pdf$/i.test(row.storage_path || "")
-      ? row.storage_path
-      : null);
-  const path = view === "preview" ? pdf : row.storage_path;
+  const path =
+    view === "preview"
+      ? preview?.path
+      : view === "thumbnail"
+        ? row.thumb_path
+        : row.storage_path;
   const bucket = storedLibraryFile(path, row.id);
   if (!bucket) return null;
   const { data, error } = await (
@@ -381,6 +378,6 @@ export async function libraryFileUrl(row, view) {
       view === "download" ? { download: row.file_name || "library-file" } : {},
     );
   return !error && data?.signedUrl
-    ? { mode: view === "preview" ? "pdf" : "download", url: data.signedUrl }
+    ? { mode: view === "preview" ? "pdf" : view, url: data.signedUrl }
     : null;
 }

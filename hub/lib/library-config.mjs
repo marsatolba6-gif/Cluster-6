@@ -96,3 +96,21 @@ export function storedLibraryFile(path, id) {
   if (/^(lessons|materials)\//.test(path)) return "cluster6-private";
   return null;
 }
+
+export function libraryPreview(row) {
+  if (row.source_type !== "upload") {
+    const url = libraryLink(row.source_url)?.frame;
+    return url ? { mode: "frame", url } : null;
+  }
+  const path =
+    row.preview_path ||
+    (row.mime_type === "application/pdf" ||
+    /\.pdf$/i.test(row.storage_path || "")
+      ? row.storage_path
+      : null);
+  return path ? { mode: "pdf", path } : null;
+}
+
+export function libraryRecordHref(kind, id) {
+  return "/library?kind=" + kind + "#" + kind + "-" + encodeURIComponent(id);
+}

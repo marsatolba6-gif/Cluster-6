@@ -6,7 +6,7 @@ import {
   libraryList,
   libraryRecord,
 } from "../../../lib/admin-library";
-import { libraryLink, sourceLabels } from "../../../lib/library-config.mjs";
+import { libraryPreview, sourceLabels } from "../../../lib/library-config.mjs";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { manilaDay } from "../../../lib/roster-input.mjs";
 import { LibraryActions, LibraryForm } from "./forms";
@@ -123,12 +123,7 @@ export async function AdminLibrary({ query, segments }) {
                   is_pinned: item.is_pinned,
                   source_type: item.source_type,
                 }}
-                preview={Boolean(
-                  item.preview_path ||
-                  item.mime_type === "application/pdf" ||
-                  /\.pdf$/i.test(item.storage_path || "") ||
-                  libraryLink(item.source_url)?.frame,
-                )}
+                preview={Boolean(libraryPreview(item))}
               />
             </li>
           ))}
