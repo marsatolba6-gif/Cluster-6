@@ -258,8 +258,9 @@ export default function HomeReport({ data: r, levels, counts, now }) {
         </Heading>
         <AnnualLadder
           levels={levels}
-          counts={r.counts}
-          total={r.total}
+          counts={r.ladderGoals?.counts ?? r.counts}
+          total={r.ladderGoals ? r.ladderGoals.total : r.total}
+          goals={r.ladderGoals}
           arrivals={r.arrivals}
         />
         <div className="growth-over-time" id="growth-over-time">

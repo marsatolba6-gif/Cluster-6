@@ -4,8 +4,9 @@ import { viewerDatabase, fixture } from "./content";
 import {
   gatheringStatuses,
   gatheringKinds,
-  isException,
+  needsGatheringReason,
 } from "./gatherings.mjs";
+import { goalsEnabled } from "./goal-config.mjs";
 import { photoVariantsEnabled } from "./photo-config.mjs";
 import { libraryEnabled } from "./library-config.mjs";
 import { demoEnabled } from "./demo.mjs";
@@ -102,12 +103,14 @@ function validate(kind, form, old) {
       !Object.hasOwn(gatheringKinds, fields.gathering_kind)
     )
       throw Error("Choose a gathering status and type.");
+    if (fields.gathering_status === "not_held" && !goalsEnabled())
+      throw Error("Not held becomes available after the attendance migration.");
     const reason = form.get("status_reason") ?? old?.status_reason ?? "";
     fields.status_reason =
       typeof reason === "string" ? reason.trim() || null : null;
     if ((fields.status_reason?.length ?? 0) > 500)
       throw Error("Keep the reason to 500 characters.");
-    if (isException(fields) && !fields.status_reason)
+    if (needsGatheringReason(fields) && !fields.status_reason)
       throw Error(
         "Explain why the gathering was skipped, cancelled, or disrupted.",
       );

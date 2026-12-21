@@ -8,6 +8,8 @@ import { Content } from "../content/views";
 import { contentFields } from "../../../lib/content-fields.mjs";
 import { Activity, DataQuality, SafetyTools } from "../safety/views";
 import { Roster } from "../roster/views";
+import GoalsAdmin from "../goals/GoalsAdmin";
+import { goalsEnabled } from "../../../lib/goal-config.mjs";
 import PhotosAdmin from "../photos/PhotosAdmin";
 import { photoVariantsEnabled } from "../../../lib/photo-config.mjs";
 import { AdminLibrary } from "../library/views";
@@ -17,6 +19,7 @@ import { Shell } from "../controls";
 const sections = {
   overview: "Overview",
   roster: "Roster",
+  goals: "Goals",
   announcements: "Announcements",
   events: "Events",
   lessons: "Lessons",
@@ -82,12 +85,13 @@ export default async function Admin({ params, searchParams }) {
       redirect("/admin/library/" + path[1] + "/edit");
     redirect("/admin/library?kind=" + kind);
   }
-  if (key === "library" && !unified) notFound();
+  if ((key === "library" && !unified) || (key === "goals" && !goalsEnabled()))
+    notFound();
   if (!Object.hasOwn(sections, key)) notFound();
   const admin = user.role === "Admin";
   if (
     !admin &&
-    (key === "activity" ||
+    (["activity", "goals"].includes(key) ||
       (key === "roster" &&
         (["new", "bulk", "edit"].includes(path[1]) || path.length > 2)))
   )
@@ -99,12 +103,24 @@ export default async function Admin({ params, searchParams }) {
   )
     notFound();
   const links = Object.entries(sections)
-    .filter(([k]) => admin || k !== "activity")
+    .filter(([k]) => admin || !["activity", "goals"].includes(k))
+    .filter(([k]) => k !== "goals" || goalsEnabled())
     .filter(([k]) =>
       unified ? !["lessons", "materials"].includes(k) : k !== "library",
     )
     .map(([k, v]) => [link(k), v]);
   const query = await searchParams;
+  if (key === "goals")
+    return (
+      <Shell
+        role={user.role}
+        demo={demoEnabled()}
+        links={links}
+        current={link(key)}
+      >
+        <GoalsAdmin query={query} />
+      </Shell>
+    );
   if (key === "roster")
     return (
       <Shell

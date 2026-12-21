@@ -129,13 +129,27 @@ function Milestone({ item, timeline }) {
         {item.reason && <p>{item.reason}</p>}
         {compare && (
           <p className="milestone-comparison">
-            {compare.difference === 0
-              ? "Matches the earlier average"
-              : `${compare.difference > 0 ? "+" : "−"}${Math.abs(compare.difference)} vs the earlier average`}{" "}
-            · {compare.average} across {compare.samples}{" "}
-            {event
-              ? "reported gatherings of this type"
-              : "earlier promotion days"}
+            {event ? (
+              <>
+                {compare.difference === 0
+                  ? "Matches typical"
+                  : `${compare.difference > 0 ? "+" : "−"}${Math.abs(compare.difference)} vs typical`}
+                {" · "}
+                {compare.median} median across {compare.samples} other held
+                gatherings
+              </>
+            ) : compare.difference === 0 ? (
+              "Matches the earlier average"
+            ) : (
+              `${compare.difference > 0 ? "+" : "−"}${Math.abs(compare.difference)} vs the earlier average`
+            )}
+            {!event && (
+              <>
+                {" "}
+                · {compare.average} across {compare.samples} earlier promotion
+                days
+              </>
+            )}
           </p>
         )}
         <details>
@@ -202,10 +216,10 @@ export function Milestones({ records, year }) {
             </section>
           )}
           <p className="fine">
-            Unreported means attendance is missing. No gathering means the date
-            was intentionally skipped. Skipped, cancelled, disrupted, and
-            unreported gatherings are excluded from attendance averages. A
-            reported attendance of zero is included.
+            Typical attendance is the median of at least three other held
+            gatherings with reported counts in the same Manila calendar year.
+            Reported zeros count. Unreported and not-held gatherings are
+            excluded.
           </p>
         </>
       )}

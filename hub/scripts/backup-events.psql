@@ -1,0 +1,5 @@
+-- Use a fresh, private working directory and run psql with --single-transaction.
+lock table public.events in share mode;
+\copy (select * from public.events order by id) to 'events-before-goals-attendance.csv' with (format csv, header true)
+select count(*) as backed_up_event_rows from public.events;
+select set_config('hub.events_backup_complete','yes',true);

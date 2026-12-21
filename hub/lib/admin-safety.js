@@ -7,6 +7,7 @@ export const activityTables = {
   level_history: "Level history",
   announcements: "Announcements",
   events: "Events",
+  goals: "Goals",
   lessons: "Lessons",
   materials: "Materials",
   library_items: "Library",

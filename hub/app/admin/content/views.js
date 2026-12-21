@@ -5,6 +5,7 @@ import { contentList, contentRecord } from "../../../lib/admin-content";
 import { manilaDay } from "../../../lib/roster-input.mjs";
 import { manilaDateTime } from "../../../lib/content-fields.mjs";
 import { ContentForm, DeleteContent } from "./forms";
+import { goalsEnabled } from "../../../lib/goal-config.mjs";
 import "./content.css";
 
 const labels = {
@@ -65,7 +66,12 @@ export async function Content({ kind, segments, query }) {
               ? "Upload photos"
               : "Add " + single}
         </h1>
-        <ContentForm kind={kind} record={record} today={manilaDay()} />
+        <ContentForm
+          kind={kind}
+          record={record}
+          today={manilaDay()}
+          attendanceEnabled={goalsEnabled()}
+        />
       </>
     );
   }

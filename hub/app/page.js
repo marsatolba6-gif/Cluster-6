@@ -15,6 +15,7 @@ import { Figure, Hint } from "../components/ReportControls";
 import "./report.css";
 import Events, { BulletinEmpty, isUpcomingEvent } from "../components/Events";
 import { identity } from "../lib/admin";
+import { getGoals } from "../lib/goals";
 import { demoEnabled } from "../lib/demo.mjs";
 
 function HeroArt() {
@@ -54,13 +55,14 @@ function HeroArt() {
 export default async function Home({ searchParams }) {
   const { year } = await searchParams;
   const now = Date.now();
-  const [announcements, events, photos, inputs] = await Promise.all([
+  const [announcements, events, photos, inputs, goals] = await Promise.all([
     getAnnouncements(),
     getEvents(),
     getPhotoCount(),
     getReportInputs(),
+    getGoals(),
   ]);
-  const data = report(inputs, events, levels, now, year);
+  const data = report({ ...inputs, goals }, events, levels, now, year);
   const canAdd =
     (!announcements.length ||
       !events.some((event) => isUpcomingEvent(event, now))) &&

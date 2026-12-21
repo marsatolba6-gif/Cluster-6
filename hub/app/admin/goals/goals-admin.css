@@ -1,0 +1,26 @@
+.goal-year,
+.goal-form {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(75px, 120px) auto;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: 540px;
+  min-width: 0;
+  padding: 9px 0;
+}
+.goal-year {
+  margin-block: 12px;
+}
+.goal-form {
+  border-top: var(--rule);
+}
+.goal-year input,
+.goal-form input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border-bottom: var(--rule);
+}
+.goal-form p {
+  grid-column: 1/-1;
+}

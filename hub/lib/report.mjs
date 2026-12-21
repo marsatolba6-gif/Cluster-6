@@ -44,6 +44,21 @@ export function levelCounts(activePeople, levels) {
       : null,
   );
 }
+export function roleCounts(people) {
+  return ["Leader", "Disciple"].map((role) =>
+    people.length
+      ? people.filter((person) => person.role === role).length
+      : null,
+  );
+}
+
+export function goalTargets(goals, year) {
+  const rows = (goals ?? []).filter((goal) => goal.year === Number(year));
+  return rows.length
+    ? Object.fromEntries(rows.map(({ scope, target }) => [scope, target]))
+    : null;
+}
+
 const eventDate = (event) => event.date || day(event.start);
 
 function quarterWindow(year, q) {
@@ -191,9 +206,29 @@ function typical(value, earlier) {
   return { average, difference: value - average, samples: earlier.length };
 }
 
+function attendanceComparison(event, peers) {
+  if (event.attendance == null || event.gathering_status !== "held")
+    return null;
+  const counts = peers
+    .filter((other) => other.id !== event.id)
+    .map((other) => other.attendance)
+    .sort((a, b) => a - b);
+  if (counts.length < 3) return null;
+  const mid = Math.floor(counts.length / 2);
+  const median =
+    counts.length % 2 ? counts[mid] : (counts[mid - 1] + counts[mid]) / 2;
+  return {
+    median,
+    difference: event.attendance - median,
+    samples: counts.length,
+  };
+}
+
 function milestoneRecords(facts, levels, year) {
   const inYear = (date) => yearOf(date) === year;
-  const baselines = facts.held.filter((event) => event.attendance != null);
+  const baselines = facts.held.filter(
+    (event) => event.attendance != null && inYear(eventDate(event)),
+  );
   const events = facts.past.filter((event) => inYear(eventDate(event)));
   const items = [];
   const exceptions = [];
@@ -218,16 +253,7 @@ function milestoneRecords(facts, levels, year) {
           ? "Unreported"
           : null,
       reason: event.status_reason,
-      comparison: typical(
-        attendance,
-        baselines
-          .filter(
-            (other) =>
-              other.gathering_kind === event.gathering_kind &&
-              Date.parse(other.end) < Date.parse(event.start),
-          )
-          .map((other) => other.attendance),
-      ),
+      comparison: attendanceComparison(event, baselines),
     };
     (exception ? exceptions : items).push(moment);
   }
@@ -339,9 +365,18 @@ function annualReport(
   facts,
   selectedQuarter,
 ) {
-  const { today, series, years, changes, ups, taught, resources, additions } =
-    facts;
+  const { today, series, changes, ups, taught, resources, additions } = facts;
   const currentYear = yearOf(today);
+  const years = [
+    ...new Set([
+      ...facts.years,
+      ...(inputs.goals ?? [])
+        .filter((goal) => goal.year <= Number(currentYear))
+        .map((goal) => String(goal.year)),
+    ]),
+  ]
+    .sort()
+    .reverse();
   const year = years.includes(requestedYear)
     ? requestedYear
     : years[0] || currentYear;
@@ -384,18 +419,30 @@ function annualReport(
       .filter((change) => inYear(change.date))
       .map((change) => change.date),
   ].reduce((latest, date) => (!latest || date > latest ? date : latest), null);
+  const targets = goalTargets(inputs.goals, year);
+  const goalRoster =
+    targets &&
+    (liveYear
+      ? active
+      : levelsAt(inputs.people, savedChanges(inputs.history, now), windowEnd));
   return {
     today,
     year,
     years,
     liveYear,
+    ladderGoals: goalRoster
+      ? {
+          targets,
+          counts: levelCounts(goalRoster, levels),
+          roles: roleCounts(goalRoster),
+          total: goalRoster.length || null,
+          year,
+          historical: !liveYear,
+        }
+      : null,
     windowEnd,
     counts: levelCounts(active, levels),
-    roles: ["Leader", "Disciple"].map((role) =>
-      active.length
-        ? active.filter((person) => person.role === role).length
-        : null,
-    ),
+    roles: roleCounts(active),
     total: active.length || null,
     annual,
     seasons,
@@ -457,6 +504,7 @@ function levelsAt(people, changes, through) {
   return people
     .filter((person) => rosterSince(person) <= through)
     .map((person) => ({
+      role: person.role,
       level: latest.has(person.id)
         ? latest.get(person.id).level
         : next.has(person.id)

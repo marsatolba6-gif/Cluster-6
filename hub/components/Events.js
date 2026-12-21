@@ -12,7 +12,8 @@ function row(e, past = false) {
         </small>
         {isException(e) && (
           <p>
-            {gatheringStatuses[e.gathering_status]} · {e.status_reason}
+            {gatheringStatuses[e.gathering_status]}
+            {e.status_reason && " · " + e.status_reason}
           </p>
         )}
         {past &&

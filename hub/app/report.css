@@ -1275,3 +1275,38 @@ details p {
 .season-page .season-totals article:has(.unreported) {
   border-top-style: dashed;
 }
+
+.step-target {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 clamp(1px, var(--target-share), calc(100% - 1px));
+  border-inline-start: 1px solid var(--accent-text);
+  pointer-events: none;
+}
+.steps .goal-progress {
+  grid-column: 1 / -1;
+  color: var(--text);
+}
+.roster-goal-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-block-start: 16px;
+  color: var(--text-muted);
+}
+.roster-goal-progress li {
+  display: flex;
+  gap: 8px;
+  border-top: var(--rule);
+  padding-block: 8px;
+}
+.roster-goal-progress li span:last-child {
+  color: var(--text);
+}
+@media (min-width: 800px) {
+  .step-target {
+    inset: auto 0 clamp(1px, var(--target-share), calc(100% - 1px));
+    border-inline-start: 0;
+    border-top: 1px solid var(--accent-text);
+  }
+}

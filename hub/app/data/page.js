@@ -8,7 +8,14 @@ import {
   getRosterReportInputs,
   levels,
 } from "../../lib/content";
-import { levelCounts, rosterTimeline } from "../../lib/report.mjs";
+import {
+  day,
+  goalTargets,
+  levelCounts,
+  roleCounts,
+  rosterTimeline,
+} from "../../lib/report.mjs";
+import { getGoals } from "../../lib/goals";
 import DataTable from "../../components/DataTable";
 import LevelTimeline from "../../components/LevelTimeline";
 import { YearSwitcher } from "../../components/ArchiveStories";
@@ -22,7 +29,9 @@ export const metadata = pageMetadata(
 );
 
 async function Roster({ asOf }) {
-  const people = await getPeople();
+  const [people, records] = await Promise.all([getPeople(), getGoals()]);
+  const year = day(asOf).slice(0, 4);
+  const targets = goalTargets(records, year);
   const counts = levelCounts(people, levels);
   return (
     <>
@@ -34,7 +43,12 @@ async function Roster({ asOf }) {
           <h2 id="data-ladder-title">Growth ladder</h2>
           <p>Data as of {date(asOf)}, Manila time</p>
         </div>
-        <AnnualLadder levels={levels} counts={counts} total={people.length}>
+        <AnnualLadder
+          levels={levels}
+          counts={counts}
+          total={people.length}
+          goals={targets ? { targets, roles: roleCounts(people), year } : null}
+        >
           {counts.some((count) => count > 0)
             ? "Counts active people by assigned leadership level. Percentages use the full active roster, including people without a level. Archived people are excluded."
             : "The steps fill when active people have an assigned leadership level."}
