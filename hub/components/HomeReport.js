@@ -134,7 +134,7 @@ function Seasons({ report }) {
   );
 }
 
-function GrowthNotes({ notes, year, liveYear }) {
+function GrowthNotes({ notes, year }) {
   return (
     <dl className="growth-notes">
       <div>
@@ -154,11 +154,18 @@ function GrowthNotes({ notes, year, liveYear }) {
         </dd>
       </div>
       <div>
-        <dt>{liveYear ? "Records this year" : "Records in " + year}</dt>
-        <dd>{notes.joins ?? "No records yet"}</dd>
+        <dt>Earliest roster start</dt>
+        <dd>
+          {notes.earliestRosterStart ? (
+            <time dateTime={notes.earliestRosterStart}>
+              {date(notes.earliestRosterStart)}
+            </time>
+          ) : (
+            "No records yet"
+          )}
+        </dd>
         <dd className="fine">
-          Roster entries by start date, including people later archived. Each
-          person counts once.
+          First recorded roster start in {year}, Manila time.
         </dd>
       </div>
     </dl>
@@ -169,10 +176,12 @@ function Standout({ record, event, now }) {
   if (!record && !event)
     return (
       <section className="story" id="standout" aria-label="Standout moment">
-        <EditorialLabel index="06">Up next</EditorialLabel>
+        <Heading index="06" label="Up next">
+          The next time we meet
+        </Heading>
         <div className="moment moment-empty">
           <strong className="unreported" aria-hidden="true">
-            —
+            00
           </strong>
           <p className="empty">
             The next gathering will appear here once scheduled.
@@ -255,11 +264,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
         />
         <div className="growth-over-time" id="growth-over-time">
           <ArchiveChart key={r.year} points={r.growth} year={r.year} />
-          <GrowthNotes
-            notes={r.growthNotes}
-            year={r.year}
-            liveYear={r.liveYear}
-          />
+          <GrowthNotes notes={r.growthNotes} year={r.year} />
         </div>
       </section>
       <section className="story" id="year-in-numbers">

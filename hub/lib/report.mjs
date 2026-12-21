@@ -374,6 +374,10 @@ function annualReport(
       ).size
     : null;
   const joinsThisYear = additions.filter(inYear);
+  const earliestRosterStart = joinsThisYear.reduce(
+    (earliest, date) => (!earliest || date < earliest ? date : earliest),
+    null,
+  );
   const latestRosterChange = [
     ...joinsThisYear,
     ...changes
@@ -396,7 +400,7 @@ function annualReport(
     annual,
     seasons,
     growth: monthlyGrowth(year, today, additions, changes, ups),
-    growthNotes: { latestRosterChange, joins: joinsThisYear.length || null },
+    growthNotes: { latestRosterChange, earliestRosterStart },
     standout: standoutRecord(seasons, ups, levels, year, windowEnd),
     comparison: compareSeasons(
       series,
