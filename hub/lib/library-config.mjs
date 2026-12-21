@@ -1,4 +1,14 @@
-export const libraryEnabled = () => process.env.HUB_UNIFIED_LIBRARY === "true";
+export function libraryEnabled() {
+  const override = process.env.HUB_UNIFIED_LIBRARY;
+  if (override !== undefined) return override === "true";
+
+  // Enable by default only on the production database migrated for Cluster 6.
+  return (
+    process.env.VERCEL_ENV === "production" &&
+    process.env.SUPABASE_URL?.replace(/\/$/, "") ===
+      "https://zmwxawjnlyvqkafaehud.supabase.co"
+  );
+}
 export const libraryBucket = "cluster6-library";
 export const maxLibraryUpload = 25 * 1024 * 1024;
 export const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
