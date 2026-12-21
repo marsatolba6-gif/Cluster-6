@@ -705,3 +705,11 @@ time,
     aspect-ratio: auto;
   }
 }
+
+/* Keep the shared footer out of the initial viewport on short pages so it
+   cannot jump into view while an uncached navigation finishes. */
+@media screen {
+  #main:has(+ #site-footer) {
+    min-height: calc(100svh - var(--nav-height));
+  }
+}
