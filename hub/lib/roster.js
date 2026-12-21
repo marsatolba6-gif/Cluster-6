@@ -110,8 +110,18 @@ export async function rosterAction(user, input) {
   if (action === "preview" || action === "import") {
     if (typeof input.text !== "string" || !roles.includes(input.defaultRole))
       return invalid("Enter names and choose a default role.");
+    const { mode, defaultLevel = "" } = input;
+    if (mode !== undefined && !["names", "spreadsheet"].includes(mode))
+      return invalid("Choose a way to add people.");
+    if (defaultLevel !== "" && !levels.includes(defaultLevel))
+      return invalid("Choose a valid leadership level.");
     try {
-      data = { rows: parseRoster(input.text, input.defaultRole) };
+      data = {
+        rows: parseRoster(input.text, input.defaultRole, {
+          mode,
+          defaultLevel,
+        }),
+      };
     } catch (error) {
       return invalid(error.message);
     }
