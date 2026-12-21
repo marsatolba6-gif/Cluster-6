@@ -8,6 +8,8 @@ import { Content } from "../content/views";
 import { contentFields } from "../../../lib/content-fields.mjs";
 import { Activity, DataQuality, SafetyTools } from "../safety/views";
 import { Roster } from "../roster/views";
+import PhotosAdmin from "../photos/PhotosAdmin";
+import { photoVariantsEnabled } from "../../../lib/photo-config.mjs";
 import { AdminLibrary } from "../library/views";
 import { libraryEnabled, uuid } from "../../../lib/library-config.mjs";
 import { Shell } from "../controls";
@@ -123,6 +125,17 @@ export default async function Admin({ params, searchParams }) {
         current={link(key)}
       >
         <AdminLibrary segments={path.slice(1)} query={query} />
+      </Shell>
+    );
+  if (key === "photos" && photoVariantsEnabled())
+    return (
+      <Shell
+        role={user.role}
+        demo={demoEnabled()}
+        links={links}
+        current={link(key)}
+      >
+        <PhotosAdmin segments={path.slice(1)} query={query} />
       </Shell>
     );
   if (Object.hasOwn(contentFields, key))

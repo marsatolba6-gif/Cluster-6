@@ -1,0 +1,6 @@
+-- Run from a new private backup directory after backing up existing photo objects.
+-- Pass --single-transaction and --set=ON_ERROR_STOP=1 to psql.
+lock table public.photos in share mode;
+\copy (select * from public.photos order by id) to 'photos-before-variants.csv' with (format csv, header true)
+select 'photos' as source, count(*) as rows from public.photos;
+select set_config('hub.photos_backup_complete','yes',true);

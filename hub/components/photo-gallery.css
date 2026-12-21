@@ -1,0 +1,55 @@
+.photo-library-empty {
+  border: var(--rule);
+  padding: 22px;
+}
+.photo-empty-number {
+  color: var(--text-muted);
+  font: 400 clamp(64px, 8vw, 96px) / 1 var(--display);
+  letter-spacing: -0.045em;
+}
+.photo-library-empty p {
+  border: 0;
+  padding: 8px 0;
+}
+.photo-lightbox {
+  width: min(94vw, 1120px);
+  max-height: 94dvh;
+  margin: auto;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: var(--rule);
+  overflow: auto;
+}
+.photo-lightbox::backdrop {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+.photo-lightbox-bar,
+.photo-lightbox-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.photo-lightbox-bar p {
+  margin-top: 3px;
+}
+.photo-lightbox-bar :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.photo-lightbox-image {
+  touch-action: pan-y;
+}
+.photo-lightbox-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70dvh;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}

@@ -1,0 +1,50 @@
+.photos-drop {
+  border: 1px dashed var(--border);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+.photos-drop.dragging {
+  border-color: var(--accent-text);
+}
+.photos-drop p {
+  color: var(--text-muted);
+}
+.photo-admin-fields,
+.photo-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.photo-admin-fields > label {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.photo-admin-list li {
+  border-top: var(--rule);
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 14px;
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.photo-admin-list img {
+  aspect-ratio: 4/3;
+  object-fit: cover;
+}
+.photo-admin-list small {
+  display: block;
+}
+.content-queue progress {
+  width: min(100%, 320px);
+}
+@media (max-width: 620px) {
+  .photo-admin-list li {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .photo-admin-list li > .photo-admin-actions {
+    grid-column: 2;
+  }
+}

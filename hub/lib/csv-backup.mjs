@@ -1,4 +1,5 @@
 import { crc32 } from "node:zlib";
+import { photoVariantsEnabled } from "./photo-config.mjs";
 import { libraryEnabled } from "./library-config.mjs";
 
 export const backupColumns = {
@@ -51,6 +52,8 @@ async function* csv(db, table, fields) {
       .limit(1);
     if (!error) fields += "," + dateField;
   }
+  if (table === "photos" && photoVariantsEnabled())
+    fields += ",event_id,medium_path,thumbnail_path,is_cover";
   const columns = fields.split(",");
   yield Buffer.from(fields + "\r\n", "utf8");
   let last;

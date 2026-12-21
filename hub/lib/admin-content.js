@@ -6,6 +6,7 @@ import {
   gatheringKinds,
   isException,
 } from "./gatherings.mjs";
+import { photoVariantsEnabled } from "./photo-config.mjs";
 import { libraryEnabled } from "./library-config.mjs";
 import { demoEnabled } from "./demo.mjs";
 import { contentFields, materialTypes, maxUpload } from "./content-fields.mjs";
@@ -217,6 +218,8 @@ export async function writeContent(user, form) {
   if (!["Admin", "Editor"].includes(user?.role) || demoEnabled())
     return { status: 403, message: "Editing is unavailable." };
   const kind = form.get("kind");
+  if (kind === "photos" && photoVariantsEnabled())
+    return { status: 409, message: "Use the Photos upload screen." };
   if (libraryEnabled() && ["lessons", "materials"].includes(kind))
     return { status: 409, message: "Use the Library to edit this item." };
   const action = form.get("intent");

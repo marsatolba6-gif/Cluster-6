@@ -14,6 +14,7 @@ import {
   libraryPreview,
   libraryRecordHref,
 } from "./library-config.mjs";
+import { photoVariantsEnabled } from "./photo-config.mjs";
 import { requiresPassword } from "./access";
 
 export const hasViewerSession = cache(async () => {
@@ -221,17 +222,38 @@ export async function getPhotoCount() {
   return count;
 }
 export async function getPhotos() {
-  const data = await rows(
-    "photos",
-    "id,album:event_title,caption,alt_text",
-    (q) => q.order("sort_order").order("created_at"),
-  );
-  return data.map((p) => ({
-    album: p.album,
-    caption: p.caption,
-    alt: p.alt_text || p.caption || p.album,
-    src: "/files/photos/" + p.id,
-  }));
+  const variants = photoVariantsEnabled() && !demoEnabled();
+  const [photos, events] = await Promise.all([
+    rows(
+      "photos",
+      "id,event_title,caption,alt_text,taken_on,sort_order" +
+        (variants ? ",event_id,is_cover" : ""),
+      (q) => q.order("sort_order").order("created_at"),
+    ),
+    variants ? rows("events", "id,title,date") : [],
+  ]);
+  const byEvent = new Map(events.map((event) => [event.id, event]));
+  return photos.map((photo) => {
+    const event = byEvent.get(photo.event_id);
+    const title = event?.title || photo.event_title;
+    const albumDate = event?.date || photo.taken_on;
+    const base = "/files/photos/" + photo.id;
+    return {
+      id: photo.id,
+      key: event
+        ? "event:" + event.id
+        : JSON.stringify([title.trim().toLowerCase(), albumDate || null]),
+      album: title,
+      albumDate,
+      caption: photo.caption,
+      alt: photo.alt_text || photo.caption || "Photo from " + title,
+      takenOn: photo.taken_on,
+      cover: photo.is_cover,
+      thumb: variants ? base + "?view=thumb" : base,
+      medium: variants ? base + "?view=medium" : base,
+      download: variants ? base + "?view=download" : base,
+    };
+  });
 }
 export { levels } from "./roster-input.mjs";
 export async function getPeople() {

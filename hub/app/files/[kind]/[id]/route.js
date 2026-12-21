@@ -1,3 +1,7 @@
+import {
+  photoObject,
+  photoVariantsEnabled,
+} from "../../../../lib/photo-config.mjs";
 import { demoEnabled } from "../../../../lib/demo.mjs";
 import { libraryEnabled } from "../../../../lib/library-config.mjs";
 import { libraryFileUrl } from "../../../../lib/admin-library";
@@ -19,6 +23,49 @@ export async function GET(request, { params }) {
     !/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
   )
     return missing();
+  if (kind === "photos" && photoVariantsEnabled()) {
+    const view = new URL(request.url).searchParams.get("view") || "medium";
+    if (!["thumb", "medium", "download"].includes(view)) return missing();
+    const { data: row, error } = await db
+      .from("photos")
+      .select("storage_path,medium_path,thumbnail_path")
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !row) return missing();
+    const path =
+      view === "thumb"
+        ? (row.thumbnail_path ?? row.storage_path)
+        : view === "medium"
+          ? (row.medium_path ?? row.storage_path)
+          : row.storage_path;
+    const file = photoObject(path, id);
+    if (!file || !/\.(jpe?g|png|webp|gif|avif)$/i.test(file.path))
+      return missing();
+    const options =
+      view === "download"
+        ? {
+            download:
+              "cluster-6-photo-" +
+              id.slice(0, 8) +
+              "." +
+              file.path.split(".").pop(),
+          }
+        : {};
+    const { data } = await db.storage
+      .from(file.bucket)
+      .createSignedUrl(file.path, 60, options);
+    return data?.signedUrl
+      ? new Response(null, {
+          status: 303,
+          headers: {
+            Location: data.signedUrl,
+            "Cache-Control": "private, no-store",
+            "Referrer-Policy": "no-referrer",
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        })
+      : missing();
+  }
   if (libraryEnabled() && kind !== "photos") {
     const { data, error } = await db
       .from("library_items")

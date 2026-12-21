@@ -32,7 +32,10 @@ export default async function Library({
       {count ? (
         children
       ) : (
-        <div className="library-empty">
+        <div className="library-empty photo-library-empty">
+          <span className="photo-empty-number" aria-hidden="true">
+            00
+          </span>
           <p className="empty">
             Photos from Cluster 6 gatherings will appear here.
           </p>
