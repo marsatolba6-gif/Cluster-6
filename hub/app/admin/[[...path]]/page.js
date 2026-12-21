@@ -14,6 +14,7 @@ import PhotosAdmin from "../photos/PhotosAdmin";
 import { photoVariantsEnabled } from "../../../lib/photo-config.mjs";
 import { AdminLibrary } from "../library/views";
 import { libraryEnabled, uuid } from "../../../lib/library-config.mjs";
+import Help from "../help/Help";
 import { Shell } from "../controls";
 
 const sections = {
@@ -27,6 +28,7 @@ const sections = {
   library: "Library",
   photos: "Photos",
   activity: "Activity",
+  help: "Help",
 };
 const link = (k) => (k === "overview" ? "/admin" : "/admin/" + k);
 export async function generateMetadata({ params }) {
@@ -110,6 +112,17 @@ export default async function Admin({ params, searchParams }) {
     )
     .map(([k, v]) => [link(k), v]);
   const query = await searchParams;
+  if (key === "help")
+    return (
+      <Shell
+        role={user.role}
+        demo={demoEnabled()}
+        links={links}
+        current={link(key)}
+      >
+        <Help admin={admin} />
+      </Shell>
+    );
   if (key === "goals")
     return (
       <Shell

@@ -339,6 +339,7 @@ export default function HomeReport({ data: r, levels, counts, now }) {
               {name === "Data" ? "Full roster" : name}
             </Link>
           ))}
+          <Link href="/about">About this site</Link>
         </nav>
         <Link className="admin-entry" prefetch={false} href="/admin/login">
           Admin sign in

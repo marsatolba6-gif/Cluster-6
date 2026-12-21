@@ -169,6 +169,12 @@ export default async function Season({ params, searchParams }) {
         <span className="accent">{status}</span> · {date(season.start)} –{" "}
         {date(windowEnd)} · Manila time
       </p>
+      <Link
+        className="accent inline-flex min-h-11 items-center"
+        href={"/seasons/" + quarter + "/report" + yearQuery}
+      >
+        Printable quarter report →
+      </Link>
       <section aria-label="Quarter totals" className="story season-totals">
         {quarterMetrics.map((name, i) => (
           <article key={name}>

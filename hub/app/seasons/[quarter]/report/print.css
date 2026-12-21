@@ -1,0 +1,64 @@
+.quarter-report {
+  max-width: 52rem;
+  padding-block: 3rem;
+}
+.quarter-report-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  margin-block: 1rem;
+}
+.quarter-report section {
+  border-top: var(--rule);
+  padding-block: 1.25rem;
+}
+.quarter-report h2 {
+  font-size: 1.75rem;
+  margin-bottom: 0.6rem;
+}
+.quarter-report li {
+  overflow-wrap: anywhere;
+}
+.quarter-report ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+@media print {
+  html:has(.quarter-report),
+  body:has(.quarter-report) {
+    background: white;
+    color: #181818;
+    color-scheme: light;
+  }
+  body:has(.quarter-report) > :is(header, a),
+  .quarter-report-controls {
+    display: none !important;
+  }
+  body:has(.quarter-report) #main {
+    width: 100%;
+    padding: 0;
+  }
+  .quarter-report {
+    padding: 0;
+    --text: #181818;
+    --text-muted: #383838;
+    --accent-text: #181818;
+    --border: #bbb;
+    font-size: 10pt;
+  }
+  .quarter-report h1 {
+    font-size: 34pt;
+  }
+  .quarter-report h2 {
+    font-size: 16pt;
+    break-after: avoid;
+  }
+  .quarter-report :is(li, figure) {
+    break-inside: avoid;
+  }
+  .quarter-report .ladder strong {
+    color: inherit;
+    font-size: 16pt;
+  }
+}
