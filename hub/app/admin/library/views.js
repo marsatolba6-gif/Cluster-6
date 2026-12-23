@@ -36,8 +36,16 @@ export async function AdminLibrary({ query, segments }) {
     );
   const [id, edit] = segments;
   if (id === "series") {
-    if (segments.length !== 2) notFound();
-    return <SeriesAdmin id={edit} saved={query.saved} />;
+    const upload = segments.length === 3 && segments[2] === "lessons";
+    if (segments.length !== 2 && !upload) notFound();
+    return (
+      <SeriesAdmin
+        id={edit}
+        saved={query.saved}
+        upload={upload}
+        fresh={query.new === "1"}
+      />
+    );
   }
   const kind = kindOf(query.kind);
   if (id) {
@@ -142,7 +150,13 @@ export async function AdminLibrary({ query, segments }) {
                 className="action"
                 href={"/admin/library/series/" + entry.id}
               >
-                Edit series and order →
+                Manage series →
+              </Link>
+              <Link
+                className="action"
+                href={"/admin/library/series/" + entry.id + "/lessons"}
+              >
+                Add lessons →
               </Link>
               {members.length ? (
                 <ItemRows records={members} />

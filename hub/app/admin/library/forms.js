@@ -205,13 +205,13 @@ export function LibraryForm({ item, categories, initialKind, today }) {
               <input
                 name="file"
                 type="file"
-                accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+                accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.doc,.docx"
                 required={!item?.storage_path}
               />
             </label>
             <p className="meta">
-              PDF, Word or image files up to 25 MB. Uploads are downloaded as
-              attachments.
+              PDF, PowerPoint, Word, or image files up to 25 MB. Uploads are
+              downloaded as attachments.
             </p>
             <label>
               Optional preview PDF

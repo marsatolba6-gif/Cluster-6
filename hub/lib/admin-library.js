@@ -125,10 +125,12 @@ function matchesSignature(bytes, mime) {
         bytes.toString("ascii", 0, 4) === "RIFF" &&
         bytes.toString("ascii", 8, 12) === "WEBP"
       );
+    case uploadTypes.ppt:
     case "application/msword":
       return bytes
         .subarray(0, 8)
         .equals(Buffer.from("d0cf11e0a1b11ae1", "hex"));
+    case uploadTypes.pptx:
     case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
       return bytes.subarray(0, 4).equals(Buffer.from("504b0304", "hex"));
     default:
@@ -171,7 +173,7 @@ async function readUploadRange(url, start, end, size) {
   return Buffer.concat(parts);
 }
 
-async function isDocx(url, size) {
+async function isOfficeFile(url, size, member) {
   const tailStart = Math.max(0, size - 65557);
   const tail = await readUploadRange(url, tailStart, size - 1, size);
   const marker = tail.lastIndexOf(Buffer.from("504b0506", "hex"));
@@ -207,7 +209,7 @@ async function isDocx(url, size) {
   }
   return (
     names.has("[content_types].xml") &&
-    names.has("word/document.xml") &&
+    names.has(member) &&
     ![...names].some((name) => name.endsWith("/vbaproject.bin"))
   );
 }
@@ -246,7 +248,9 @@ async function verifyUpload(db, user, itemId, ticketId, slot) {
   if (
     !matchesSignature(prefix, ticket.mime_type) ||
     (ticket.mime_type === uploadTypes.docx &&
-      !(await isDocx(signed.signedUrl, size)))
+      !(await isOfficeFile(signed.signedUrl, size, "word/document.xml"))) ||
+    (ticket.mime_type === uploadTypes.pptx &&
+      !(await isOfficeFile(signed.signedUrl, size, "ppt/presentation.xml")))
   )
     throw Error("The stored file is not the selected file type.");
 }
@@ -380,4 +384,67 @@ export async function libraryFileUrl(row, view) {
   return !error && data?.signedUrl
     ? { mode: view === "preview" ? "pdf" : view, url: data.signedUrl }
     : null;
+}
+
+export async function startSeriesBatch(user, input) {
+  const { batch, series, items, published } = input;
+  if (
+    !uuid.test(batch || "") ||
+    !uuid.test(series || "") ||
+    !Array.isArray(items) ||
+    items.length < 1 ||
+    items.length > 100 ||
+    items.some((id) => !uuid.test(id || "")) ||
+    new Set(items).size !== items.length ||
+    typeof published !== "boolean"
+  )
+    throw Error("Choose a series and up to 100 lessons.");
+  const { error } = await viewerDatabase().rpc("hub_start_series_batch", {
+    p_batch: batch,
+    p_series: series,
+    p_actor: user.email,
+    p_items: items,
+    p_published: published,
+  });
+  if (error)
+    throw Error(
+      error.code === "P0001" ? error.message : "Could not start the batch.",
+    );
+  return { batch };
+}
+
+export async function saveSeriesLesson(user, input) {
+  const { batch, id } = input;
+  if (!uuid.test(batch || "") || !uuid.test(id || ""))
+    throw Error("Invalid lesson batch.");
+  const db = viewerDatabase();
+  const { data, error: lookup } = await db
+    .from("hub_series_batches")
+    .select("items,saved")
+    .eq("id", batch)
+    .eq("actor_email", user.email)
+    .maybeSingle();
+  if (lookup || !data?.items.includes(id))
+    throw Error("Lesson batch unavailable.");
+  if (data.saved.includes(id)) return { id };
+  const fields = itemFields({ ...input, kind: "lesson" }, null);
+  await Promise.all([
+    verifyUpload(db, user, id, input.fileTicket, "file"),
+    verifyUpload(db, user, id, input.previewTicket, "preview"),
+  ]);
+  const { error } = await db.rpc("hub_save_series_lesson", {
+    p_batch: batch,
+    p_id: id,
+    p_actor: user.email,
+    p_fields: fields,
+    p_file: input.fileTicket || null,
+    p_preview: input.previewTicket || null,
+  });
+  if (error)
+    throw Error(
+      error.code === "P0001"
+        ? error.message
+        : "Could not save the lesson. Retry the failed row.",
+    );
+  return { id };
 }

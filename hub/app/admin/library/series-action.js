@@ -129,6 +129,8 @@ export async function saveSeries(_, form) {
     return { error: error.message || "The series could not be saved." };
   }
   expirePublicData();
+  if (action === "create" && form.get("next") === "lessons")
+    redirect("/admin/library/series/" + id + "/lessons?new=1");
   redirect(
     action === "remove"
       ? "/admin/library?seriesSaved=1"

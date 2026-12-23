@@ -7,6 +7,8 @@ import {
   libraryRecord,
   saveLibrary,
   signLibraryUpload,
+  startSeriesBatch,
+  saveSeriesLesson,
 } from "../../../../lib/admin-library";
 
 const json = (data, status = 200) =>
@@ -36,6 +38,13 @@ export async function POST(request) {
     if (body.length > 12000)
       return json({ message: "Request too large." }, 413);
     const input = JSON.parse(body);
+    if (input.action === "series-batch")
+      return json(await startSeriesBatch(user, input));
+    if (input.action === "series-lesson") {
+      const result = await saveSeriesLesson(user, input);
+      expirePublicData();
+      return json(result);
+    }
     if (input.action === "sign")
       return json(await signLibraryUpload(user, input));
     if (["preview", "download"].includes(input.action)) {

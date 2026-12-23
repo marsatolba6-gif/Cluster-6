@@ -6,9 +6,12 @@ import {
   seriesMembers,
 } from "../../../lib/admin-series";
 import { seriesHref, suggestSeries } from "../../../lib/series.mjs";
+import { manilaDay } from "../../../lib/roster-input.mjs";
+import BulkLessons from "./BulkLessons";
 import { SaveOrder, SeriesFields, SeriesForm } from "./SeriesForms";
 
-export async function SeriesAdmin({ id, saved }) {
+export async function SeriesAdmin({ id, saved, upload, fresh }) {
+  if (upload && ["suggest", "new"].includes(id)) notFound();
   if (id === "suggest") {
     const suggestions = suggestSeries(await seriesCandidates());
     return (
@@ -58,12 +61,35 @@ export async function SeriesAdmin({ id, saved }) {
       : (await adminSeries()).find((group) => group.id === id);
   if (!entry && id !== "new") notFound();
   const items = entry ? await seriesMembers(entry.id) : [];
+  if (upload && entry)
+    return (
+      <BulkLessons
+        series={{
+          id: entry.id,
+          title: entry.title,
+          speaker: entry.speaker,
+          published: entry.is_published,
+          nextOrder: Math.max(0, ...items.map((i) => i.series_order)) + 1,
+        }}
+        today={manilaDay()}
+        fresh={fresh}
+      />
+    );
   return (
     <>
       <Link className="action" href="/admin/library">
         ← Library
       </Link>
       <h1>{entry?.title ?? "Add series"}</h1>
+      {!entry && <p className="label">Step 1 of 4 · Series details</p>}
+      {entry && (
+        <Link
+          className="action"
+          href={"/admin/library/series/" + entry.id + "/lessons"}
+        >
+          Add lessons →
+        </Link>
+      )}
       {saved === "1" && <p role="status">Series saved.</p>}
       {entry?.is_published && (
         <Link className="action" href={seriesHref(entry.slug)}>
@@ -77,8 +103,11 @@ export async function SeriesAdmin({ id, saved }) {
         <input type="hidden" name="action" value={entry ? "edit" : "create"} />
         <input type="hidden" name="id" value={entry?.id ?? ""} />
         <input type="hidden" name="expected" value={entry?.updated_at ?? ""} />
+        {!entry && <input type="hidden" name="next" value="lessons" />}
         <SeriesFields entry={entry} />
-        <button type="submit">{entry ? "Save series" : "Create series"}</button>
+        <button type="submit">
+          {entry ? "Save series" : "Continue to lessons →"}
+        </button>
       </SeriesForm>
       {entry && (
         <SaveOrder
