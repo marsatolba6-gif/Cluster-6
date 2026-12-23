@@ -118,3 +118,29 @@
     justify-content: flex-end;
   }
 }
+
+.library-section + .library-section {
+  margin-top: 36px;
+}
+.library-section > h2 {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  padding-bottom: 10px;
+}
+.library-series-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding-block: 12px;
+  border-top: var(--rule);
+}
+.library-series-row:hover h2 {
+  color: var(--accent-text);
+}
+.library-series-intro {
+  margin-bottom: 24px;
+}
+.library-series-intro p {
+  max-width: 65ch;
+}

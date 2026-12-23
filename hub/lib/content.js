@@ -1,3 +1,4 @@
+import { seriesHref } from "./series.mjs";
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { demoEnabled } from "./demo.mjs";
@@ -147,8 +148,8 @@ const useUnifiedLibrary = () => libraryEnabled() && !demoEnabled();
 const libraryRows = cache(async () => {
   if (useUnifiedLibrary())
     return rows(
-      "library_items",
-      "id,kind,title,description,category,item_date,speaker,source_type,source_url,storage_path,preview_path,thumb_path,mime_type,file_size_bytes,page_count,is_pinned,created_at",
+      "library_public_items",
+      "id,kind,title,description,category,item_date,speaker,source_type,source_url,storage_path,preview_path,thumb_path,mime_type,file_size_bytes,page_count,is_pinned,created_at,series_id,series_order",
       (q) =>
         q
           .eq("is_published", true)
@@ -182,6 +183,20 @@ const libraryRows = cache(async () => {
   }));
 });
 
+export const getPublicSeries = cache(async () => {
+  if (!useUnifiedLibrary()) return [];
+  return (
+    await rows(
+      "series",
+      "id,title,slug,description,speaker,cover_path,sort_order",
+      (q) => q.eq("is_published", true).order("sort_order").order("title"),
+    )
+  ).map(({ cover_path, ...entry }) => ({
+    ...entry,
+    cover: cover_path ? seriesHref(entry.slug) + "/cover" : null,
+  }));
+});
+
 export async function getPublicLibraryItems() {
   const unified = useUnifiedLibrary();
   return (await libraryRows()).map((row) => {
@@ -191,6 +206,8 @@ export async function getPublicLibraryItems() {
     return {
       id: row.id,
       kind: row.kind,
+      seriesId: row.series_id,
+      seriesOrder: row.series_order,
       title: row.title,
       description: row.description,
       category: row.category,
@@ -360,25 +377,38 @@ export async function getBaselineCandidate(through) {
 }
 
 export async function getReportInputs() {
-  const [roster, records, baseline] = await Promise.all([
+  const [roster, records, baseline, series] = await Promise.all([
     getRosterReportInputs(),
     libraryRows(),
     getRosterBaseline(),
+    getPublicSeries(),
   ]);
   const lessons = [];
   const materials = [];
+  const seriesById = new Map(series.map((entry) => [entry.id, entry]));
   for (const row of records) {
+    const group = seriesById.get(row.series_id);
     const entry = {
       id: row.id,
       title: row.title,
       created_at: row.created_at,
-      recordHref: libraryRecordHref(row.kind, row.id),
+      series: group ? { title: group.title, slug: group.slug } : null,
+      seriesOrder: row.series_order,
+      recordHref: group
+        ? seriesHref(group.slug) + "#" + row.kind + "-" + row.id
+        : libraryRecordHref(row.kind, row.id),
     };
     if (row.kind === "lesson")
       lessons.push({ ...entry, lesson_date: row.item_date });
     else materials.push(entry);
   }
-  return { ...roster, lessons, materials, baseline };
+  return {
+    ...roster,
+    lessons,
+    materials,
+    baseline,
+    seriesCount: series.length,
+  };
 }
 
 // Authorize before fetching names for historical moves. These can include archived people.

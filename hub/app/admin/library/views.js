@@ -11,6 +11,10 @@ import { demoEnabled } from "../../../lib/demo.mjs";
 import { manilaDay } from "../../../lib/roster-input.mjs";
 import { LibraryActions, LibraryForm } from "./forms";
 import "./library.css";
+import { adminSeries } from "../../../lib/admin-series";
+import { seriesItemOrder } from "../../../lib/series.mjs";
+import { SeriesAdmin } from "./SeriesAdmin";
+import { ItemSelection, SeriesSelection } from "./SeriesForms";
 
 const kindOf = (value) => (["lesson", "material"].includes(value) ? value : "");
 const filterText = (value, limit) =>
@@ -31,6 +35,10 @@ export async function AdminLibrary({ query, segments }) {
       </>
     );
   const [id, edit] = segments;
+  if (id === "series") {
+    if (segments.length !== 2) notFound();
+    return <SeriesAdmin id={edit} saved={query.saved} />;
+  }
   const kind = kindOf(query.kind);
   if (id) {
     if (
@@ -60,14 +68,26 @@ export async function AdminLibrary({ query, segments }) {
   const search = filterText(query.search, 120);
   const category = filterText(query.category, 100);
   const filters = { kind, search, category };
-  const [{ records, count }, categories] = await Promise.all([
+  const [{ records, count }, categories, series] = await Promise.all([
     libraryList({ ...filters, page }),
     libraryCategories(),
+    adminSeries(),
   ]);
   return (
     <>
       <div className="label">Cluster 6 / Content</div>
       <h1>Library</h1>
+      <div className="library-row-actions">
+        <Link className="action" href="/admin/library/series/new">
+          Add series →
+        </Link>
+        <Link className="action" href="/admin/library/series/suggest">
+          Suggest series →
+        </Link>
+      </div>
+      {query.seriesSaved === "1" && (
+        <p role="status">Series membership updated.</p>
+      )}
       {query.saved === "1" && <p role="status">Library item saved.</p>}
       <form className="library-admin-filters" action="/admin/library">
         <label>
@@ -101,36 +121,47 @@ export async function AdminLibrary({ query, segments }) {
           Add item →
         </Link>
       </form>
-      {records.length ? (
-        <ul className="library-admin-list">
-          {records.map((item) => (
-            <li key={item.id}>
-              <h2>{item.title}</h2>
-              <p className="library-admin-labels">
-                <span>{item.kind === "lesson" ? "Lesson" : "Material"}</span>
-                <span>{item.category || "Uncategorized"}</span>
-                <time dateTime={item.item_date}>{date(item.item_date)}</time>
-                <span>{sourceLabels[item.source_type]}</span>
-                <span>{item.is_published ? "Published" : "Draft"}</span>
-                {item.is_pinned && <span>Pinned</span>}
-              </p>
-              <LibraryActions
-                item={{
-                  id: item.id,
-                  title: item.title,
-                  content_version: item.content_version,
-                  is_published: item.is_published,
-                  is_pinned: item.is_pinned,
-                  source_type: item.source_type,
-                }}
-                preview={Boolean(libraryPreview(item))}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="empty">No items match these filters.</p>
-      )}
+      <SeriesSelection
+        series={series}
+        items={records.map(({ id, title, series_id }) => ({
+          id,
+          title,
+          series_id,
+        }))}
+      >
+        {series.map((entry) => {
+          const members = records
+            .filter((item) => item.series_id === entry.id)
+            .sort(seriesItemOrder);
+          return (
+            <details className="series-admin-panel" key={entry.id}>
+              <summary>
+                {entry.title} · {entry.is_published ? "Published" : "Draft"}
+              </summary>
+              <Link
+                className="action"
+                href={"/admin/library/series/" + entry.id}
+              >
+                Edit series and order →
+              </Link>
+              {members.length ? (
+                <ItemRows records={members} />
+              ) : (
+                <p className="empty">No matching items on this page.</p>
+              )}
+            </details>
+          );
+        })}
+        {records.some((item) => !item.series_id) && (
+          <section className="series-admin-panel">
+            <h2>Standalone</h2>
+            <ItemRows records={records.filter((item) => !item.series_id)} />
+          </section>
+        )}
+        {!records.length && (
+          <p className="empty">No items match these filters.</p>
+        )}
+      </SeriesSelection>
       {(page > 1 || count > page * 20) && (
         <nav className="library-row-actions" aria-label="Library pages">
           {page > 1 && (
@@ -143,5 +174,37 @@ export async function AdminLibrary({ query, segments }) {
         </nav>
       )}
     </>
+  );
+}
+
+function ItemRows({ records }) {
+  return (
+    <ul className="library-admin-list">
+      {records.map((item) => (
+        <li key={item.id}>
+          <ItemSelection item={item} />
+          <h2>{item.title}</h2>
+          <p className="library-admin-labels">
+            <span>{item.kind === "lesson" ? "Lesson" : "Material"}</span>
+            <span>{item.category || "Uncategorized"}</span>
+            <time dateTime={item.item_date}>{date(item.item_date)}</time>
+            <span>{sourceLabels[item.source_type]}</span>
+            <span>{item.is_published ? "Published" : "Draft"}</span>
+            {item.is_pinned && <span>Pinned</span>}
+          </p>
+          <LibraryActions
+            item={{
+              id: item.id,
+              title: item.title,
+              content_version: item.content_version,
+              is_published: item.is_published,
+              is_pinned: item.is_pinned,
+              source_type: item.source_type,
+            }}
+            preview={Boolean(libraryPreview(item))}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

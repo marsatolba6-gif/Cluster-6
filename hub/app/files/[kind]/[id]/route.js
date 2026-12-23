@@ -68,7 +68,7 @@ export async function GET(request, { params }) {
   }
   if (libraryEnabled() && kind !== "photos") {
     const { data, error } = await db
-      .from("library_items")
+      .from("library_public_items")
       .select("id,source_type,storage_path,file_name")
       .eq("id", id)
       .eq("kind", kind === "lessons" ? "lesson" : "material")

@@ -9,7 +9,8 @@ import { EditorialLabel } from "./ui";
 import { homeSections, useHomeSection } from "./HomeSections";
 
 export function Shortcuts({ counts = [], index }) {
-  const [materials = 0, lessons = 0, photos = 0, people = 0] = counts;
+  const [materials = 0, lessons = 0, photos = 0, people = 0, series = 0] =
+    counts;
   const count = (value, unit, plural = unit + "s") =>
     (value || 0) + " " + (value === 1 ? unit : plural);
   const chapters = [
@@ -17,7 +18,12 @@ export function Shortcuts({ counts = [], index }) {
       name: "Library",
       path: "/library",
       copy: "Teaching notes and practical resources.",
-      count: count(lessons, "lesson") + " · " + count(materials, "material"),
+      count:
+        count(series, "series", "series") +
+        " · " +
+        count(lessons, "lesson") +
+        " · " +
+        count(materials, "material"),
     },
     {
       name: "Photos",

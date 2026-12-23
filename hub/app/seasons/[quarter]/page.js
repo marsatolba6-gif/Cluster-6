@@ -1,3 +1,4 @@
+import { seriesHref, seriesItemOrder } from "../../../lib/series.mjs";
 import {
   SeasonComparison,
   YearSwitcher,
@@ -39,27 +40,58 @@ export async function generateMetadata({ params }) {
     "/seasons/" + quarter,
   );
 }
-function Resources({ title, items, href, empty }) {
+function ResourceList({ items }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link href={item.recordHref}>
+            <span>{item.title}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+          <time dateTime={item.lesson_date || item.created_at}>
+            {date(item.lesson_date || item.created_at)}
+          </time>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Resources({ title, items, href, empty, groupSeries = false }) {
+  const groups = new Map();
+  const standalone = [];
+  for (const item of items) {
+    if (!groupSeries || !item.series) standalone.push(item);
+    else {
+      if (!groups.has(item.series.slug)) groups.set(item.series.slug, []);
+      groups.get(item.series.slug).push(item);
+    }
+  }
   return (
     <section>
       <h2>{title}</h2>
-      {items.length ? (
-        <ul>
-          {items.map((item) => (
-            <li key={item.id}>
-              <Link href={item.recordHref}>
-                <span>{item.title}</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-              <time dateTime={item.lesson_date || item.created_at}>
-                {date(item.lesson_date || item.created_at)}
-              </time>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="empty">{empty}</p>
+      {[...groups].map(([slug, members]) => (
+        <div key={slug}>
+          <h3>
+            <Link className="accent" href={seriesHref(slug)}>
+              {members[0].series.title}
+            </Link>
+          </h3>
+          <p className="fine">
+            {members.length === 1 ? "1 lesson" : members.length + " lessons"}{" "}
+            this quarter
+          </p>
+          <ResourceList items={members.sort(seriesItemOrder)} />
+        </div>
+      ))}
+      {standalone.length > 0 && (
+        <div>
+          {groups.size > 0 && <h3>Standalone lessons</h3>}
+          <ResourceList items={standalone} />
+        </div>
       )}
+      {!items.length && <p className="empty">{empty}</p>}
       <Link className="action" href={href}>
         All {title.toLowerCase()} →
       </Link>
@@ -224,6 +256,7 @@ export default async function Season({ params, searchParams }) {
       <div className="season-resources">
         <Resources
           title="Lessons"
+          groupSeries
           items={season.lessons}
           href="/library?kind=lesson"
           empty="No lessons dated in this quarter yet."

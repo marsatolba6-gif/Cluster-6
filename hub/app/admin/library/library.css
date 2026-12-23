@@ -86,3 +86,66 @@
   align-items: center;
   min-height: 44px;
 }
+
+.series-admin-panel {
+  border-top: var(--rule);
+  padding-block: 12px;
+}
+.series-admin-panel :is(summary, button, select, a) {
+  min-height: 44px;
+}
+.series-admin-panel summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.series-admin-panel summary::before {
+  content: "＋";
+  margin-right: 8px;
+  color: var(--accent-text);
+}
+.series-admin-panel[open] > summary::before {
+  content: "−";
+}
+.series-admin-panel h2 {
+  font-size: 1.4rem;
+  margin-bottom: 6px;
+}
+.series-admin-fields {
+  display: grid;
+  gap: 12px;
+  max-width: 36rem;
+}
+.series-admin-fields label,
+.series-admin-panel label {
+  display: grid;
+  gap: 3px;
+}
+.series-admin-panel :is(input:not([type="checkbox"]), textarea, select) {
+  border: var(--rule);
+  padding: 6px 8px;
+  width: 100%;
+}
+.series-checkbox {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px !important;
+  min-height: 44px;
+}
+.series-order-rows li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  border-top: var(--rule);
+}
+.series-order-rows li span:nth-child(2) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.series-order-rows li[draggable] > span:first-child {
+  cursor: grab;
+}
+.series-order-rows button {
+  min-width: 44px;
+}

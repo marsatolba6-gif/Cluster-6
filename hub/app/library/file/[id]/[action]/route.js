@@ -22,7 +22,7 @@ export async function GET(_request, { params }) {
 
   const db = await viewerDatabase();
   const { data, error } = await db
-    .from("library_items")
+    .from("library_public_items")
     .select(
       "id,source_type,source_url,storage_path,preview_path,thumb_path,file_name,mime_type",
     )

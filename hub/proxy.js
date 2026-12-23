@@ -58,6 +58,7 @@ export async function proxy(request) {
   const admin = path === "/admin" || path.startsWith("/admin/");
   const libraryViewer =
     path === "/library" ||
+    path.startsWith("/library/series/") ||
     path === "/admin/library" ||
     path.startsWith("/admin/library/");
   if (admin || libraryViewer) {

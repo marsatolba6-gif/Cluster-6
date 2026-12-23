@@ -96,19 +96,28 @@ function PdfPreview({ url }) {
   );
 }
 
-export default function LibraryPreview({ dialogRef, title, file, onClose }) {
+export default function LibraryPreview({
+  dialogRef,
+  title,
+  file,
+  onClose,
+  onKeyDown,
+  children,
+}) {
   return (
     <dialog
       ref={dialogRef}
       className="library-preview"
       aria-label={"Preview " + title}
       onClose={onClose}
+      onKeyDown={onKeyDown}
     >
       <div className="library-row-actions">
         <strong>{title}</strong>
         <button onClick={() => dialogRef.current.close()}>Close preview</button>
       </div>
-      {file?.mode === "pdf" && <PdfPreview url={file.url} />}
+      {children}
+      {file?.mode === "pdf" && <PdfPreview key={file.url} url={file.url} />}
       {file?.mode === "frame" && (
         <iframe
           src={file.url}

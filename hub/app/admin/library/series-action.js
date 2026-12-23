@@ -1,0 +1,137 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
+import { identity } from "../../../lib/admin";
+import { viewerDatabase } from "../../../lib/content";
+import { demoEnabled } from "../../../lib/demo.mjs";
+import {
+  libraryBucket,
+  libraryEnabled,
+  uuid,
+} from "../../../lib/library-config.mjs";
+import { expirePublicData } from "../../../lib/public-cache";
+import { seriesSlug } from "../../../lib/series.mjs";
+
+async function putCover(db, id, file) {
+  if (!file || !file.size) return null;
+  if (file.size > 750_000)
+    throw Error("Choose a JPEG, PNG or WebP cover under 750 KB.");
+  const bytes = Buffer.from(await file.arrayBuffer());
+  let extension;
+  if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])))
+    extension = "jpg";
+  else if (
+    bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  )
+    extension = "png";
+  else if (
+    bytes.toString("ascii", 0, 4) === "RIFF" &&
+    bytes.toString("ascii", 8, 12) === "WEBP"
+  )
+    extension = "webp";
+  if (!extension) throw Error("Choose a JPEG, PNG or WebP cover.");
+  const path = "series/" + id + "/" + randomUUID() + "." + extension;
+  const { error } = await db.storage.from(libraryBucket).upload(path, bytes, {
+    contentType: "image/" + (extension === "jpg" ? "jpeg" : extension),
+    upsert: false,
+  });
+  if (error)
+    throw Error("The cover could not be uploaded. Try a smaller image.");
+  return path;
+}
+
+function ids(value) {
+  if (!value) return [];
+  const list = String(value).split(",");
+  if (
+    list.length > 500 ||
+    list.some((id) => !uuid.test(id)) ||
+    new Set(list).size !== list.length
+  )
+    throw Error("Choose up to 500 distinct Library items.");
+  return list;
+}
+
+export async function saveSeries(_, form) {
+  const user = await identity();
+  if (
+    !["Admin", "Editor"].includes(user?.role) ||
+    !libraryEnabled() ||
+    demoEnabled()
+  )
+    return { error: "Library editing is unavailable." };
+  const action = form.get("action");
+  if (!["create", "edit", "move", "remove", "reorder"].includes(action))
+    return { error: "Choose a series action." };
+  const id = action === "create" ? randomUUID() : form.get("id") || null;
+  if (action !== "remove" && !uuid.test(id || ""))
+    return { error: "Choose a series." };
+  const db = viewerDatabase();
+  let items;
+  let fields = {};
+  try {
+    items = ids(form.get("items"));
+    if (["move", "remove", "reorder"].includes(action) && !items.length)
+      throw Error("Select at least one Library item.");
+    if (action === "reorder") fields.order = ids(form.get("expectedOrder"));
+    if (action === "create" || action === "edit") {
+      const title = String(form.get("title") ?? "").trim();
+      const description = String(form.get("description") ?? "").trim();
+      const speaker = String(form.get("speaker") ?? "").trim();
+      const sort = Number(form.get("sort") || 0);
+      if (
+        !title ||
+        title.length > 160 ||
+        description.length > 280 ||
+        speaker.length > 120 ||
+        !Number.isSafeInteger(sort) ||
+        sort < 0 ||
+        sort > 99999
+      )
+        throw Error("Check the title, speaker, description and sort order.");
+      const slug = seriesSlug(title);
+      let finalSlug = slug;
+      if (action === "create") {
+        const { data, error } = await db
+          .from("series")
+          .select("id")
+          .eq("slug", slug)
+          .maybeSingle();
+        if (error) throw Error("The series could not be checked. Try again.");
+        if (data) finalSlug = slug + "-" + id.slice(0, 8);
+      }
+      fields = {
+        title,
+        description,
+        speaker: speaker || null,
+        slug: finalSlug,
+        expected: form.get("expected"),
+        is_published: form.get("published") === "on",
+        sort_order: sort,
+        cover_path: await putCover(db, id, form.get("cover")),
+      };
+    }
+    const { error } = await db.rpc("hub_series_change", {
+      p_id: action === "remove" ? null : id,
+      p_actor: user.email,
+      p_action: action,
+      p_fields: fields,
+      p_items: items,
+    });
+    if (error)
+      throw Error(
+        error.code === "P0001"
+          ? error.message
+          : "The series could not be saved. Reload and try again.",
+      );
+  } catch (error) {
+    return { error: error.message || "The series could not be saved." };
+  }
+  expirePublicData();
+  redirect(
+    action === "remove"
+      ? "/admin/library?seriesSaved=1"
+      : "/admin/library/series/" + id + "?saved=1",
+  );
+}

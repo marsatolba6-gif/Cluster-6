@@ -89,9 +89,12 @@ export async function* csvBackup(db) {
   else if (!["42P01", "PGRST205"].includes(baselineError.code))
     throw Error("Cannot export roster baseline.");
   if (goalsEnabled()) tables.goals = "id,year,scope,target";
-  if (libraryEnabled())
+  if (libraryEnabled()) {
+    tables.series =
+      "id,title,slug,description,speaker,cover_path,is_published,sort_order,created_at,updated_at";
     tables.library_items =
-      "id,kind,title,description,category,item_date,speaker,source_type,source_url,preview_url,download_url,storage_path,preview_path,thumb_path,file_name,file_size_bytes,mime_type,page_count,sha256,is_published,is_pinned,uploaded_by,created_at,updated_at,deleted_at,content_version";
+      "id,kind,title,description,category,item_date,speaker,source_type,source_url,preview_url,download_url,storage_path,preview_path,thumb_path,file_name,file_size_bytes,mime_type,page_count,sha256,is_published,is_pinned,uploaded_by,created_at,updated_at,deleted_at,content_version,series_id,series_order";
+  }
   for (const [table, fields] of Object.entries(tables)) {
     const name = Buffer.from(table + ".csv");
     const start = offset;

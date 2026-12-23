@@ -146,6 +146,7 @@ export default async function Home({ searchParams }) {
           inputs.lessons.length,
           photos,
           data.total,
+          inputs.seriesCount,
         ]}
         now={now}
       />

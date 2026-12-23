@@ -3,11 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { identity } from "../../lib/admin";
-import { getPublicLibraryItems } from "../../lib/content";
+import { getPublicLibraryItems, getPublicSeries } from "../../lib/content";
 import { demoEnabled } from "../../lib/demo.mjs";
-import { libraryEnabled, sourceLabels } from "../../lib/library-config.mjs";
+import { libraryEnabled } from "../../lib/library-config.mjs";
 import { pageMetadata } from "../../lib/site-metadata";
-import PublicLibraryActions from "../../components/PublicLibraryActions";
+import LibraryRow from "../../components/LibraryRow";
+import LibraryDeepLink from "../../components/LibraryDeepLink";
+import {
+  normalizeLibraryText as normalize,
+  seriesHref,
+  seriesStats,
+} from "../../lib/series.mjs";
 import { SectionHero, date } from "../../components/ui";
 import "../../components/library.css";
 import "./public-library.css";
@@ -25,85 +31,12 @@ const kinds = [
 ];
 const readFilter = (value, limit) =>
   typeof value === "string" ? value.trim().slice(0, limit) : "";
-const normalize = (text) =>
-  String(text || "")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
-
 function filterHref({ kind, category, q }) {
   const params = new URLSearchParams();
   if (kind) params.set("kind", kind);
   if (category) params.set("category", category);
   if (q) params.set("q", q);
   return "/library" + (params.size ? "?" + params.toString() : "");
-}
-
-function typeLabel(item) {
-  if (item.source !== "upload") return sourceLabels[item.source] || "Link";
-  if (item.mime === "application/pdf") return "PDF";
-  if (item.mime?.startsWith("image/")) return "Image";
-  if (
-    item.mime === "application/msword" ||
-    item.mime?.includes("wordprocessingml")
-  )
-    return "Word";
-  return "File";
-}
-
-function sizeLabel(item) {
-  const parts = [];
-  if (item.pages > 0)
-    parts.push(item.pages + (item.pages === 1 ? " page" : " pages"));
-  if (item.bytes > 0) {
-    const bytes = Number(item.bytes);
-    if (bytes < 1024) parts.push(bytes + " B");
-    else if (bytes < 1048576) parts.push(Math.round(bytes / 1024) + " KB");
-    else parts.push((bytes / 1048576).toFixed(1) + " MB");
-  }
-  return parts.join(" · ");
-}
-
-function LibraryRow({ item }) {
-  const type = typeLabel(item);
-  const details = sizeLabel(item);
-  return (
-    <li className="public-library-row" id={item.kind + "-" + item.id}>
-      <span className="library-file-tile" aria-hidden="true">
-        {item.thumbnail ? (
-          <Image
-            src={item.thumbnail}
-            alt=""
-            width={58}
-            height={58}
-            unoptimized
-          />
-        ) : (
-          type
-        )}
-      </span>
-      <div className="library-row-text">
-        <h2>{item.title}</h2>
-        <div className="library-row-meta">
-          <span className="library-chip">
-            {item.kind === "lesson" ? "Lesson" : "Material"}
-          </span>
-          {item.category && (
-            <span className="library-chip">{item.category}</span>
-          )}
-          {item.pinned && <span>Pinned</span>}
-          <time dateTime={item.itemDate}>{date(item.itemDate)}</time>
-          {item.kind === "lesson" && item.speaker && (
-            <span>{item.speaker}</span>
-          )}
-          <span>{type}</span>
-          {details && <span>{details}</span>}
-        </div>
-        {item.description && <p>{item.description}</p>}
-      </div>
-      <PublicLibraryActions {...item} />
-    </li>
-  );
 }
 
 export default async function Page({ searchParams }) {
@@ -116,7 +49,23 @@ export default async function Page({ searchParams }) {
   const q = readFilter(query.q, 120);
   const category = readFilter(query.category, 120);
   const filters = { kind, q, category };
-  const items = await getPublicLibraryItems();
+  const [items, series] = await Promise.all([
+    getPublicLibraryItems(),
+    getPublicSeries(),
+  ]);
+  const byId = new Map(series.map((entry) => [entry.id, entry]));
+  const grouped = new Map();
+  for (const item of items) {
+    if (!item.seriesId) continue;
+    if (!grouped.has(item.seriesId)) grouped.set(item.seriesId, []);
+    grouped.get(item.seriesId).push(item);
+  }
+  const aliases = items
+    .filter((item) => byId.has(item.seriesId))
+    .map((item) => [
+      item.kind + "-" + item.id,
+      seriesHref(byId.get(item.seriesId).slug),
+    ]);
   const scoped = items.filter((item) => !kind || item.kind === kind);
   const categoryNames = [
     ...new Set(scoped.map((item) => item.category).filter(Boolean)),
@@ -126,14 +75,25 @@ export default async function Page({ searchParams }) {
       ? [...categoryNames, category]
       : categoryNames;
   const term = normalize(q);
-  const shown = scoped
-    .filter(
-      (item) =>
-        (!category || item.category === category) &&
-        normalize(
-          [item.title, item.description, item.speaker, item.category].join(" "),
-        ).includes(term),
-    )
+  const eligible = scoped.filter(
+    (item) => !category || item.category === category,
+  );
+  const matches = (item) =>
+    normalize(
+      [item.title, item.description, item.speaker, item.category].join(" "),
+    ).includes(term);
+  const eligibleIds = new Set(eligible.map((item) => item.id));
+  const shownSeries = series.filter((entry) => {
+    const members = (grouped.get(entry.id) ?? []).filter((item) =>
+      eligibleIds.has(item.id),
+    );
+    return (
+      (members.length || (!kind && !category && !grouped.has(entry.id))) &&
+      (!term || normalize(entry.title).includes(term) || members.some(matches))
+    );
+  });
+  const shown = eligible
+    .filter((item) => (term ? matches(item) : !item.seriesId))
     .sort(
       (a, b) =>
         Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
@@ -144,6 +104,7 @@ export default async function Page({ searchParams }) {
 
   const adding =
     !items.length &&
+    !series.length &&
     libraryEnabled() &&
     !demoEnabled() &&
     (await identity())?.role === "Admin";
@@ -200,13 +161,71 @@ export default async function Page({ searchParams }) {
           ))}
         </nav>
       )}
-      {shown.length ? (
-        <ul className="public-library-list">
-          {shown.map((item) => (
-            <LibraryRow key={item.id} item={item} />
-          ))}
-        </ul>
-      ) : (
+      <LibraryDeepLink aliases={aliases} />
+      {shownSeries.length > 0 && (
+        <section className="library-section">
+          <h2>Series</h2>
+          <ul className="public-library-list">
+            {shownSeries.map((entry) => {
+              const stats = seriesStats(grouped.get(entry.id) ?? []);
+              return (
+                <li key={entry.id}>
+                  <Link
+                    className="library-series-row"
+                    href={seriesHref(entry.slug)}
+                  >
+                    <span className="library-file-tile" aria-hidden="true">
+                      {entry.cover ? (
+                        <Image
+                          alt=""
+                          src={entry.cover}
+                          width={58}
+                          height={58}
+                          unoptimized
+                        />
+                      ) : (
+                        "Series"
+                      )}
+                    </span>
+                    <div className="library-row-text">
+                      <h2>{entry.title}</h2>
+                      <div className="library-row-meta">
+                        <span>{stats.count || "No published items"}</span>
+                        {stats.first && (
+                          <span>
+                            {date(stats.first)}
+                            {stats.last !== stats.first &&
+                              " – " + date(stats.last)}
+                          </span>
+                        )}
+                        {entry.speaker && <span>{entry.speaker}</span>}
+                      </div>
+                    </div>
+                    <span className="accent" aria-hidden="true">
+                      ›
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {shown.length > 0 && (
+        <section className="library-section">
+          <h2>{term ? "Matching items" : "Standalone"}</h2>
+          <ul className="public-library-list">
+            {shown.map((item) => (
+              <LibraryRow
+                key={item.id}
+                item={item}
+                group={byId.get(item.seriesId)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {!shown.length && !shownSeries.length && (
         <div className="library-empty">
           <p className="empty">
             {q || category
