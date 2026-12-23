@@ -12,7 +12,6 @@ import {
 } from "../../../../lib/content";
 import { gatheringStatuses } from "../../../../lib/gatherings.mjs";
 import { day, seasonReport } from "../../../../lib/report.mjs";
-import { rosterSince } from "../../../../lib/roster-input.mjs";
 import { pageMetadata } from "../../../../lib/site-metadata";
 import PrintButton from "./PrintButton";
 import "../../../report.css";
@@ -57,13 +56,7 @@ export default async function QuarterReport({ params, searchParams }) {
   const start = day(season.start);
   const through = day(season.asOf);
   const within = (value) => value >= start && value <= through;
-  const arrivals = inputs.people
-    .map((person) => ({
-      id: person.id,
-      joined: rosterSince(person),
-    }))
-    .filter(({ joined }) => within(joined))
-    .sort((a, b) => a.joined.localeCompare(b.joined));
+  const arrivals = season.newPeople;
   const gatherings = events.filter((event) => within(event.date));
   const names =
     canName && query.names === "1"
@@ -121,6 +114,12 @@ export default async function QuarterReport({ params, searchParams }) {
             ? arrivals.length + " roster starts in this period."
             : "No roster starts recorded."}
         </p>
+        {season.baseline && (
+          <p>
+            Roster baseline: {date(season.baseline.date)}. The first import is
+            excluded from new people totals.
+          </p>
+        )}
         {names && arrivals.length > 0 && (
           <ul>
             {arrivals.map(({ id, joined }) => (

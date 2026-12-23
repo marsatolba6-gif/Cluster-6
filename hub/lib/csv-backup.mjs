@@ -80,6 +80,14 @@ export async function* csvBackup(db) {
   const directory = [];
   let offset = 0;
   const tables = { ...backupColumns };
+  const { error: baselineError } = await db
+    .from("roster_baseline")
+    .select("id", { head: true })
+    .limit(1);
+  if (!baselineError)
+    tables.roster_baseline = "id,baseline_date,import_date,person_ids";
+  else if (!["42P01", "PGRST205"].includes(baselineError.code))
+    throw Error("Cannot export roster baseline.");
   if (goalsEnabled()) tables.goals = "id,year,scope,target";
   if (libraryEnabled())
     tables.library_items =

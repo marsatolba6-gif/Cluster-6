@@ -25,11 +25,11 @@ export const quarterMetrics = [
   "Level moves",
   "Lessons held",
   "Materials added",
-  "Events held",
+  "Gatherings held",
 ];
 
 export const quarterMetricHints = [
-  "Counts roster start dates, including people later archived.",
+  "Counts roster start dates, excluding the baseline cohort and including people later archived.",
   "Counts upward changes between assigned levels, including repeat moves.",
   "Counts lessons by their recorded date. Delivery and attendance are unverified.",
   "Counts materials by date added, regardless of downloads.",
@@ -66,11 +66,13 @@ function quarterWindow(year, q) {
   return { year, q, start, end: endOfMonth(year, q * 3) };
 }
 
-function countWindow(series, start, end) {
-  return series.map(
-    (days) =>
-      days.filter((date) => date >= start && date <= end).length || null,
-  );
+function countWindow(series, start, end, baseline) {
+  return series.map((days, index) => {
+    const count = days.filter((date) => date >= start && date <= end).length;
+    return (
+      count || (index === 0 && start <= end && baseline?.date <= end ? 0 : null)
+    );
+  });
 }
 
 function savedChanges(history, now) {
@@ -82,9 +84,22 @@ function savedChanges(history, now) {
     }));
 }
 
-function records({ people, history, lessons, materials }, events, levels, now) {
+function records(
+  { people, history, lessons, materials, baseline },
+  events,
+  levels,
+  now,
+) {
   const today = day(now);
-  const additions = people.map(rosterSince).filter((date) => date <= today);
+  const members = new Set(baseline?.person_ids ?? []);
+  const opening = baseline
+    ? { date: baseline.baseline_date, count: members.size }
+    : null;
+  const joins = people
+    .filter(({ id }) => !members.has(id))
+    .map((person) => ({ id: person.id, joined: rosterSince(person) }))
+    .filter(({ joined }) => joined <= today);
+  const additions = joins.map(({ joined }) => joined);
   const changes = savedChanges(history, now).filter(
     (change) => change.date <= today,
   );
@@ -123,6 +138,7 @@ function records({ people, history, lessons, materials }, events, levels, now) {
     ...new Set(
       [
         ...series.flat(),
+        ...(opening ? [opening.date] : []),
         ...changes.map((change) => change.date),
         ...events
           .map(eventDate)
@@ -134,6 +150,13 @@ function records({ people, history, lessons, materials }, events, levels, now) {
     .reverse();
   return {
     today,
+    opening,
+    chartChanges: opening
+      ? changes.filter(
+          (change) => change.from_level || !members.has(change.person_id),
+        )
+      : changes,
+    joins,
     additions,
     changes,
     ups,
@@ -147,7 +170,7 @@ function records({ people, history, lessons, materials }, events, levels, now) {
 }
 
 // Both columns cover the same count of complete Manila calendar days.
-function compareSeasons(series, year, today, selectedQuarter) {
+function compareSeasons(series, year, today, selectedQuarter, opening) {
   if (year === "0001" && selectedQuarter === 1) return null;
   const current = quarterWindow(year, selectedQuarter);
   const previous =
@@ -163,14 +186,18 @@ function compareSeasons(series, year, today, selectedQuarter) {
   if (days < 1) return null;
   const windows = [current, previous].map((period) => {
     const end = offsetDay(period.start, days - 1);
-    return { ...period, end, counts: countWindow(series, period.start, end) };
+    return {
+      ...period,
+      end,
+      counts: countWindow(series, period.start, end, opening),
+    };
   });
   return windows.every((period) => period.counts.some((value) => value != null))
     ? { days, current: windows[0], previous: windows[1] }
     : null;
 }
 
-function monthlyGrowth(year, today, additions, changes, ups) {
+function monthlyGrowth(year, today, additions, changes, ups, opening) {
   const finalMonth = year === yearOf(today) ? Number(today.slice(5, 7)) : 12;
   const yearStart = year + "-01-01";
   const reportedMonths = new Set(
@@ -178,7 +205,7 @@ function monthlyGrowth(year, today, additions, changes, ups) {
       date.slice(0, 7),
     ),
   );
-  return Array.from({ length: finalMonth }, (_, index) => {
+  const months = Array.from({ length: finalMonth }, (_, index) => {
     const month = year + "-" + pad(index + 1);
     const end = endOfMonth(year, index + 1);
     const through = end < today ? end : today;
@@ -187,7 +214,8 @@ function monthlyGrowth(year, today, additions, changes, ups) {
       month,
       through,
       people: reported
-        ? additions.filter((date) => date <= through).length
+        ? additions.filter((date) => date <= through).length +
+          (opening?.date <= through ? opening.count : 0)
         : null,
       moves: reported
         ? ups.filter(
@@ -196,6 +224,41 @@ function monthlyGrowth(year, today, additions, changes, ups) {
         : null,
     };
   });
+  if (!opening || yearOf(opening.date) > year) return months;
+  if (yearOf(opening.date) < year) {
+    return [
+      {
+        month: yearStart.slice(0, 7),
+        through: offsetDay(yearStart, -1),
+        people:
+          opening.count + additions.filter((date) => date < yearStart).length,
+        moves: 0,
+        baseline: true,
+        carried: true,
+      },
+      ...months,
+    ];
+  }
+  const later = months.filter(
+    ({ through, month }) =>
+      through > opening.date &&
+      (month !== opening.date.slice(0, 7) ||
+        additions.some((date) => date >= opening.date && date <= through) ||
+        changes.some(
+          (change) => change.date > opening.date && change.date <= through,
+        )),
+  );
+  return [
+    {
+      month: opening.date.slice(0, 7),
+      through: opening.date,
+      people: opening.count,
+      moves: ups.filter(({ date }) => date >= yearStart && date <= opening.date)
+        .length,
+      baseline: true,
+    },
+    ...later,
+  ];
 }
 
 function typical(value, earlier) {
@@ -236,10 +299,8 @@ function milestoneRecords(facts, levels, year) {
     const exception = isException(event);
     const attendance =
       event.gathering_status === "held" ? event.attendance : null;
-    const type = gatheringKinds[event.gathering_kind] || "Event";
-    const story =
-      [event.location, event.description].filter(Boolean).join(" · ") ||
-      "No gathering notes on file.";
+    const type = gatheringKinds[event.gathering_kind] || "Gathering";
+    const story = event.description || "No gathering notes on file.";
     const moment = {
       key: event.id,
       date: eventDate(event),
@@ -247,11 +308,8 @@ function milestoneRecords(facts, levels, year) {
       type,
       attendance,
       story,
-      status: exception
-        ? gatheringStatuses[event.gathering_status]
-        : attendance == null
-          ? "Unreported"
-          : null,
+      place: event.location,
+      status: gatheringStatuses[event.gathering_status] ?? "Unreported",
       reason: event.status_reason,
       comparison: attendanceComparison(event, baselines),
     };
@@ -365,11 +423,13 @@ function annualReport(
   facts,
   selectedQuarter,
 ) {
-  const { today, series, changes, ups, taught, resources, additions } = facts;
+  const { today, series, changes, ups, taught, resources, additions, opening } =
+    facts;
   const currentYear = yearOf(today);
   const years = [
     ...new Set([
       ...facts.years,
+      ...(opening ? [currentYear] : []),
       ...(inputs.goals ?? [])
         .filter((goal) => goal.year <= Number(currentYear))
         .map((goal) => String(goal.year)),
@@ -392,6 +452,7 @@ function annualReport(
         series,
         period.start,
         period.end < today ? period.end : today,
+        opening,
       ),
     };
   });
@@ -399,7 +460,7 @@ function annualReport(
     season.counts.some((value) => value != null),
   );
   const windowEnd = liveYear ? today : year + "-12-31";
-  const annual = countWindow(series, year + "-01-01", windowEnd);
+  const annual = countWindow(series, year + "-01-01", windowEnd, opening);
   const assignedChanges = changes.filter(
     (change) => inYear(change.date) && change.from_level && change.to_level,
   );
@@ -446,7 +507,15 @@ function annualReport(
     total: active.length || null,
     annual,
     seasons,
-    growth: monthlyGrowth(year, today, additions, changes, ups),
+    growth: monthlyGrowth(
+      year,
+      today,
+      additions,
+      facts.chartChanges,
+      ups,
+      opening,
+    ),
+    baseline: opening,
     growthNotes: { latestRosterChange, earliestRosterStart },
     standout: standoutRecord(seasons, ups, levels, year, windowEnd),
     comparison: compareSeasons(
@@ -454,6 +523,7 @@ function annualReport(
       year,
       today,
       selectedQuarter ?? (liveYear ? quarter(today) : (recentSeason?.q ?? 4)),
+      opening,
     ),
     milestones: milestoneRecords(facts, levels, year),
     arrivals: liveYear
@@ -613,6 +683,10 @@ export function seasonReport(inputs, events, levels, now, q, requestedYear) {
     future,
     ladder,
     comparison: annual.comparison,
+    baseline: facts.opening,
+    newPeople: facts.joins
+      .filter(({ joined }) => within(joined))
+      .sort((a, b) => a.joined.localeCompare(b.joined)),
     moves: facts.changes
       .filter((change) => within(change.date) && isLevelMove(change, levels))
       .sort(newestMove),

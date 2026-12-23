@@ -1,3 +1,4 @@
+import { gatheringStatuses } from "../../../lib/gatherings.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { demoEnabled } from "../../../lib/demo.mjs";
@@ -9,8 +10,7 @@ import { goalsEnabled } from "../../../lib/goal-config.mjs";
 import "./content.css";
 
 const labels = {
-  announcements: ["Announcements", "announcement"],
-  events: ["Events", "event"],
+  events: ["Gatherings", "gathering"],
   lessons: ["Lessons", "lesson"],
   materials: ["Materials", "material"],
   photos: ["Photos", "photo"],
@@ -18,22 +18,14 @@ const labels = {
 
 function subtitle(kind, row) {
   switch (kind) {
-    case "announcements":
+    case "events":
       return [
         row.date,
-        !row.is_published
-          ? "Draft"
-          : Date.parse(row.publish_at) > Date.now()
-            ? "Scheduled · " +
-              manilaDateTime(row.publish_at).replace("T", " ") +
-              " Manila"
-            : "Published",
-        (row.is_important ?? row.important) && "Important",
+        row.start_time?.slice(0, 5),
+        row.location,
+        gatheringStatuses[row.gathering_status] ?? "Unreported",
+        row.attendance == null ? null : row.attendance + " attended",
       ]
-        .filter(Boolean)
-        .join(" · ");
-    case "events":
-      return [row.date, row.start_time?.slice(0, 5), row.location]
         .filter(Boolean)
         .join(" · ");
     case "lessons":

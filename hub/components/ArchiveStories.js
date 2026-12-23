@@ -33,9 +33,9 @@ export function SeasonComparison({ comparison, singleRow = false }) {
       First {days} completed Manila calendar {days === 1 ? "day" : "days"} of
       each quarter. {fullDate(current.start)} to {fullDate(current.end)}{" "}
       compared with {fullDate(previous.start)} to {fullDate(previous.end)}.
-      Counts roster joins, upward level moves, dated lessons, added materials,
-      and gatherings marked held. Lesson delivery is unverified. “Unreported”
-      marks a metric with no qualifying record.
+      Counts roster joins outside the baseline, upward level moves, dated
+      lessons, added materials, and gatherings marked held. Lesson delivery is
+      unverified. “Unreported” marks a metric with no qualifying record.
     </>
   );
   if (singleRow) {
@@ -119,14 +119,17 @@ function Milestone({ item, timeline }) {
       <div>
         <span className="label">{item.type}</span>
         <Tag>{item.title}</Tag>
+        {event && (
+          <p className="milestone-status">
+            {[item.status, item.place].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {value != null ? (
           <p className="milestone-value">
             <strong>{value}</strong>{" "}
             {event ? "attended" : value === 1 ? "upward move" : "upward moves"}
           </p>
-        ) : (
-          <p className="milestone-status">{item.status}</p>
-        )}
+        ) : null}
         {item.reason && <p>{item.reason}</p>}
         {compare && (
           <p className="milestone-comparison">
@@ -164,7 +167,7 @@ function Milestone({ item, timeline }) {
   );
 }
 
-export function Milestones({ records, year }) {
+export function Milestones({ records, year, index }) {
   const { items, exceptions } = records;
   const byMonth = new Map();
   if (items.length > 12) {
@@ -177,7 +180,7 @@ export function Milestones({ records, year }) {
   return (
     <section className="story" id="milestones" aria-label="Milestones">
       <div className="report-heading">
-        <EditorialLabel index="08">Milestones / {year}</EditorialLabel>
+        <EditorialLabel index={index}>Milestones / {year}</EditorialLabel>
         <h2>Moments along the way</h2>
         <p>Gatherings and promotions mark the days worth revisiting.</p>
       </div>

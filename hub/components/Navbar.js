@@ -8,7 +8,7 @@ import { site } from "../config/site";
 import { EditorialLabel } from "./ui";
 import { homeSections, useHomeSection } from "./HomeSections";
 
-export function Shortcuts({ counts = [] }) {
+export function Shortcuts({ counts = [], index }) {
   const [materials = 0, lessons = 0, photos = 0, people = 0] = counts;
   const count = (value, unit, plural = unit + "s") =>
     (value || 0) + " " + (value === 1 ? unit : plural);
@@ -34,7 +34,7 @@ export function Shortcuts({ counts = [] }) {
   ];
   return (
     <nav id="chapters" aria-label="Chapters" className="chapters">
-      <EditorialLabel index="09">Chapter index</EditorialLabel>
+      <EditorialLabel index={index}>Chapter index</EditorialLabel>
       <h2>Inside the Hub</h2>
       <p className="chapter-intro">
         Find the notes, resources and people behind the year.

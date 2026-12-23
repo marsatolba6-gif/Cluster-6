@@ -105,24 +105,6 @@ async function rows(
     if (data.length < 500) return result;
   }
 }
-export async function getAnnouncements() {
-  const records = await rows(
-    "announcements",
-    demoEnabled() ? "*" : "id,title,date,body,is_important,publish_at",
-    (q) => q.eq("is_published", true).order("date", { ascending: false }),
-    { legacyFields: "id,title,date,body,is_important" },
-  );
-  const now = Date.now();
-  return records
-    .filter((row) => !row.publish_at || Date.parse(row.publish_at) <= now)
-    .map((row) => ({
-      id: row.id,
-      title: row.title,
-      date: row.date,
-      description: row.body ?? row.description,
-      important: row.is_important ?? row.important,
-    }));
-}
 export async function getEvents() {
   const legacyFields = "id,title,date,start_time,ends_at,location,description";
   const events = await rows(
@@ -356,10 +338,32 @@ export const getRosterReportInputs = cache(async () => {
   };
 });
 
+export const getRosterBaseline = cache(async () => {
+  if (demoEnabled()) return null;
+  const { data, error } = await publicDatabase()
+    .from("roster_baseline")
+    .select("baseline_date,import_date,person_ids")
+    .eq("id", true)
+    .maybeSingle();
+  if (["42P01", "PGRST205"].includes(error?.code)) return null;
+  if (error) throw Error("Could not read the roster baseline.");
+  return data;
+});
+
+export async function getBaselineCandidate(through) {
+  const { data, error } = await viewerDatabase().rpc(
+    "hub_roster_baseline_candidate",
+    { p_through: through },
+  );
+  if (error) throw Error("Could not read the first roster import.");
+  return data[0];
+}
+
 export async function getReportInputs() {
-  const [roster, records] = await Promise.all([
+  const [roster, records, baseline] = await Promise.all([
     getRosterReportInputs(),
     libraryRows(),
+    getRosterBaseline(),
   ]);
   const lessons = [];
   const materials = [];
@@ -374,7 +378,7 @@ export async function getReportInputs() {
       lessons.push({ ...entry, lesson_date: row.item_date });
     else materials.push(entry);
   }
-  return { ...roster, lessons, materials };
+  return { ...roster, lessons, materials, baseline };
 }
 
 // Authorize before fetching names for historical moves. These can include archived people.

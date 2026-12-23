@@ -356,12 +356,6 @@ export function ContentForm({ kind, record, today, attendanceEnabled }) {
             attendanceEnabled={attendanceEnabled}
           />
         )}
-        {kind === "announcements" && (
-          <p>
-            Turn on Publish to show this on the site. If a publish time is set,
-            it appears at that time in Manila.
-          </p>
-        )}
         {kind === "lessons" && record?.storage_path && (
           <p>Leave the link blank to keep the attached lesson file.</p>
         )}
@@ -434,7 +428,7 @@ export function ContentForm({ kind, record, today, attendanceEnabled }) {
             </label>
             <p>
               {newPhotos
-                ? "Choose up to 20 photos. The event title and caption apply to the batch. "
+                ? "Choose up to 20 photos. The gathering title and caption apply to the batch. "
                 : ""}
               Photos are resized and compressed before upload.
             </p>

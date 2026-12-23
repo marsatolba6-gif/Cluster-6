@@ -5,8 +5,8 @@ import { demoEnabled } from "./demo.mjs";
 export const activityTables = {
   people: "Roster",
   level_history: "Level history",
-  announcements: "Announcements",
-  events: "Events",
+  announcements: "Archived posts",
+  events: "Gatherings",
   goals: "Goals",
   lessons: "Lessons",
   materials: "Materials",
@@ -21,7 +21,7 @@ export const qualityChecks = [
     "Names repeated across roster records",
     "roster?status=all",
   ],
-  ["missing_event_location", "Events without a location", "events"],
+  ["missing_event_location", "Gatherings without a place", "events"],
   ["missing_lesson_leader", "Lessons without a leader", "lessons"],
   ["missing_material_category", "Materials without a category", "materials"],
   ["missing_photo_caption", "Photos without a caption", "photos"],
@@ -36,7 +36,7 @@ export const qualityChecks = [
     "Roster records with a future creation date",
     "roster?status=all",
   ],
-  ["inverted_events", "Events ending at or before their start", "events"],
+  ["inverted_events", "Gatherings ending at or before their start", "events"],
 ];
 
 export function canUseSafety(user) {

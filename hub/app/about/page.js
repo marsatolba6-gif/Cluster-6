@@ -33,8 +33,9 @@ export default function About() {
           <p>
             The roster counts active entries by role and assigned level. The
             archive counts recorded starts, level changes, lessons, resources
-            and held gatherings in the dates shown, using Manila time.
-            Attendance is optional. A missing report is different from a
+            and held gatherings in the dates shown, using Manila time. The
+            roster baseline records the opening group separately from new
+            people. Attendance is optional. A missing report is different from a
             reported zero.
           </p>
         </section>

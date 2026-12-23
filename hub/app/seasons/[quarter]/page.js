@@ -190,6 +190,12 @@ export default async function Season({ params, searchParams }) {
           </article>
         ))}
       </section>
+      {season.baseline && (
+        <p className="fine">
+          Roster baseline: {date(season.baseline.date)}. The first import is
+          excluded from new people totals.
+        </p>
+      )}
       {season.counts.includes(null) && (
         <p className="fine">
           Quarter totals fill in as qualifying records are added.

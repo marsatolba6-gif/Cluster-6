@@ -9,6 +9,8 @@ import {
 } from "../../../lib/roster-input.mjs";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { PersonForm, StatusForm, BulkForm } from "./forms";
+import { getBaselineCandidate, getRosterBaseline } from "../../../lib/content";
+import BaselineForm from "./BaselineForm";
 import "./roster.css";
 
 export async function Roster({ query, sections, admin }) {
@@ -17,6 +19,56 @@ export async function Roster({ query, sections, admin }) {
   const selected = sections[1];
   if (sections.length > 3 || (sections.length === 3 && sections[2] !== "edit"))
     notFound();
+  if (selected === "baseline") {
+    if (!canWrite || sections.length !== 2) notFound();
+    const saved = await getRosterBaseline();
+    const today = manilaDay();
+    const requested = query.through;
+    const through =
+      typeof requested === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(requested) &&
+      !Number.isNaN(Date.parse(requested)) &&
+      new Date(requested).toISOString().slice(0, 10) === requested &&
+      requested >= "0001-01-01" &&
+      requested <= today
+        ? requested
+        : null;
+    const candidate = saved ? null : await getBaselineCandidate(through);
+    return (
+      <>
+        <Back />
+        <h1>Roster baseline</h1>
+        {!saved && candidate?.import_date && (
+          <form action="/admin/roster/baseline" className="roster-form">
+            <label>
+              Include entries made through (Manila time)
+              <input
+                type="date"
+                name="through"
+                required
+                max={today}
+                defaultValue={candidate.import_date}
+              />
+            </label>
+            <button className="send">Preview people count</button>
+          </form>
+        )}
+        <BaselineForm
+          baseline={
+            saved
+              ? {
+                  baseline_date: saved.baseline_date,
+                  import_date: saved.import_date,
+                  headcount: saved.person_ids.length,
+                }
+              : null
+          }
+          candidate={candidate}
+          today={today}
+        />
+      </>
+    );
+  }
   if (selected === "new" || selected === "bulk") {
     if (!canWrite || sections.length !== 2) notFound();
     return (
@@ -110,6 +162,7 @@ export async function Roster({ query, sections, admin }) {
         <div className="roster-actions">
           <Link href="/admin/roster/new">Add person</Link>
           <Link href="/admin/roster/bulk">Bulk add</Link>
+          <Link href="/admin/roster/baseline">Roster baseline</Link>
         </div>
       ) : (
         <p>

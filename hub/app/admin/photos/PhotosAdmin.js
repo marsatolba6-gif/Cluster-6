@@ -29,7 +29,7 @@ export default async function PhotosAdmin({ segments, query }) {
       .from("events")
       .select("id,title,date")
       .order("date", { ascending: false });
-    if (error) throw Error("Could not load events.");
+    if (error) throw Error("Could not load gatherings.");
     const today = manilaDay();
     if (uploading)
       return (

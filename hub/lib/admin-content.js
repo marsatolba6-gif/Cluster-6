@@ -15,7 +15,6 @@ import { contentFields, materialTypes, maxUpload } from "./content-fields.mjs";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const bucket = "cluster6-private";
 const dateField = {
-  announcements: "date",
   events: "date",
   lessons: "lesson_date",
   materials: "created_at",

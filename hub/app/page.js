@@ -1,22 +1,18 @@
 import Link from "next/link";
 import {
-  getAnnouncements,
   getEvents,
   getPhotoCount,
   getReportInputs,
   levels,
 } from "../lib/content";
-import { EditorialLabel, SectionHero, Stamp, date } from "../components/ui";
+import { SectionHero, date } from "../components/ui";
 
 import { report } from "../lib/report.mjs";
 import HomeReport from "../components/HomeReport";
 import { YearSwitcher } from "../components/ArchiveStories";
 import { Figure, Hint } from "../components/ReportControls";
 import "./report.css";
-import Events, { BulletinEmpty, isUpcomingEvent } from "../components/Events";
-import { identity } from "../lib/admin";
 import { getGoals } from "../lib/goals";
-import { demoEnabled } from "../lib/demo.mjs";
 
 function HeroArt() {
   return (
@@ -55,19 +51,13 @@ function HeroArt() {
 export default async function Home({ searchParams }) {
   const { year } = await searchParams;
   const now = Date.now();
-  const [announcements, events, photos, inputs, goals] = await Promise.all([
-    getAnnouncements(),
+  const [events, photos, inputs, goals] = await Promise.all([
     getEvents(),
     getPhotoCount(),
     getReportInputs(),
     getGoals(),
   ]);
   const data = report({ ...inputs, goals }, events, levels, now, year);
-  const canAdd =
-    (!announcements.length ||
-      !events.some((event) => isUpcomingEvent(event, now))) &&
-    !demoEnabled() &&
-    (await identity())?.role === "Admin";
   const rosterStats = [
     ["People", "Everyone with an active roster entry."],
     ["Leaders", "Active roster entries with the Leader role."],
@@ -126,26 +116,15 @@ export default async function Home({ searchParams }) {
             <Link className="accent" href="/data">
               View roster <span aria-hidden="true">→</span>
             </Link>
-            {(data.next || announcements.length > 0) && (
+            {data.next && (
               <div className="brief">
-                {data.next && (
-                  <Link href={"#event-" + data.next.id}>
-                    <small>Next gathering</small>
-                    <span>
-                      {date(data.next.start, {
-                        month: "short",
-                        day: "numeric",
-                      })}{" "}
-                      · {data.next.title}
-                    </span>
-                  </Link>
-                )}
-                {announcements.length > 0 && (
-                  <Link href={"#post-" + announcements[0].id}>
-                    <small>Latest announcement</small>
-                    <span>{announcements[0].title}</span>
-                  </Link>
-                )}
+                <Link href="#standout">
+                  <small>Next gathering</small>
+                  <span>
+                    {date(data.next.start, { month: "short", day: "numeric" })}{" "}
+                    · {data.next.title}
+                  </span>
+                </Link>
               </div>
             )}
             <p className="snapshot-note">
@@ -155,51 +134,9 @@ export default async function Home({ searchParams }) {
             </p>
           </section>
         </div>
-        {(!data.total ||
-          !announcements.length ||
-          !events.length ||
-          data.annual.includes(null)) && (
+        {(!data.total || data.annual.includes(null)) && (
           <p className="records-note">Records appear here as they're added.</p>
         )}
-      </section>
-      <section className="bulletin" id="bulletins" aria-label="Bulletins">
-        <EditorialLabel index="02">Bulletins</EditorialLabel>
-        <div className="bulletin-columns">
-          <section id="announcements">
-            <h2>
-              Announcements{" "}
-              {announcements.length > 0 && (
-                <span title="Published posts only">{announcements.length}</span>
-              )}
-            </h2>
-            {!announcements.length && (
-              <BulletinEmpty
-                kind="announcements"
-                copy="Cluster updates will appear here when published."
-                canAdd={canAdd}
-              />
-            )}
-            {[...announcements]
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .map((a) => (
-                <article className="record" id={"post-" + a.id} key={a.id}>
-                  <Stamp value={a.date} />
-                  <div>
-                    <h3>
-                      {a.important && (
-                        <span className="dot" title="Important">
-                          <span className="sr-only">Important. </span>
-                        </span>
-                      )}
-                      {a.title}
-                    </h3>
-                    <p>{a.description}</p>
-                  </div>
-                </article>
-              ))}
-          </section>
-          <Events events={events} now={now} canAdd={canAdd} />
-        </div>
       </section>
       <HomeReport
         data={data}

@@ -7,7 +7,10 @@ export const gatheringStatuses = {
   disrupted: "Disrupted",
 };
 
-export const gatheringKinds = { event: "Event", special: "Special gathering" };
+export const gatheringKinds = {
+  event: "Gathering",
+  special: "Special gathering",
+};
 
 export const needsGatheringReason = (event) =>
   ["skipped", "cancelled", "disrupted"].includes(event.gathering_status);

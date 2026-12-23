@@ -21,8 +21,7 @@ const sections = {
   overview: "Overview",
   roster: "Roster",
   goals: "Goals",
-  announcements: "Announcements",
-  events: "Events",
+  events: "Gatherings",
   lessons: "Lessons",
   materials: "Materials",
   library: "Library",
@@ -80,6 +79,7 @@ export default async function Admin({ params, searchParams }) {
   const { path = [] } = await params;
   const key = path[0] || "overview";
   const unified = libraryEnabled();
+  if (key === "announcements") redirect("/admin");
   if (unified && ["lessons", "materials"].includes(key)) {
     const kind = key === "lessons" ? "lesson" : "material";
     if (path[1] === "new") redirect("/admin/library/new?kind=" + kind);
@@ -95,7 +95,8 @@ export default async function Admin({ params, searchParams }) {
     !admin &&
     (["activity", "goals"].includes(key) ||
       (key === "roster" &&
-        (["new", "bulk", "edit"].includes(path[1]) || path.length > 2)))
+        (["new", "bulk", "edit", "baseline"].includes(path[1]) ||
+          path.length > 2)))
   )
     redirect("/admin?denied=1");
   if (

@@ -5,8 +5,7 @@ import { viewerDatabase, fixture } from "./content";
 export const tables = {
   people: "Roster",
   level_history: "Level history",
-  announcements: "Announcements",
-  events: "Events",
+  events: "Gatherings",
   lessons: "Lessons",
   materials: "Materials",
   photos: "Photos",
@@ -14,10 +13,9 @@ export const tables = {
 };
 export const needs = {
   people: "Active people without a level",
-  events: "Upcoming events without a location",
+  events: "Upcoming gatherings without a place",
   lessons: "Lessons without a link or file",
   materials: "Materials without a category",
-  announcements: "Unpublished announcements",
 };
 export async function overview(user) {
   if (!["Admin", "Editor"].includes(user?.role)) throw Error("Forbidden");
@@ -89,8 +87,6 @@ export async function overview(user) {
       lessons:
         d.lessons?.filter((l) => !l.link_url && !l.storage_path).length || 0,
       materials: d.materials?.filter((m) => !m.category?.trim()).length || 0,
-      announcements:
-        d.announcements?.filter((a) => a.is_published === false).length || 0,
     },
   };
 }

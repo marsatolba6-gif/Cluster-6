@@ -1,18 +1,10 @@
 export const contentFields = {
-  announcements: [
-    ["title", "Title", "text", true, 160],
-    ["body", "Announcement", "textarea", true, 8000],
-    ["date", "Display date", "date", true],
-    ["is_important", "Mark important", "checkbox"],
-    ["is_published", "Publish", "checkbox"],
-    ["publish_at", "Publish on (optional, Manila time)", "datetime-local"],
-  ],
   events: [
     ["title", "Title", "text", true, 160],
     ["date", "Date", "date", true],
     ["start_time", "Start time (Manila)", "time", true],
     ["ends_at", "End date and time (optional, Manila)", "datetime-local"],
-    ["location", "Location", "text", true, 240],
+    ["location", "Place", "text", true, 240],
     ["description", "Description", "textarea", false, 8000],
   ],
   lessons: [
@@ -28,7 +20,7 @@ export const contentFields = {
     ["category", "Category", "text", true, 100],
   ],
   photos: [
-    ["event_title", "Event title", "text", true, 160],
+    ["event_title", "Gathering title", "text", true, 160],
     ["caption", "Caption", "textarea", false, 1200],
     ["alt_text", "Image description for accessibility", "text", false, 240],
     ["taken_on", "Date taken", "date"],

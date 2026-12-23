@@ -29,7 +29,7 @@ const captions = [
   [
     "New people this year",
     "By roster start date",
-    "Counts On roster since dates during the selected year, including people later archived. Older records use their Manila creation date when no roster date is set.",
+    "Counts On roster since dates during the selected year, excluding the first import once a baseline is set. Older records use their Manila creation date when no roster date is set.",
   ],
   [
     "Moved up this year",
@@ -47,7 +47,7 @@ const captions = [
     "Counts materials created during the selected year, regardless of downloads or revisions.",
   ],
   [
-    "Events held",
+    "Gatherings held",
     "Gatherings marked held",
     "Counts gatherings marked held in the selected year. Attendance is recorded separately.",
   ],
@@ -69,11 +69,11 @@ function Latest({ label, item }) {
   );
 }
 
-function Seasons({ report }) {
+function Seasons({ report, index }) {
   return (
     <section className="story" id="seasons" aria-label="Seasons">
       <Heading
-        index="07"
+        index={index}
         label={"Seasons / " + report.year}
         copy="Each quarter holds its own part of the cluster’s record."
       >
@@ -172,25 +172,11 @@ function GrowthNotes({ notes, year }) {
 }
 
 function Standout({ record, event, now }) {
-  if (!record && !event)
-    return (
-      <section className="story" id="standout" aria-label="Standout moment">
-        <Heading index="06" label="Up next">
-          The next time we meet
-        </Heading>
-        <div className="moment moment-empty">
-          <strong className="unreported" aria-hidden="true">
-            00
-          </strong>
-          <p className="empty">
-            The next gathering will appear here once scheduled.
-          </p>
-        </div>
-      </section>
-    );
+  if (!record && !event) return null;
+  if (event) record = null;
   return (
     <section className="story" id="standout" aria-label="Standout moment">
-      <Heading index="06" label={record ? "Standout moment" : "Up next"}>
+      <Heading index="05" label={record ? "Standout moment" : "Up next"}>
         {record ? "A closer look at the record" : "Mark the date."}
       </Heading>
       <div className="moment">
@@ -215,7 +201,8 @@ function Standout({ record, event, now }) {
                   : "")
               : date(event.start, { hour: "numeric", minute: "2-digit" }) +
                 " PHT · " +
-                (event.location || "Location pending")}
+                (event.location || "Place pending") +
+                " · Attendance unreported"}
           </p>
         </div>
         {record ? (
@@ -244,11 +231,13 @@ function Standout({ record, event, now }) {
 }
 
 export default function HomeReport({ data: r, levels, counts, now }) {
+  const seasonsIndex = r.standout || r.next ? 6 : 5;
+  const index = (offset) => String(seasonsIndex + offset).padStart(2, "0");
   return (
     <>
       <section className="story" id="ladder">
         <Heading
-          index="03"
+          index="02"
           label="Growth ladder"
           copy="The ladder shows where people are serving across five leadership levels."
           href="/data"
@@ -264,12 +253,20 @@ export default function HomeReport({ data: r, levels, counts, now }) {
         />
         <div className="growth-over-time" id="growth-over-time">
           <ArchiveChart key={r.year} points={r.growth} year={r.year} />
+          {r.baseline && (
+            <p className="fine" id="roster-baseline">
+              <strong>Roster baseline: {date(r.baseline.date)}</strong>
+              {" · "}
+              {r.baseline.count} people in the first import. They count as the
+              starting roster and are excluded from New people totals.
+            </p>
+          )}
           <GrowthNotes notes={r.growthNotes} year={r.year} />
         </div>
       </section>
       <section className="story" id="year-in-numbers">
         <Heading
-          index="05"
+          index="04"
           label={"The year in numbers / " + r.year}
           copy="Here’s what the cluster put on record this year."
         >
@@ -309,13 +306,13 @@ export default function HomeReport({ data: r, levels, counts, now }) {
         )}
       </section>
       <Standout record={r.standout} event={r.next} now={now} />
-      <Seasons report={r} />
-      <Milestones records={r.milestones} year={r.year} />
-      <Shortcuts counts={counts} />
+      <Seasons report={r} index={index(0)} />
+      <Milestones records={r.milestones} year={r.year} index={index(1)} />
+      <Shortcuts counts={counts} index={index(2)} />
       {(r.lesson || r.material) && (
         <section className="story" id="from-the-library">
           <Heading
-            index="10"
+            index={index(3)}
             label="From the library"
             copy="Recent additions to the library."
           >

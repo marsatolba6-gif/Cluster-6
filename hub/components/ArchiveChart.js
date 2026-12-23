@@ -29,7 +29,10 @@ function segments(points, field, x, y) {
 }
 
 function recordsLine(point, showMoves) {
-  const label = monthName(point.month);
+  const label = point.baseline
+    ? (point.carried ? "Opening roster · " : "Roster baseline · ") +
+      date(point.through)
+    : monthName(point.month);
   if (point.people == null) return label + " · Unreported";
   return (
     label +
@@ -52,15 +55,16 @@ export default function ArchiveChart({ points, year }) {
   const [pointIndex, selectPoint] = useState(null);
   const viewId = useId();
   const available = points.filter((point) => point.people != null);
-  if (available.length < 3)
+  if (available.length < 3 && !available.some((point) => point.baseline))
     return (
       <div className="archive-chart">
         <div className="report-heading">
-          <EditorialLabel index="04">Growth over time / {year}</EditorialLabel>
+          <EditorialLabel index="03">Growth over time / {year}</EditorialLabel>
           <h2>How the roster took shape</h2>
         </div>
         <ChartScaffold>
-          At least three months with roster records are needed.
+          The chart appears once a baseline is set for this year or three months
+          have roster records.
         </ChartScaffold>
       </div>
     );
@@ -73,17 +77,17 @@ export default function ArchiveChart({ points, year }) {
   );
   const tickStep = Math.max(1, Math.ceil(peak / 4));
   const max = tickStep * 4;
-  const x = (index) =>
-    left + (index * (chartWidth - left - right)) / (points.length - 1);
+  const intervals = Math.max(1, points.length - 1);
+  const x = (index) => left + (index * (chartWidth - left - right)) / intervals;
   const y = (n) => top + plotHeight * (1 - n / max);
   const series = showMoves ? ["people", "moves"] : ["people"];
   const point =
-    points[pointIndex ?? points.findLastIndex((item) => item.people != null)];
+    points[pointIndex ?? -1] ?? points.findLast((item) => item.people != null);
 
   return (
     <figure className="archive-chart">
       <div className="report-heading">
-        <EditorialLabel index="04">Growth over time / {year}</EditorialLabel>
+        <EditorialLabel index="03">Growth over time / {year}</EditorialLabel>
         <h2>How the roster took shape</h2>
       </div>
       <div className="archive-chart-controls">
@@ -116,7 +120,9 @@ export default function ArchiveChart({ points, year }) {
         {list ? (
           <ol className="chart-records">
             {points.map((item) => (
-              <li key={item.month}>{recordsLine(item, showMoves)}</li>
+              <li key={item.baseline ? "baseline" : item.month}>
+                {recordsLine(item, showMoves)}
+              </li>
             ))}
           </ol>
         ) : (
@@ -155,7 +161,7 @@ export default function ArchiveChart({ points, year }) {
                       (item, index) =>
                         item[field] != null && (
                           <circle
-                            key={item.month}
+                            key={item.baseline ? "baseline" : item.month}
                             cx={x(index)}
                             cy={y(item[field])}
                             r={point === item ? 6 : 4}
@@ -166,7 +172,7 @@ export default function ArchiveChart({ points, year }) {
                 ))}
                 {points.map((item, index) => (
                   <g
-                    key={item.month}
+                    key={item.baseline ? "baseline" : item.month}
                     className={index % 2 ? "minor-month" : undefined}
                   >
                     {item.people == null && (
@@ -184,7 +190,9 @@ export default function ArchiveChart({ points, year }) {
                       y={chartHeight - 18}
                       textAnchor="middle"
                     >
-                      {date(item.month + "-01", { month: "short" })}
+                      {item.baseline
+                        ? "Start"
+                        : date(item.month + "-01", { month: "short" })}
                     </text>
                   </g>
                 ))}
@@ -196,16 +204,14 @@ export default function ArchiveChart({ points, year }) {
               >
                 {points.map((item, index) => (
                   <button
-                    key={item.month}
+                    key={item.baseline ? "baseline" : item.month}
                     type="button"
                     aria-label={recordsLine(item, showMoves)}
                     aria-pressed={point === item}
                     style={{
                       left: (x(index) / chartWidth) * 100 + "%",
                       width:
-                        ((chartWidth - left - right) /
-                          chartWidth /
-                          (points.length - 1)) *
+                        ((chartWidth - left - right) / chartWidth / intervals) *
                           100 +
                         "%",
                     }}
@@ -225,9 +231,10 @@ export default function ArchiveChart({ points, year }) {
         )}
       </div>
       <figcaption>
-        People on record counts cumulative joins by On roster since, including
-        people later archived. A month is shown when a join or effective level
-        change is on file. Unreported months stay blank in the chart.
+        People on record starts with the baseline where available, then counts
+        other roster joins by On roster since, including people later archived.
+        A month is shown when a join or effective level change is on file.
+        Unreported months stay blank in the chart.
         {movesAvailable &&
           " The optional series counts upward level moves in the selected year, including repeat moves."}
       </figcaption>

@@ -2,7 +2,7 @@ import { site } from "../config/site";
 
 export const archiveTitle = site.name + " Leadership Hub";
 export const archiveDescription =
-  "Follow the Cluster 6 leadership year through roster records, gatherings, lessons and shared resources.";
+  "Explore Cluster 6’s roster baseline, leadership growth, gatherings and shared resources.";
 
 export const brandAssets = {
   share: "/brand/share.png",
