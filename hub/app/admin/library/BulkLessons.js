@@ -261,190 +261,206 @@ export default function BulkLessons({ series, today }) {
             ×
           </button>
         </div>
-        <p className="folder-meta">
-          {series.title}
-          {!series.published && " · Private until the series is published"}
-        </p>
-        <fieldset disabled={busy || started}>
-          <legend className="sr-only">Lesson sources</legend>
-          {!started && (
-            <>
-              <div className="series-bulk-switch">
-                <button
-                  type="button"
-                  aria-pressed={mode === "files"}
-                  onClick={() => switchMode("files")}
-                >
-                  Files
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={mode === "links"}
-                  onClick={() => switchMode("links")}
-                >
-                  Paste links
-                </button>
-              </div>
-              {mode === "files" ? (
-                <label
-                  className="series-bulk-drop"
-                  data-active={dragOver}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    if (!busy) setDragOver(true);
-                  }}
-                  onDragLeave={() => setDragOver(false)}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    setDragOver(false);
-                    if (!busy) chooseFiles(event.dataTransfer.files);
-                  }}
-                >
-                  <span>Drop files or tap to choose (PPTX, PDF)</span>
-                  <input
-                    type="file"
-                    className="sr-only"
-                    multiple
-                    accept={lessonAccept}
-                    onChange={(event) => {
-                      chooseFiles(event.target.files);
-                      event.target.value = "";
+        <div className="folder-upload-body">
+          <p className="folder-meta">
+            {series.title}
+            {!series.published && " · Private until the series is published"}
+          </p>
+          <fieldset disabled={busy || started}>
+            <legend className="sr-only">Lesson sources</legend>
+            {!started && (
+              <>
+                <div className="series-bulk-switch">
+                  <button
+                    type="button"
+                    aria-pressed={mode === "files"}
+                    onClick={() => switchMode("files")}
+                  >
+                    Files
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={mode === "links"}
+                    onClick={() => switchMode("links")}
+                  >
+                    Paste links
+                  </button>
+                </div>
+                {mode === "files" ? (
+                  <label
+                    className="series-bulk-drop"
+                    data-active={dragOver}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      if (!busy) setDragOver(true);
                     }}
-                  />
-                </label>
-              ) : (
-                <label>
-                  One HTTPS link per line. Add a title with{" "}
-                  <code>Title | link</code>.
-                  <textarea
-                    rows={4}
-                    value={links}
-                    onChange={(event) => {
-                      setLinks(event.target.value);
-                      setDraft(
-                        draftLinks(event.target.value, today, series.nextOrder),
-                      );
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setDragOver(false);
+                      if (!busy) chooseFiles(event.dataTransfer.files);
                     }}
-                  />
-                </label>
-              )}
-              {warnings.length > 0 && (
-                <details open>
-                  <summary>
-                    {warnings.length} files or links skipped or flagged
-                  </summary>
-                  <ul>
-                    {warnings.map((warning, index) => (
-                      <li key={index}>{warning}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </>
-          )}
-          <ol className="series-bulk-rows">
-            {rows.map((row, index) => {
-              const number = series.nextOrder + index;
-              const status = progress[row.id] || {};
-              const total = (row.file?.size || 0) + (row.preview?.size || 0);
-              const loaded =
-                (status.file || 0) * (row.file?.size || 0) +
-                (status.preview || 0) * (row.preview?.size || 0);
-              const percent =
-                status.status === "Saved"
-                  ? 100
-                  : total
-                    ? Math.min(99, loaded / total)
-                    : 0;
-              return (
-                <li key={row.id}>
-                  <div className="folder-upload-row">
-                    <span>{number}</span>
+                  >
+                    <span>Drop files or tap to choose (PPTX, PDF)</span>
                     <input
-                      aria-label={"Title for lesson " + number}
-                      required
-                      maxLength={180}
-                      value={row.title}
-                      onChange={(event) =>
-                        patch(row.id, { title: event.target.value })
-                      }
+                      type="file"
+                      className="sr-only"
+                      multiple
+                      accept={lessonAccept}
+                      onChange={(event) => {
+                        chooseFiles(event.target.files);
+                        event.target.value = "";
+                      }}
                     />
-                    <input
-                      type="date"
-                      aria-label={"Date for lesson " + number}
-                      required
-                      value={row.date}
-                      onChange={(event) =>
-                        patch(row.id, { date: event.target.value })
-                      }
+                  </label>
+                ) : (
+                  <label>
+                    One HTTPS link per line. Add a title with{" "}
+                    <code>Title | link</code>.
+                    <textarea
+                      rows={4}
+                      value={links}
+                      onChange={(event) => {
+                        setLinks(event.target.value);
+                        setDraft(
+                          draftLinks(
+                            event.target.value,
+                            today,
+                            series.nextOrder,
+                          ),
+                        );
+                      }}
                     />
-                    {row.preview && (
-                      <span className="folder-meta" title="PDF preview paired">
-                        PDF ✓
-                      </span>
-                    )}
-                    {!started && (
-                      <button
-                        type="button"
-                        aria-label={"Remove lesson " + number}
-                        onClick={() =>
-                          setRows((previous) =>
-                            previous.filter((entry) => entry.id !== row.id),
-                          )
+                  </label>
+                )}
+                {!rows.length && !warnings.length && !busy && (
+                  <p className="folder-meta">
+                    {mode === "files"
+                      ? "No files chosen yet."
+                      : "No links added yet."}
+                  </p>
+                )}
+                {warnings.length > 0 && (
+                  <details open>
+                    <summary>
+                      {warnings.length} files or links skipped or flagged
+                    </summary>
+                    <ul>
+                      {warnings.map((warning, index) => (
+                        <li key={index}>{warning}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </>
+            )}
+            <ol className="series-bulk-rows">
+              {rows.map((row, index) => {
+                const number = series.nextOrder + index;
+                const status = progress[row.id] || {};
+                const total = (row.file?.size || 0) + (row.preview?.size || 0);
+                const loaded =
+                  (status.file || 0) * (row.file?.size || 0) +
+                  (status.preview || 0) * (row.preview?.size || 0);
+                const percent =
+                  status.status === "Saved"
+                    ? 100
+                    : total
+                      ? Math.min(99, loaded / total)
+                      : 0;
+                return (
+                  <li key={row.id}>
+                    <div className="folder-upload-row">
+                      <span>{number}</span>
+                      <input
+                        aria-label={"Title for lesson " + number}
+                        required
+                        maxLength={180}
+                        value={row.title}
+                        onChange={(event) =>
+                          patch(row.id, { title: event.target.value })
                         }
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                  {started && (
-                    <>
-                      <progress
-                        aria-label={"Progress for lesson " + number}
-                        max={100}
-                        value={percent}
                       />
-                      <span className="folder-meta">
-                        {status.status || "Waiting"}
-                      </span>
-                      {status.error && (
-                        <p className="series-bulk-error">{status.error}</p>
+                      <input
+                        type="date"
+                        aria-label={"Date for lesson " + number}
+                        required
+                        value={row.date}
+                        onChange={(event) =>
+                          patch(row.id, { date: event.target.value })
+                        }
+                      />
+                      {row.preview && (
+                        <span
+                          className="folder-meta"
+                          title="PDF preview paired"
+                        >
+                          PDF ✓
+                        </span>
                       )}
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          {!started && (
-            <details className="series-admin-panel">
-              <summary>More options</summary>
-              <label>
-                Weekly dates starting from…
-                <input
-                  type="date"
-                  value={start}
-                  onChange={(event) => setStart(event.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                disabled={!rows.length}
-                onClick={applyDates}
-              >
-                Apply weekly dates
-              </button>
-              <label>
-                Speaker
-                <input
-                  value={speaker}
-                  maxLength={120}
-                  onChange={(event) => setSpeaker(event.target.value)}
-                />
-              </label>
-            </details>
-          )}
-        </fieldset>
+                      {!started && (
+                        <button
+                          type="button"
+                          aria-label={"Remove lesson " + number}
+                          onClick={() =>
+                            setRows((previous) =>
+                              previous.filter((entry) => entry.id !== row.id),
+                            )
+                          }
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                    {started && (
+                      <>
+                        <progress
+                          aria-label={"Progress for lesson " + number}
+                          max={100}
+                          value={percent}
+                        />
+                        <span className="folder-meta">
+                          {status.status || "Waiting"}
+                        </span>
+                        {status.error && (
+                          <p className="series-bulk-error">{status.error}</p>
+                        )}
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            {!started && (
+              <details className="series-admin-panel">
+                <summary>More options</summary>
+                <label>
+                  Weekly dates starting from…
+                  <input
+                    type="date"
+                    value={start}
+                    onChange={(event) => setStart(event.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={!rows.length}
+                  onClick={applyDates}
+                >
+                  Apply weekly dates
+                </button>
+                <label>
+                  Speaker
+                  <input
+                    value={speaker}
+                    maxLength={120}
+                    onChange={(event) => setSpeaker(event.target.value)}
+                  />
+                </label>
+              </details>
+            )}
+          </fieldset>
+        </div>
         <div className="series-bulk-actions">
           {failure && <p role="alert">{failure}</p>}
           {started && (

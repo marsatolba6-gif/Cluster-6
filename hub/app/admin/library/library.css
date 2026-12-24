@@ -472,3 +472,109 @@
   outline: 2px solid var(--accent-text);
   outline-offset: 3px;
 }
+
+.folder-action-sheet {
+  inset: auto 0 auto auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(18rem, 100vw - 24px);
+  max-height: 65vh;
+  overflow-y: auto;
+  color: var(--text);
+}
+.folder-action-head {
+  display: none;
+}
+.folder-chevron {
+  min-width: 44px;
+  justify-content: center;
+}
+.folder-row-menu > button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.folder-upload-body {
+  min-width: 0;
+}
+.folder-upload-body > .folder-meta {
+  margin-block: 4px 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  html:has(.folder-action-sheet:modal, .folder-upload-sheet:modal) {
+    overflow: hidden;
+  }
+  .folder-row {
+    gap: 4px 6px;
+  }
+  .folder-action-sheet:modal {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 85dvh;
+    padding: 8px max(16px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  .folder-action-sheet::backdrop {
+    background: rgb(0 0 0 / 0.65);
+  }
+  .folder-action-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: var(--rule);
+  }
+  .folder-action-head strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .folder-action-sheet > :is(a, button) {
+    min-height: 44px;
+  }
+  .folder-upload-sheet {
+    padding: 0;
+    overflow: hidden;
+  }
+  .folder-upload-sheet .series-bulk {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .folder-upload-sheet .folder-dialog-head {
+    padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+    border-bottom: var(--rule);
+  }
+  .folder-upload-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 16px;
+  }
+  .folder-upload-sheet .series-bulk-actions {
+    position: static;
+    display: grid;
+    padding: 8px 16px max(10px, env(safe-area-inset-bottom));
+  }
+  .folder-upload-sheet .series-bulk-actions button {
+    width: 100%;
+  }
+  .folder-upload-row input[type="date"] {
+    grid-row: 2;
+  }
+  .folder-upload-row .folder-meta {
+    grid-column: 3;
+    grid-row: 2;
+    white-space: nowrap;
+  }
+  .folder-upload-sheet :is(textarea, input:not([type="file"])) {
+    font-size: 16px;
+  }
+  .folder-upload-sheet textarea {
+    min-height: 44px;
+  }
+}

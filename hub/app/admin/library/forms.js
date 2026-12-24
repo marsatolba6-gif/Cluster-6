@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import LibraryPreview from "../../../components/LibraryPreview";
 import { maxLibraryUpload } from "../../../lib/library-config.mjs";
 
@@ -317,6 +317,9 @@ export function LibraryActions({
   const router = useRouter();
   const dialog = useRef(null);
   const menu = useRef(null);
+  const menuButton = useRef(null);
+  const menuId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
   const picker = useRef(null);
   const confirm = useRef(null);
   const [file, setFile] = useState(null);
@@ -327,15 +330,42 @@ export function LibraryActions({
   const [error, setError] = useState("");
   const lock = useRef(false);
   useEffect(() => {
+    if (!menuOpen) return;
+    const mobile = window.matchMedia("(max-width: 40rem)");
     function clickAway(event) {
-      if (menu.current && !menu.current.contains(event.target))
-        menu.current.open = false;
+      if (
+        !mobile.matches &&
+        !menu.current?.contains(event.target) &&
+        !menuButton.current?.contains(event.target)
+      )
+        menu.current?.close();
+    }
+    function viewportChanged() {
+      menu.current?.close();
+      menuButton.current?.focus();
     }
     document.addEventListener("pointerdown", clickAway);
-    return () => document.removeEventListener("pointerdown", clickAway);
-  }, []);
+    mobile.addEventListener("change", viewportChanged);
+    return () => {
+      document.removeEventListener("pointerdown", clickAway);
+      mobile.removeEventListener("change", viewportChanged);
+    };
+  }, [menuOpen]);
+
   function closeMenu() {
-    if (menu.current) menu.current.open = false;
+    menu.current?.close();
+    menuButton.current?.focus();
+  }
+
+  function toggleMenu() {
+    const popup = menu.current;
+    if (popup.open) {
+      closeMenu();
+      return;
+    }
+    if (window.matchMedia("(max-width: 40rem)").matches) popup.showModal();
+    else popup.show();
+    setMenuOpen(true);
   }
   async function run(action, extra) {
     if (lock.current) return;
@@ -384,19 +414,60 @@ export function LibraryActions({
           Undo delete
         </button>
       ) : (
-        <details
-          className="folder-row-menu"
-          ref={menu}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
+        <div className="folder-row-menu">
+          <button
+            type="button"
+            ref={menuButton}
+            aria-label={"Actions for " + item.title}
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={toggleMenu}
+          >
+            ⋯
+          </button>
+          <dialog
+            className="folder-menu folder-action-sheet"
+            id={menuId}
+            ref={menu}
+            aria-label={"Actions for " + item.title}
+            onClose={() => setMenuOpen(false)}
+            onCancel={(event) => {
+              event.preventDefault();
               closeMenu();
-              menu.current.querySelector("summary").focus();
-            }
-          }}
-        >
-          <summary aria-label={"Actions for " + item.title}>⋯</summary>
-          <div className="folder-menu">
-            <Link href={"/admin/library/" + item.id + "/edit"}>Edit</Link>
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                closeMenu();
+              }
+            }}
+            onClick={(event) => {
+              if (
+                event.target === event.currentTarget &&
+                event.currentTarget.matches(":modal")
+              ) {
+                const rect = event.currentTarget.getBoundingClientRect();
+                if (event.clientY < rect.top) closeMenu();
+              }
+            }}
+          >
+            <div className="folder-action-head">
+              <strong>{item.title}</strong>
+              <button
+                type="button"
+                aria-label="Close actions"
+                onClick={closeMenu}
+              >
+                ×
+              </button>
+            </div>
+            <Link
+              href={"/admin/library/" + item.id + "/edit"}
+              onClick={closeMenu}
+            >
+              Edit
+            </Link>
             {preview && (
               <button disabled={busy} onClick={() => execute("preview")}>
                 Preview
@@ -435,7 +506,13 @@ export function LibraryActions({
               {item.is_published ? "Unpublish" : "Publish"}
             </button>
             {folder ? (
-              <button disabled={busy} onClick={() => open(confirm)}>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  confirm.current.dataset.task = "remove";
+                  open(confirm);
+                }}
+              >
                 Remove from series
               </button>
             ) : (
@@ -454,8 +531,8 @@ export function LibraryActions({
             >
               Delete
             </button>
-          </div>
-        </details>
+          </dialog>
+        </div>
       )}
       <dialog
         className="folder-dialog"

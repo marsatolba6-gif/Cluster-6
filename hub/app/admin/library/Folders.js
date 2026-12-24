@@ -233,6 +233,7 @@ export function LibraryHome({ items, series, saved, groupedCategory }) {
                 + Lesson
               </Link>
               <Link
+                className="folder-chevron"
                 href={folderHref(entry.id)}
                 aria-label={"Open " + entry.title}
               >
@@ -242,7 +243,11 @@ export function LibraryHome({ items, series, saved, groupedCategory }) {
           ))}
         </ul>
         {!folders.length && (
-          <p>{term ? "No matching series." : "No series yet."}</p>
+          <p>
+            {term
+              ? "No series match your search."
+              : "No series yet. Tap + Add, then New series."}
+          </p>
         )}
         {folders.length > folderLimit && (
           <button onClick={() => setFolderLimit(folderLimit + 20)}>
@@ -254,7 +259,11 @@ export function LibraryHome({ items, series, saved, groupedCategory }) {
         <h2>Single items</h2>
         <FolderItems items={singles.slice(0, limit)} series={series} />
         {!singles.length && (
-          <p>{term ? "No matching single items." : "No single items yet."}</p>
+          <p>
+            {term
+              ? "No single items match your search."
+              : "No single items yet. Tap + Add, then Single item."}
+          </p>
         )}
         {singles.length > limit && (
           <button onClick={() => setLimit(limit + 20)}>Show more items</button>
@@ -375,7 +384,9 @@ export function FolderItems({ items, series = [], folder }) {
             </li>
           ))}
       </ul>
-      {folder && !visible.length && <p>No lessons yet.</p>}
+      {folder && !visible.length && (
+        <p>No lessons yet. Tap + Add lessons to get started.</p>
+      )}
       {folder && visible.length > limit && (
         <button onClick={() => setLimit(limit + 20)}>Show more lessons</button>
       )}
