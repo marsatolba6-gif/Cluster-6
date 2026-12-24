@@ -5,7 +5,7 @@ import { pageMetadata } from "../../lib/site-metadata";
 
 export const metadata = pageMetadata(
   "About",
-  "How Cluster 6 records leadership growth, gatherings and shared resources.",
+  "How Cluster 6 records leadership growth and gatherings, and shares resources.",
   "/about",
 );
 
@@ -32,13 +32,16 @@ export default function About() {
           <h2 className="text-2xl">What the numbers mean</h2>
           <p>
             The roster counts active entries by role and assigned level. The
-            archive counts recorded starts, level changes, lessons, resources
-            and held gatherings in the dates shown, using Manila time. The
-            roster baseline records the opening group separately from new
-            people. Attendance is optional. A missing report is different from a
-            reported zero.
+            archive counts recorded starts, level changes and held gatherings in
+            the dates shown, using Manila time. The roster baseline records the
+            opening group separately from new people. Attendance is optional. A
+            missing report is different from a reported zero.
           </p>
         </section>
+        <p>
+          The Library is a shelf of lessons and materials for easy access. It is
+          not a record of what was taught or attended.
+        </p>
         <Link className="accent inline-flex min-h-11 items-center" href="/">
           ← Back to the Hub
         </Link>

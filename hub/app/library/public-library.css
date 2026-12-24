@@ -144,3 +144,9 @@
 .library-series-intro p {
   max-width: 65ch;
 }
+
+.public-library-start {
+  min-height: 44px;
+  color: var(--accent-text);
+  margin-block: 12px;
+}

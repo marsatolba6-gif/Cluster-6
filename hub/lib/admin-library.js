@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { manilaDay } from "./roster-input.mjs";
 import { seriesSlug } from "./series.mjs";
 import { viewerDatabase } from "./content";
 import {
@@ -237,19 +238,11 @@ async function verifyUpload(db, user, itemId, ticketId, slot) {
     throw Error("The stored file is not the selected file type.");
 }
 
-function validDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000"))
-    return false;
-  const date = new Date(value);
-  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
-}
-
 function itemFields(input, old) {
   const { kind, source } = input;
   const title = text(input.title);
   const description = text(input.description);
   const category = text(input.category);
-  const itemDate = text(input.itemDate);
   const speaker = kind === "lesson" ? text(input.speaker) || null : null;
   if (
     !["lesson", "material"].includes(kind) ||
@@ -259,11 +252,10 @@ function itemFields(input, old) {
     /[\r\n]/.test(description) ||
     !category ||
     category.length > 60 ||
-    (speaker?.length ?? 0) > 120 ||
-    !validDate(itemDate)
+    (speaker?.length ?? 0) > 120
   )
     throw Error(
-      "Enter a title, category, valid date, and a one-line description up to 140 characters.",
+      "Enter a title, category, and a one-line description up to 140 characters.",
     );
   const file = source === "upload" ? old?.storage_path : null;
   const link = source === "upload" ? null : libraryLink(input.url);
@@ -283,7 +275,7 @@ function itemFields(input, old) {
     title,
     description,
     category,
-    item_date: itemDate,
+    item_date: old?.item_date ?? manilaDay(),
     speaker,
     source_type: link?.type ?? "upload",
     source_url: link?.url ?? null,

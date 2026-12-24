@@ -12,15 +12,15 @@ import LibraryDeepLink from "../../components/LibraryDeepLink";
 import {
   normalizeLibraryText as normalize,
   seriesHref,
-  seriesStats,
+  seriesCountLabel,
 } from "../../lib/series.mjs";
-import { SectionHero, date } from "../../components/ui";
+import { SectionHero } from "../../components/ui";
 import "../../components/library.css";
 import "./public-library.css";
 
 export const metadata = pageMetadata(
   "Library",
-  "Browse Cluster 6 teaching notes, guides, and shared resources.",
+  "Browse the Cluster 6 shelf of lessons, guides and shared materials.",
   "/library",
 );
 
@@ -94,13 +94,7 @@ export default async function Page({ searchParams }) {
   });
   const shown = eligible
     .filter((item) => (term ? matches(item) : !item.seriesId))
-    .sort(
-      (a, b) =>
-        Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
-        b.itemDate.localeCompare(a.itemDate) ||
-        a.title.localeCompare(b.title) ||
-        a.id.localeCompare(b.id),
-    );
+    .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 
   const adding =
     !items.length &&
@@ -167,7 +161,7 @@ export default async function Page({ searchParams }) {
           <h2>Series</h2>
           <ul className="public-library-list">
             {shownSeries.map((entry) => {
-              const stats = seriesStats(grouped.get(entry.id) ?? []);
+              const count = seriesCountLabel(grouped.get(entry.id) ?? []);
               return (
                 <li key={entry.id}>
                   <Link
@@ -190,14 +184,7 @@ export default async function Page({ searchParams }) {
                     <div className="library-row-text">
                       <h2>{entry.title}</h2>
                       <div className="library-row-meta">
-                        <span>{stats.count || "No published items"}</span>
-                        {stats.first && (
-                          <span>
-                            {date(stats.first)}
-                            {stats.last !== stats.first &&
-                              " – " + date(stats.last)}
-                          </span>
-                        )}
+                        <span>{count || "No published items"}</span>
                         {entry.speaker && <span>{entry.speaker}</span>}
                       </div>
                     </div>
@@ -213,7 +200,7 @@ export default async function Page({ searchParams }) {
       )}
       {shown.length > 0 && (
         <section className="library-section">
-          <h2>{term ? "Matching items" : "Standalone"}</h2>
+          <h2>{term ? "Matching items" : "Single items"}</h2>
           <ul className="public-library-list">
             {shown.map((item) => (
               <LibraryRow

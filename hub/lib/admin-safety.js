@@ -23,7 +23,6 @@ export const qualityChecks = [
     "roster?status=all",
   ],
   ["missing_event_location", "Gatherings without a place", "events"],
-  ["missing_lesson_leader", "Lessons without a leader", "lessons"],
   ["missing_material_category", "Materials without a category", "materials"],
   ["missing_photo_caption", "Photos without a caption", "photos"],
   ["future_photos", "Photos with a future date taken", "photos"],

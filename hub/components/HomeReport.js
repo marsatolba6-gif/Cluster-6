@@ -37,38 +37,12 @@ const captions = [
     "Each person with an upward move during the selected year counts once, even if later archived. First assignments are excluded.",
   ],
   [
-    "Lessons held",
-    "By date · delivery unverified",
-    "Counts dated lessons through the end of the reporting window. A date alone does not confirm that a session took place or who attended.",
-  ],
-  [
-    "Materials added",
-    "Added to the library",
-    "Counts materials created during the selected year, regardless of downloads or revisions.",
-  ],
-  [
     "Gatherings held",
     "Gatherings marked held",
     "Counts gatherings marked held in the selected year. Attendance is recorded separately.",
   ],
 ];
 const quarters = ["Jan – Mar", "Apr – Jun", "Jul – Sep", "Oct – Dec"];
-function Latest({ label, item }) {
-  if (!item) return null;
-  const when = item.lesson_date || item.created_at;
-  return (
-    <div>
-      <div className="label">{label}</div>
-      <Link href={item.recordHref} className="accent">
-        {item.title} ↗
-      </Link>
-      <small>
-        {item.lesson_date ? "Lesson date" : "Added"} · {date(when)}
-      </small>
-    </div>
-  );
-}
-
 function Seasons({ report, index }) {
   return (
     <section className="story" id="seasons" aria-label="Seasons">
@@ -124,9 +98,8 @@ function Seasons({ report, index }) {
       </div>
       <p className="fine">
         Figures appear as quarter records are added. People are counted by
-        roster start date, including people later archived. Materials are
-        counted by date added, moves include repeat promotions, and gatherings
-        count when marked held.
+        roster start date, including people later archived. Moves include repeat
+        promotions. Gatherings count when marked held.
       </p>
       <SeasonComparison comparison={report.comparison} />
     </section>
@@ -230,7 +203,7 @@ function Standout({ record, event, now }) {
   );
 }
 
-export default function HomeReport({ data: r, levels, counts, now }) {
+export default function HomeReport({ data: r, levels, counts, recent, now }) {
   const seasonsIndex = r.standout || r.next ? 6 : 5;
   const index = (offset) => String(seasonsIndex + offset).padStart(2, "0");
   return (
@@ -309,19 +282,23 @@ export default function HomeReport({ data: r, levels, counts, now }) {
       <Seasons report={r} index={index(0)} />
       <Milestones records={r.milestones} year={r.year} index={index(1)} />
       <Shortcuts counts={counts} index={index(2)} />
-      {(r.lesson || r.material) && (
+      {recent.length > 0 && (
         <section className="story" id="from-the-library">
-          <Heading
-            index={index(3)}
-            label="From the library"
-            copy="Recent additions to the library."
-          >
-            Carry the work forward.
+          <Heading index={index(3)} label="Library">
+            Recently added
           </Heading>
-          <div className="latest">
-            <Latest item={r.lesson} label="Latest lesson" />
-            <Latest item={r.material} label="Latest material" />
-          </div>
+          <ul className="latest">
+            {recent.map((item) => (
+              <li key={item.id}>
+                <Link href={item.href} className="accent">
+                  {item.title} <span aria-hidden="true">↗</span>
+                </Link>
+                {item.series && (
+                  <span className="recent-series">{item.series}</span>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </>

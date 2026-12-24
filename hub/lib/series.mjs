@@ -17,11 +17,7 @@ export function seriesSlug(title) {
   );
 }
 
-export function seriesStats(items) {
-  const dates = items
-    .map((item) => item.itemDate)
-    .filter(Boolean)
-    .sort();
+export function seriesCountLabel(items) {
   const lessons = items.filter((item) => item.kind === "lesson").length;
   const materials = items.length - lessons;
   const count = [
@@ -30,7 +26,7 @@ export function seriesStats(items) {
   ]
     .filter(Boolean)
     .join(" · ");
-  return { count, first: dates[0], last: dates.at(-1) };
+  return count;
 }
 
 export const seriesItemOrder = (a, b) =>

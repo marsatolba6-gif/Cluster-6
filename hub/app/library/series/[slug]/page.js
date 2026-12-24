@@ -9,11 +9,14 @@ import { pageMetadata } from "../../../../lib/site-metadata";
 import {
   seriesHref,
   seriesItemOrder,
-  seriesStats,
+  seriesCountLabel,
 } from "../../../../lib/series.mjs";
 import LibraryRow from "../../../../components/LibraryRow";
-import { SeriesViewer } from "../../../../components/PublicLibraryActions";
-import { SectionHero, date } from "../../../../components/ui";
+import {
+  SeriesStart,
+  SeriesViewer,
+} from "../../../../components/PublicLibraryActions";
+import { SectionHero } from "../../../../components/ui";
 import "../../../../components/library.css";
 import "../../public-library.css";
 
@@ -38,7 +41,8 @@ export default async function SeriesPage({ params }) {
   const members = items
     .filter((item) => item.seriesId === entry.id)
     .sort(seriesItemOrder);
-  const { count, first, last } = seriesStats(members);
+  const count = seriesCountLabel(members);
+  const firstLesson = members.find((item) => item.kind === "lesson");
   return (
     <div className="library public-library">
       <Link className="action" href="/library">
@@ -61,15 +65,10 @@ export default async function SeriesPage({ params }) {
         <p className="library-row-meta">
           {entry.speaker && <span>{entry.speaker}</span>}
           <span>{count || "No published items"}</span>
-          {first && (
-            <span>
-              {date(first)}
-              {first !== last && " – " + date(last)}
-            </span>
-          )}
         </p>
       </div>
       <SeriesViewer items={members}>
+        {firstLesson && <SeriesStart id={firstLesson.id} />}
         <ol className="public-library-list">
           {members.map((item, index) => (
             <LibraryRow key={item.id} item={item} position={index + 1} />

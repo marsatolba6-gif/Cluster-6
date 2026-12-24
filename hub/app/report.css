@@ -102,7 +102,7 @@ footer a:hover {
   display: grid;
   gap: 22px;
 }
-.latest > div,
+.latest > li,
 .moment,
 footer {
   border-top: var(--rule);
@@ -166,7 +166,7 @@ footer a {
 }
 @media (min-width: 620px) {
   .latest {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .report-heading a {
     grid-column: 2;
@@ -484,7 +484,7 @@ details p {
 }
 @media (min-width: 1100px) {
   .year-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding-block: 24px;
   }
   .year-grid article {
@@ -680,10 +680,6 @@ details p {
   .chapters strong {
     font-size: clamp(23px, 7vw, 30px);
   }
-}
-.latest small {
-  display: block;
-  margin: 0;
 }
 .latest a {
   display: flex;
@@ -1293,4 +1289,22 @@ details p {
     border-inline-start: 0;
     border-top: 1px solid var(--accent-text);
   }
+}
+
+.latest {
+  list-style: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.latest li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.recent-series {
+  color: var(--text-muted);
+  border: var(--rule);
+  padding-inline: 7px;
+  font-size: 13px;
 }

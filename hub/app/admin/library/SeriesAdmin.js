@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminSeriesRecord, seriesMembers } from "../../../lib/admin-series";
-import { manilaDay } from "../../../lib/roster-input.mjs";
+import TidyTitles from "./TidyTitles";
 import { FolderDialog, FolderItems, FolderSummary, StatusDot } from "./Folders";
 import { DeleteSeriesForm, SeriesFields, SeriesForm } from "./SeriesForms";
 import BulkLessons from "./BulkLessons";
@@ -12,6 +12,7 @@ export async function SeriesAdmin({ id, upload, saved }) {
     seriesMembers(id),
   ]);
   if (!entry) notFound();
+  const lessons = items.filter((item) => item.kind === "lesson");
   const href = "/admin/library/series/" + id;
   return (
     <>
@@ -46,6 +47,13 @@ export async function SeriesAdmin({ id, upload, saved }) {
       <Link className="folder-primary" href={href + "?add=1"}>
         + Add lessons
       </Link>
+      {lessons.length > 0 && (
+        <TidyTitles
+          key={lessons.map((item) => item.content_version).join(",")}
+          series={entry}
+          lessons={lessons}
+        />
+      )}
       <FolderItems
         key={items.map((item) => item.id).join(",")}
         items={items}
@@ -61,7 +69,6 @@ export async function SeriesAdmin({ id, upload, saved }) {
             nextOrder:
               Math.max(0, ...items.map((item) => item.series_order)) + 1,
           }}
-          today={manilaDay()}
         />
       )}
     </>

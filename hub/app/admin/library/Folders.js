@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { date } from "../../../components/ui";
 import { libraryPreview } from "../../../lib/library-config.mjs";
-import { normalizeLibraryText, seriesStats } from "../../../lib/series.mjs";
+import {
+  normalizeLibraryText,
+  seriesCountLabel,
+} from "../../../lib/series.mjs";
 import { LibraryActions } from "./forms";
 import { SeriesForm } from "./SeriesForms";
 import { saveSeries } from "./series-action";
@@ -67,17 +70,7 @@ export function StatusDot({ published }) {
 }
 
 export function FolderSummary({ items }) {
-  const { count, first, last } = seriesStats(
-    items.map(({ kind, item_date }) => ({ kind, itemDate: item_date })),
-  );
-  const range =
-    first && (first === last ? date(first) : date(first) + " – " + date(last));
-  return (
-    <span>
-      {count || "0 lessons"}
-      {range && " · " + range}
-    </span>
-  );
+  return <span>{seriesCountLabel(items) || "0 lessons"}</span>;
 }
 
 function GroupBanner({ items, series, groupedCategory }) {
@@ -365,7 +358,11 @@ export function FolderItems({ items, series = [], folder }) {
                 <span className="folder-meta">
                   {!folder &&
                     (item.kind === "lesson" ? "Lesson · " : "Material · ")}
-                  <time dateTime={item.item_date}>{date(item.item_date)}</time>
+                  {item.created_at && (
+                    <time dateTime={item.created_at}>
+                      Added {date(item.created_at)}
+                    </time>
+                  )}
                 </span>
               </span>
               <StatusDot published={item.is_published} />

@@ -149,19 +149,19 @@ const libraryRows = cache(async () => {
   if (useUnifiedLibrary())
     return rows(
       "library_public_items",
-      "id,kind,title,description,category,item_date,speaker,source_type,source_url,storage_path,preview_path,thumb_path,mime_type,file_size_bytes,page_count,is_pinned,created_at,series_id,series_order",
+      "id,kind,title,description,category,speaker,source_type,source_url,storage_path,preview_path,thumb_path,mime_type,file_size_bytes,page_count,is_pinned,created_at,series_id,series_order",
       (q) =>
         q
           .eq("is_published", true)
           .is("deleted_at", null)
           .order("is_pinned", { ascending: false })
-          .order("item_date", { ascending: false }),
+          .order("title"),
     );
 
   const [lessons, materials] = await Promise.all([
     rows(
       "lessons",
-      "id,title,item_date:lesson_date,speaker:leader_name,description:summary,source_url:link_url,storage_path,created_at",
+      "id,title,speaker:leader_name,description:summary,source_url:link_url,storage_path,created_at",
     ),
     rows(
       "materials",
@@ -173,7 +173,6 @@ const libraryRows = cache(async () => {
     ...materials.map((row) => ({
       ...row,
       kind: "material",
-      item_date: manilaDay(row.created_at),
     })),
   ].map((row) => ({
     ...row,
@@ -211,7 +210,6 @@ export async function getPublicLibraryItems() {
       title: row.title,
       description: row.description,
       category: row.category,
-      itemDate: row.item_date,
       speaker: row.speaker,
       source: row.source_type,
       mime: row.mime_type,
@@ -377,37 +375,43 @@ export async function getBaselineCandidate(through) {
 }
 
 export async function getReportInputs() {
-  const [roster, records, baseline, series] = await Promise.all([
+  const [roster, baseline] = await Promise.all([
     getRosterReportInputs(),
-    libraryRows(),
     getRosterBaseline(),
+  ]);
+  return { ...roster, baseline };
+}
+
+export async function getLibraryShelf() {
+  const [records, series] = await Promise.all([
+    libraryRows(),
     getPublicSeries(),
   ]);
-  const lessons = [];
-  const materials = [];
   const seriesById = new Map(series.map((entry) => [entry.id, entry]));
-  for (const row of records) {
-    const group = seriesById.get(row.series_id);
-    const entry = {
-      id: row.id,
-      title: row.title,
-      created_at: row.created_at,
-      series: group ? { title: group.title, slug: group.slug } : null,
-      seriesOrder: row.series_order,
-      recordHref: group
-        ? seriesHref(group.slug) + "#" + row.kind + "-" + row.id
-        : libraryRecordHref(row.kind, row.id),
-    };
-    if (row.kind === "lesson")
-      lessons.push({ ...entry, lesson_date: row.item_date });
-    else materials.push(entry);
-  }
+  const recent = [...records]
+    .sort(
+      (a, b) =>
+        Date.parse(b.created_at) - Date.parse(a.created_at) ||
+        a.id.localeCompare(b.id),
+    )
+    .slice(0, 3)
+    .map((item) => {
+      const group = seriesById.get(item.series_id);
+      return {
+        id: item.id,
+        title: item.title,
+        series: group?.title,
+        href: group
+          ? seriesHref(group.slug) + "#" + item.kind + "-" + item.id
+          : libraryRecordHref(item.kind, item.id),
+      };
+    });
+  const lessons = records.filter((item) => item.kind === "lesson").length;
   return {
-    ...roster,
     lessons,
-    materials,
-    baseline,
+    materials: records.length - lessons,
     seriesCount: series.length,
+    recent,
   };
 }
 

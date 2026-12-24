@@ -459,9 +459,6 @@
   .folder-upload-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .folder-upload-row input[type="date"] {
-    grid-column: 2;
-  }
   .folder-upload-row button {
     grid-column: 3;
     grid-row: 1;
@@ -563,7 +560,8 @@
   .folder-upload-sheet .series-bulk-actions button {
     width: 100%;
   }
-  .folder-upload-row input[type="date"] {
+  .folder-upload-source {
+    grid-column: 2;
     grid-row: 2;
   }
   .folder-upload-row .folder-meta {
@@ -577,4 +575,28 @@
   .folder-upload-sheet textarea {
     min-height: 44px;
   }
+}
+
+.folder-upload-source {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.folder-tidy-table {
+  table-layout: fixed;
+  width: 100%;
+  margin-block: 12px;
+}
+.folder-tidy-table :is(th, td) {
+  padding: 8px 6px;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.folder-tidy-table input {
+  min-height: 44px;
 }

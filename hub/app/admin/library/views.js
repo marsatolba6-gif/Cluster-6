@@ -2,7 +2,6 @@ import { notFound, redirect } from "next/navigation";
 import { libraryCategories, libraryRecord } from "../../../lib/admin-library";
 import { adminLibraryItems, adminSeries } from "../../../lib/admin-series";
 import { demoEnabled } from "../../../lib/demo.mjs";
-import { manilaDay } from "../../../lib/roster-input.mjs";
 import { LibraryHome, NewSeriesForm } from "./Folders";
 import { LibraryForm } from "./forms";
 import { SeriesAdmin } from "./SeriesAdmin";
@@ -57,7 +56,6 @@ export async function AdminLibrary({ query, segments }) {
           initialKind={query.kind === "material" ? "material" : "lesson"}
           categories={categories}
           series={series.map(({ id, title }) => ({ id, title }))}
-          today={manilaDay()}
         />
       </>
     );

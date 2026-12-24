@@ -17,7 +17,7 @@ export function Shortcuts({ counts = [], index }) {
     {
       name: "Library",
       path: "/library",
-      copy: "Teaching notes and practical resources.",
+      copy: "Lessons and materials for easy access.",
       count:
         count(series, "series", "series") +
         " · " +
@@ -43,7 +43,7 @@ export function Shortcuts({ counts = [], index }) {
       <EditorialLabel index={index}>Chapter index</EditorialLabel>
       <h2>Inside the Hub</h2>
       <p className="chapter-intro">
-        Find the notes, resources and people behind the year.
+        Open the resource shelf, photos or roster.
       </p>
       {chapters.map(({ name, path, copy, count }, i) => (
         <Link key={name} href={path}>

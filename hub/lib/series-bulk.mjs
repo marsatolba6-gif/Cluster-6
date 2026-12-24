@@ -31,9 +31,8 @@ export function lessonName(name, seriesTitle) {
   };
 }
 
-const planned = (today, row) => ({
+const planned = (row) => ({
   id: crypto.randomUUID(),
-  date: today,
   ...row,
 });
 
@@ -52,7 +51,7 @@ export async function fileFingerprint(file) {
   ).join("");
 }
 
-export async function draftFiles(files, title, today) {
+export async function draftFiles(files, title) {
   const warnings = [];
   const known = new Map();
   const groups = new Map();
@@ -89,7 +88,7 @@ export async function draftFiles(files, title, today) {
       );
     for (const primary of preview ? decks : [...decks, ...pdfs]) {
       items.push(
-        planned(today, {
+        planned({
           ...lessonName(primary.file.name, title),
           ...primary,
           preview: primary === decks[0] ? preview?.file : null,
@@ -104,7 +103,7 @@ export async function draftFiles(files, title, today) {
   return { items, warnings };
 }
 
-export function draftLinks(text, today, startOrder) {
+export function draftLinks(text, startOrder) {
   const items = [],
     warnings = [],
     known = new Set();
@@ -123,31 +122,11 @@ export function draftLinks(text, today, startOrder) {
     }
     known.add(link.url);
     items.push(
-      planned(today, {
+      planned({
         title: title.slice(0, 180) || "Lesson " + (startOrder + items.length),
         url: link.url,
       }),
     );
   }
   return { items, warnings };
-}
-
-export function lessonDates(start, interval, weekday, count) {
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(start) ||
-    !Number.isInteger(interval) ||
-    interval < 1 ||
-    interval > 365
-  )
-    return [];
-  const first = new Date(start + "T00:00:00Z");
-  if (!Number.isFinite(+first) || first.toISOString().slice(0, 10) !== start)
-    return [];
-  const offset =
-    weekday === "" ? 0 : (Number(weekday) - first.getUTCDay() + 7) % 7;
-  return Array.from({ length: count }, (_, i) => {
-    const date = new Date(first);
-    date.setUTCDate(first.getUTCDate() + offset + i * interval);
-    return date.toISOString().slice(0, 10);
-  });
 }

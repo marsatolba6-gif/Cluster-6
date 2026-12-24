@@ -41,7 +41,7 @@ async function upload(id, slot, file) {
   return ticket;
 }
 
-export function LibraryForm({ item, categories, initialKind, today, series }) {
+export function LibraryForm({ item, categories, initialKind, series }) {
   const router = useRouter();
   const [kind, setKind] = useState(item?.kind || initialKind);
   const [source, setSource] = useState(
@@ -98,7 +98,6 @@ export function LibraryForm({ item, categories, initialKind, today, series }) {
         title: fields.get("title"),
         description: fields.get("description"),
         category: fields.get(newCategory ? "newCategory" : "category"),
-        itemDate: fields.get("itemDate"),
         speaker: fields.get("speaker"),
         url: fields.get("url"),
         fileTicket,
@@ -170,15 +169,6 @@ export function LibraryForm({ item, categories, initialKind, today, series }) {
               <input name="newCategory" required maxLength={60} />
             </label>
           )}
-          <label>
-            {kind === "lesson" ? "Lesson date" : "Date added"}
-            <input
-              type="date"
-              name="itemDate"
-              required
-              defaultValue={item?.item_date || today}
-            />
-          </label>
         </div>
         {kind === "lesson" && (
           <label>

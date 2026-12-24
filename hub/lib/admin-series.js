@@ -20,13 +20,10 @@ export function adminSeries() {
 }
 
 const itemFields =
-  "id,title,kind,category,item_date,is_published,is_pinned,series_id,series_order,source_type,source_url,storage_path,preview_path,mime_type,content_version";
+  "id,title,kind,category,created_at,is_published,is_pinned,series_id,series_order,source_type,source_url,storage_path,preview_path,mime_type,content_version";
 export function adminLibraryItems() {
   return seriesRows("library_items", itemFields, (q) =>
-    q
-      .is("deleted_at", null)
-      .order("is_pinned", { ascending: false })
-      .order("item_date", { ascending: false }),
+    q.is("deleted_at", null).order("title"),
   );
 }
 

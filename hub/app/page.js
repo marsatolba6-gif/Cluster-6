@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   getEvents,
+  getLibraryShelf,
   getPhotoCount,
   getReportInputs,
   levels,
@@ -51,11 +52,12 @@ function HeroArt() {
 export default async function Home({ searchParams }) {
   const { year } = await searchParams;
   const now = Date.now();
-  const [events, photos, inputs, goals] = await Promise.all([
+  const [events, photos, inputs, goals, shelf] = await Promise.all([
     getEvents(),
     getPhotoCount(),
     getReportInputs(),
     getGoals(),
+    getLibraryShelf(),
   ]);
   const data = report({ ...inputs, goals }, events, levels, now, year);
   const rosterStats = [
@@ -142,12 +144,13 @@ export default async function Home({ searchParams }) {
         data={data}
         levels={levels}
         counts={[
-          inputs.materials.length,
-          inputs.lessons.length,
+          shelf.materials,
+          shelf.lessons,
           photos,
           data.total,
-          inputs.seriesCount,
+          shelf.seriesCount,
         ]}
+        recent={shelf.recent}
         now={now}
       />
     </div>

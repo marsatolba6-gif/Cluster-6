@@ -20,19 +20,11 @@ const endOfMonth = (year, month) => {
   return new Date(+next - oneDay).toISOString().slice(0, 10);
 };
 
-export const quarterMetrics = [
-  "New people",
-  "Level moves",
-  "Lessons held",
-  "Materials added",
-  "Gatherings held",
-];
+export const quarterMetrics = ["New people", "Level moves", "Gatherings held"];
 
 export const quarterMetricHints = [
   "Counts roster start dates, excluding the baseline cohort and including people later archived.",
   "Counts upward changes between assigned levels, including repeat moves.",
-  "Counts lessons by their recorded date. Delivery and attendance are unverified.",
-  "Counts materials by date added, regardless of downloads.",
   "Counts gatherings marked held, regardless of attendance.",
 ];
 
@@ -84,12 +76,7 @@ function savedChanges(history, now) {
     }));
 }
 
-function records(
-  { people, history, lessons, materials, baseline },
-  events,
-  levels,
-  now,
-) {
+function records({ people, history, baseline }, events, levels, now) {
   const today = day(now);
   const members = new Set(baseline?.person_ids ?? []);
   const opening = baseline
@@ -109,18 +96,6 @@ function records(
       levels.includes(change.to_level) &&
       levels.indexOf(change.to_level) > levels.indexOf(change.from_level),
   );
-  const taught = lessons
-    .filter((lesson) => lesson.lesson_date <= today)
-    .sort(
-      (a, b) =>
-        b.lesson_date.localeCompare(a.lesson_date) || a.id.localeCompare(b.id),
-    );
-  const resources = materials
-    .filter((material) => Date.parse(material.created_at) <= now)
-    .sort(
-      (a, b) =>
-        b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
-    );
   const past = events.filter(
     (event) =>
       Date.parse(event.end) <= now ||
@@ -130,8 +105,6 @@ function records(
   const series = [
     additions,
     ups.map((change) => change.date),
-    taught.map((lesson) => lesson.lesson_date),
-    resources.map((material) => day(material.created_at)),
     held.map(eventDate),
   ];
   const years = [
@@ -160,8 +133,6 @@ function records(
     additions,
     changes,
     ups,
-    taught,
-    resources,
     past,
     held,
     series,
@@ -423,8 +394,7 @@ function annualReport(
   facts,
   selectedQuarter,
 ) {
-  const { today, series, changes, ups, taught, resources, additions, opening } =
-    facts;
+  const { today, series, changes, ups, additions, opening } = facts;
   const currentYear = yearOf(today);
   const years = [
     ...new Set([
@@ -548,8 +518,6 @@ function annualReport(
           Date.parse(event.start) >= now &&
           Date.parse(event.end) > now,
       ),
-    lesson: taught.find((lesson) => inYear(lesson.lesson_date)),
-    material: resources.find((material) => inYear(day(material.created_at))),
   };
 }
 
@@ -690,11 +658,5 @@ export function seasonReport(inputs, events, levels, now, q, requestedYear) {
     moves: facts.changes
       .filter((change) => within(change.date) && isLevelMove(change, levels))
       .sort(newestMove),
-    lessons: inputs.lessons.filter((lesson) => within(lesson.lesson_date)),
-    materials: inputs.materials.filter(
-      (material) =>
-        Date.parse(material.created_at) >= start &&
-        Date.parse(material.created_at) <= asOf,
-    ),
   };
 }

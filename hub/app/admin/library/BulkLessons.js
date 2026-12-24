@@ -7,7 +7,6 @@ import {
   draftFiles,
   draftLinks,
   lessonAccept,
-  lessonDates,
   maxBatchLessons,
 } from "../../../lib/series-bulk.mjs";
 
@@ -56,7 +55,7 @@ async function upload(id, slot, file, onProgress) {
   return ticket;
 }
 
-export default function BulkLessons({ series, today }) {
+export default function BulkLessons({ series }) {
   const router = useRouter();
   const dialog = useRef(null);
   const [mode, setMode] = useState("files");
@@ -64,7 +63,6 @@ export default function BulkLessons({ series, today }) {
   const [rows, setRows] = useState([]);
   const [warnings, setWarnings] = useState([]);
   const [speaker, setSpeaker] = useState(series.speaker || "");
-  const [start, setStart] = useState("");
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -102,7 +100,7 @@ export default function BulkLessons({ series, today }) {
     pick.current = true;
     setBusy(true);
     try {
-      setDraft(await draftFiles(selected, series.title, today));
+      setDraft(await draftFiles(selected, series.title));
     } catch {
       setFailure("Some files could not be read. Please choose them again.");
     } finally {
@@ -115,7 +113,7 @@ export default function BulkLessons({ series, today }) {
     setMode(next);
     setDraft(
       next === "links"
-        ? draftLinks(links, today, series.nextOrder)
+        ? draftLinks(links, series.nextOrder)
         : { items: [], warnings: [] },
     );
   }
@@ -124,18 +122,6 @@ export default function BulkLessons({ series, today }) {
     setRows((previous) =>
       previous.map((row) => (row.id === id ? { ...row, ...fields } : row)),
     );
-  }
-
-  function applyDates() {
-    const dates = lessonDates(start, 7, "", rows.length);
-    if (!dates.length) {
-      setFailure("Choose a start date.");
-      return;
-    }
-    setRows((previous) =>
-      previous.map((row, index) => ({ ...row, date: dates[index] })),
-    );
-    setFailure("");
   }
 
   function report(id, fields) {
@@ -174,7 +160,6 @@ export default function BulkLessons({ series, today }) {
           batch: batch.current,
           id: row.id,
           title: row.title,
-          itemDate: row.date,
           speaker,
           category: "Series",
           url: link?.url,
@@ -203,8 +188,8 @@ export default function BulkLessons({ series, today }) {
   async function run(event) {
     event.preventDefault();
     if (running.current || !rows.length) return;
-    if (rows.some((row) => !row.title.trim() || !row.date)) {
-      setFailure("Each lesson needs a title and date.");
+    if (rows.some((row) => !row.title.trim())) {
+      setFailure("Each lesson needs a title.");
       return;
     }
     running.current = true;
@@ -323,11 +308,7 @@ export default function BulkLessons({ series, today }) {
                       onChange={(event) => {
                         setLinks(event.target.value);
                         setDraft(
-                          draftLinks(
-                            event.target.value,
-                            today,
-                            series.nextOrder,
-                          ),
+                          draftLinks(event.target.value, series.nextOrder),
                         );
                       }}
                     />
@@ -381,15 +362,14 @@ export default function BulkLessons({ series, today }) {
                           patch(row.id, { title: event.target.value })
                         }
                       />
-                      <input
-                        type="date"
-                        aria-label={"Date for lesson " + number}
-                        required
-                        value={row.date}
-                        onChange={(event) =>
-                          patch(row.id, { date: event.target.value })
-                        }
-                      />
+                      {(row.file || row.url) && (
+                        <span
+                          className="folder-upload-source"
+                          title={row.file?.name || row.url}
+                        >
+                          {row.file?.name || new URL(row.url).hostname}
+                        </span>
+                      )}
                       {row.preview && (
                         <span
                           className="folder-meta"
@@ -434,21 +414,6 @@ export default function BulkLessons({ series, today }) {
             {!started && (
               <details className="series-admin-panel">
                 <summary>More options</summary>
-                <label>
-                  Weekly dates starting from…
-                  <input
-                    type="date"
-                    value={start}
-                    onChange={(event) => setStart(event.target.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  disabled={!rows.length}
-                  onClick={applyDates}
-                >
-                  Apply weekly dates
-                </button>
                 <label>
                   Speaker
                   <input

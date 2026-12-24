@@ -120,6 +120,19 @@ export function SeriesViewer({ items, children }) {
   );
 }
 
+export function SeriesStart({ id }) {
+  const show = useContext(SeriesContext);
+  return (
+    <button
+      className="action public-library-start"
+      type="button"
+      onClick={(event) => show(id, event.currentTarget)}
+    >
+      Start with lesson 1
+    </button>
+  );
+}
+
 export default function PublicLibraryActions({
   id,
   title,

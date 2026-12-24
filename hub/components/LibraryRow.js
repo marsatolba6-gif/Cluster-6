@@ -3,7 +3,6 @@ import Link from "next/link";
 import { sourceLabels } from "../lib/library-config.mjs";
 import { seriesHref } from "../lib/series.mjs";
 import PublicLibraryActions from "./PublicLibraryActions";
-import { date } from "./ui";
 
 function typeLabel(item) {
   if (item.source !== "upload") return sourceLabels[item.source] || "Link";
@@ -14,12 +13,17 @@ function typeLabel(item) {
     item.mime?.includes("wordprocessingml")
   )
     return "Word";
+  if (
+    item.mime === "application/vnd.ms-powerpoint" ||
+    item.mime?.includes("presentationml")
+  )
+    return "PowerPoint";
   return "File";
 }
 
-function sizeLabel(item) {
+function sizeLabel(item, includePages) {
   const parts = [];
-  if (item.pages > 0)
+  if (includePages && item.pages > 0)
     parts.push(item.pages + (item.pages === 1 ? " page" : " pages"));
   if (item.bytes > 0) {
     const bytes = Number(item.bytes);
@@ -32,7 +36,7 @@ function sizeLabel(item) {
 
 export default function LibraryRow({ item, group, position }) {
   const type = typeLabel(item);
-  const details = sizeLabel(item);
+  const details = sizeLabel(item, !position);
   return (
     <li className="public-library-row" id={item.kind + "-" + item.id}>
       <span className="library-file-tile" aria-hidden="true">
@@ -53,26 +57,29 @@ export default function LibraryRow({ item, group, position }) {
       <div className="library-row-text">
         <h2>{item.title}</h2>
         <div className="library-row-meta">
-          <span className="library-chip">
-            {item.kind === "lesson" ? "Lesson" : "Material"}
-          </span>
-          {item.category && (
-            <span className="library-chip">{item.category}</span>
-          )}
-          {group && (
-            <Link className="library-chip" href={seriesHref(group.slug)}>
-              {group.title}
-            </Link>
-          )}
-          {item.pinned && <span>Pinned</span>}
-          <time dateTime={item.itemDate}>{date(item.itemDate)}</time>
-          {item.kind === "lesson" && item.speaker && (
-            <span>{item.speaker}</span>
+          {!position && (
+            <>
+              <span className="library-chip">
+                {item.kind === "lesson" ? "Lesson" : "Material"}
+              </span>
+              {item.category && (
+                <span className="library-chip">{item.category}</span>
+              )}
+              {group && (
+                <Link className="library-chip" href={seriesHref(group.slug)}>
+                  {group.title}
+                </Link>
+              )}
+              {item.pinned && <span>Pinned</span>}
+              {item.kind === "lesson" && item.speaker && (
+                <span>{item.speaker}</span>
+              )}
+            </>
           )}
           <span>{type}</span>
           {details && <span>{details}</span>}
         </div>
-        {item.description && <p>{item.description}</p>}
+        {!position && item.description && <p>{item.description}</p>}
       </div>
       <PublicLibraryActions {...item} />
     </li>

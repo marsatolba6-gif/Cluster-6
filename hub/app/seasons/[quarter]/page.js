@@ -1,4 +1,3 @@
-import { seriesHref, seriesItemOrder } from "../../../lib/series.mjs";
 import {
   SeasonComparison,
   YearSwitcher,
@@ -34,68 +33,8 @@ export async function generateMetadata({ params }) {
   const label = quarter.toUpperCase();
   return pageMetadata(
     label + " season",
-    "Browse " +
-      label +
-      " leadership totals, lessons and materials for Cluster 6.",
+    "Browse " + label + " roster changes and gathering totals for Cluster 6.",
     "/seasons/" + quarter,
-  );
-}
-function ResourceList({ items }) {
-  return (
-    <ul>
-      {items.map((item) => (
-        <li key={item.id}>
-          <Link href={item.recordHref}>
-            <span>{item.title}</span>
-            <span aria-hidden="true">→</span>
-          </Link>
-          <time dateTime={item.lesson_date || item.created_at}>
-            {date(item.lesson_date || item.created_at)}
-          </time>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Resources({ title, items, href, empty, groupSeries = false }) {
-  const groups = new Map();
-  const standalone = [];
-  for (const item of items) {
-    if (!groupSeries || !item.series) standalone.push(item);
-    else {
-      if (!groups.has(item.series.slug)) groups.set(item.series.slug, []);
-      groups.get(item.series.slug).push(item);
-    }
-  }
-  return (
-    <section>
-      <h2>{title}</h2>
-      {[...groups].map(([slug, members]) => (
-        <div key={slug}>
-          <h3>
-            <Link className="accent" href={seriesHref(slug)}>
-              {members[0].series.title}
-            </Link>
-          </h3>
-          <p className="fine">
-            {members.length === 1 ? "1 lesson" : members.length + " lessons"}{" "}
-            this quarter
-          </p>
-          <ResourceList items={members.sort(seriesItemOrder)} />
-        </div>
-      ))}
-      {standalone.length > 0 && (
-        <div>
-          {groups.size > 0 && <h3>Standalone lessons</h3>}
-          <ResourceList items={standalone} />
-        </div>
-      )}
-      {!items.length && <p className="empty">{empty}</p>}
-      <Link className="action" href={href}>
-        All {title.toLowerCase()} →
-      </Link>
-    </section>
   );
 }
 function LevelMoves({ moves, names }) {
@@ -253,21 +192,6 @@ export default async function Season({ params, searchParams }) {
             : "The steps fill once assigned levels are on record for this quarter."}
         </GrowthLadder>
       </section>
-      <div className="season-resources">
-        <Resources
-          title="Lessons"
-          groupSeries
-          items={season.lessons}
-          href="/library?kind=lesson"
-          empty="No lessons dated in this quarter yet."
-        />
-        <Resources
-          title="Materials"
-          items={season.materials}
-          href="/library?kind=material"
-          empty="No materials added in this quarter yet."
-        />
-      </div>
       <LevelMoves moves={season.moves} names={names} />
       {season.comparison ? (
         <SeasonComparison comparison={season.comparison} singleRow />

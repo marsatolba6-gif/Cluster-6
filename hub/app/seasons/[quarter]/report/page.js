@@ -148,20 +148,6 @@ export default async function QuarterReport({ params, searchParams }) {
           </ul>
         )}
       </ReportSection>
-      <ReportSection title="Lessons">
-        {season.lessons.length ? (
-          <ul>
-            {season.lessons.map((lesson) => (
-              <li key={lesson.id}>
-                <Link href={lesson.recordHref}>{lesson.title}</Link> ·{" "}
-                {date(lesson.lesson_date)}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>No lessons dated in this quarter yet.</p>
-        )}
-      </ReportSection>
       <ReportSection title="Gatherings">
         {gatherings.length ? (
           <ul>

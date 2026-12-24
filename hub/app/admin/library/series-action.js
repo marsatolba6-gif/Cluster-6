@@ -168,3 +168,58 @@ export async function saveSeries(_, form) {
       : "/admin/library/series/" + id + "?saved=1",
   );
 }
+
+export async function tidySeriesTitles(_, form) {
+  const user = await identity();
+  if (
+    !["Admin", "Editor"].includes(user?.role) ||
+    !libraryEnabled() ||
+    demoEnabled()
+  )
+    return { error: "Library editing is unavailable." };
+  const id = form.get("series");
+  let rows;
+  try {
+    rows = JSON.parse(form.get("rows"));
+  } catch {
+    return { error: "Check the titles and try again." };
+  }
+  if (
+    !uuid.test(id || "") ||
+    !Array.isArray(rows) ||
+    !rows.length ||
+    rows.length > 1000 ||
+    rows.some(
+      (row) =>
+        !uuid.test(row?.id || "") ||
+        !uuid.test(row?.version || "") ||
+        typeof row?.title !== "string" ||
+        !row.title.trim() ||
+        row.title.length > 180 ||
+        /[\r\n]/.test(row.title),
+    )
+  )
+    return { error: "Enter valid titles for each lesson." };
+  const { data, error } = await viewerDatabase().rpc(
+    "hub_tidy_library_titles",
+    {
+      p_series: id,
+      p_actor: user.email,
+      p_expected: form.get("expected"),
+      p_rows: rows.map(({ id, title, version }) => ({
+        id,
+        title: title.trim(),
+        version,
+      })),
+    },
+  );
+  if (error)
+    return {
+      error:
+        error.code === "P0001"
+          ? error.message
+          : "Could not save the titles. Try again.",
+    };
+  expirePublicData();
+  return { changed: data };
+}

@@ -18,8 +18,8 @@ export default function Help({ admin }) {
             <Link className="accent" href="/admin/library">
               Library
             </Link>{" "}
-            — Choose Lesson or Material, then attach a file or add a link. A
-            lesson uses the date it was taught or scheduled.
+            — Choose Lesson or Material, then attach a file or add a link. Add
+            lessons and materials whenever they’re ready to share.
           </li>
           <li>
             <Link className="accent" href="/admin/photos">
