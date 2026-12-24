@@ -113,7 +113,11 @@ try {
     assert.equal(response.status, 200, "Could not render " + path);
     checkNavigation(await response.text(), url, expected);
   }
+  const quarterCheck = process.argv.includes("--quarters")
+    ? (await import("./check-quarter-layout.mjs")).checkQuarterLayout
+    : null;
   await visit("/", ["Overview", "Seasons"]);
+  if (quarterCheck) await quarterCheck(base + "/", "current");
   for (const path of [
     "/about",
     "/data",
@@ -147,6 +151,7 @@ try {
     }),
   );
   await visit("/?year=2024", ["Overview", "Seasons", "Promotions"]);
+  if (quarterCheck) await quarterCheck(base + "/?year=2024", "archive");
   console.log(
     "Top navigation links verified for empty and populated homepages and a secondary page.",
   );

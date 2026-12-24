@@ -1,7 +1,6 @@
 import Image from "next/image";
 import "./photo-gallery.css";
 import ArchiveChart from "./ArchiveChart";
-import { quarterMetrics } from "../lib/report.mjs";
 import { AnnualLadder } from "./GrowthLadder";
 import Link from "next/link";
 import { Figure, Hint } from "./ReportControls";
@@ -44,33 +43,38 @@ function QuarterRows({ quarters, year }) {
       <ol>
         {quarters.map(({ q, current, future, hasRecords, counts }) => {
           const empty = !hasRecords && !current;
-          const label = current
-            ? "In progress"
-            : future
-              ? "Not started"
-              : "No records yet";
+          const [newPeople, moves] = counts;
           return (
             <li className={empty ? "growth-quarter-empty" : undefined} key={q}>
-              <Link href={"/seasons/q" + q + "?year=" + year}>
-                <strong>Q{q}</strong>
-                {empty ? (
-                  <span className="fine">{label}</span>
-                ) : (
-                  <>
-                    <span className="growth-quarter-values">
-                      {quarterMetrics.map((metric, i) => (
-                        <span key={metric}>
-                          {metric}{" "}
-                          <b className="growth-quarter-number">
-                            {counts[i] ?? "—"}
-                          </b>
-                        </span>
-                      ))}
-                      {current && <span className="fine">{label}</span>}
+              <Link
+                className="growth-quarter-row"
+                href={"/seasons/q" + q + "?year=" + year}
+              >
+                <span className="growth-quarter-numeral">Q{q}</span>
+                <span className="growth-quarter-content">
+                  {empty ? (
+                    <span className="fine">
+                      {future ? "Not started" : "No records yet"}
                     </span>
-                  </>
-                )}
-                <span aria-hidden="true">→</span>
+                  ) : (
+                    <>
+                      <span>New people {newPeople ?? 0}</span>
+                      {" · "}
+                      <span>
+                        {moves ? "Level moves " + moves : "No level moves yet"}
+                      </span>
+                      {current && (
+                        <>
+                          {" · "}
+                          <span className="fine">In progress</span>
+                        </>
+                      )}
+                    </>
+                  )}
+                </span>
+                <span className="growth-quarter-arrow" aria-hidden="true">
+                  →
+                </span>
               </Link>
             </li>
           );

@@ -1321,7 +1321,7 @@ details p {
 }
 .growth-quarters h3 {
   margin-bottom: 12px;
-  font-size: 1.3rem;
+  font: 400 1.5rem/1.2 var(--display);
 }
 .growth-quarters ol,
 .promotion-rows {
@@ -1331,22 +1331,30 @@ details p {
 .promotion-rows li {
   border-bottom: var(--rule);
 }
-.growth-quarters li a {
+.growth-quarters .growth-quarter-row {
   display: grid;
-  grid-template-columns: 2em minmax(0, 1fr) auto;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding-block: 8px;
+  column-gap: 1.25rem;
+  min-height: 72px;
+  padding-block: 14px;
 }
-.growth-quarter-values {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 20px;
+.growth-quarter-numeral {
+  font: 400 clamp(2rem, 4vw, 2.75rem)/1 var(--display);
+  letter-spacing: -0.04em;
 }
-.growth-quarter-number {
-  margin-left: 4px;
+.growth-quarter-content {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .growth-quarters .growth-quarter-row {
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+    column-gap: 0.625rem;
+  }
+  .growth-quarter-numeral {
+    font-size: 2rem;
+  }
 }
 .growth-quarters > p {
   margin-top: 12px;

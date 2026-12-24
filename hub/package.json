@@ -8,7 +8,8 @@
     "prebuild": "node scripts/demo.mjs build",
     "build": "next build",
     "start": "next start",
-    "postbuild": "node scripts/check-navigation.mjs"
+    "postbuild": "node scripts/check-navigation.mjs",
+    "test:quarters": "node scripts/check-navigation.mjs --quarters"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -24,6 +25,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "node-html-parser": "^9.0.23"
+    "node-html-parser": "^9.0.23",
+    "playwright": "^1.66.1"
   }
 }
