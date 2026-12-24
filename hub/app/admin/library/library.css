@@ -249,3 +249,226 @@
     grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   }
 }
+
+.folder-heading,
+.folder-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.folder-heading h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folder-primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+  border: var(--rule);
+  padding-inline: 14px;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.folder-search {
+  display: grid;
+  gap: 4px;
+  max-width: 28rem;
+  margin-block: 16px 24px;
+}
+.folder-search input {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: var(--rule);
+}
+.folder-banner {
+  border: var(--rule);
+  padding: 8px 12px;
+}
+.folder-banner :is(p, button) {
+  margin-inline-end: 12px;
+}
+.folder-list {
+  list-style: none;
+  margin: 12px 0 24px;
+  padding: 0;
+}
+.folder-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  border-block-start: var(--rule);
+  min-height: 46px;
+}
+.folder-row > .folder-open,
+.folder-row > .folder-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.folder-open {
+  gap: 8px;
+}
+.folder-open svg {
+  flex: none;
+}
+.folder-row-text {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: 8px;
+}
+.folder-row-text strong,
+.folder-row-text .folder-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.folder-row-text strong {
+  font-weight: 500;
+}
+.folder-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.folder-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--text-muted);
+  border-radius: 50%;
+  flex: none;
+}
+.folder-dot[data-published="true"] {
+  border-color: var(--accent-text);
+  background: var(--accent-text);
+}
+.folder-handle {
+  cursor: grab;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.folder-add,
+.folder-row-menu {
+  position: relative;
+  flex: none;
+}
+.folder-add summary,
+.folder-row-menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+.folder-add summary::-webkit-details-marker,
+.folder-row-menu summary::-webkit-details-marker {
+  display: none;
+}
+.folder-row-menu summary {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.folder-menu {
+  position: absolute;
+  z-index: 6;
+  inset-inline-end: 0;
+  min-width: 10rem;
+  background: var(--bg);
+  border: var(--rule);
+  padding-inline: 10px;
+}
+.folder-menu > :is(a, button) {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+}
+.folder-menu button:disabled,
+.folder-primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.folder-dialog {
+  inset: 0;
+  margin: auto;
+  background: var(--bg);
+  color: var(--text);
+  border: var(--rule);
+  width: min(34rem, 100% - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 16px;
+}
+.folder-dialog label {
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 4px;
+}
+.folder-dialog
+  :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
+  padding: 6px;
+  border: var(--rule);
+  width: 100%;
+  min-width: 0;
+}
+.folder-dialog .series-checkbox {
+  display: flex;
+}
+.folder-dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+.folder-dialog-head h2 {
+  padding-bottom: 0;
+}
+.folder-remove-copy,
+.folder-dialog:not([data-task="delete"]) .folder-delete-copy {
+  display: none;
+}
+.folder-dialog:not([data-task="delete"]) .folder-remove-copy {
+  display: block;
+}
+.folder-row-message {
+  flex-basis: 100%;
+}
+.folder-upload-sheet {
+  width: min(46rem, 100% - 24px);
+}
+.folder-upload-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 9rem) auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.folder-upload-row input {
+  min-width: 0;
+}
+@media (max-width: 40rem) {
+  .folder-row-text {
+    display: grid;
+    gap: 0;
+  }
+  .folder-upload-sheet {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border: 0;
+  }
+  .folder-upload-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .folder-upload-row input[type="date"] {
+    grid-column: 2;
+  }
+  .folder-upload-row button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+.series-bulk-drop:focus-within {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}

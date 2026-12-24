@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import LibraryPreview from "../../../components/LibraryPreview";
 import { maxLibraryUpload } from "../../../lib/library-config.mjs";
 
@@ -41,7 +41,7 @@ async function upload(id, slot, file) {
   return ticket;
 }
 
-export function LibraryForm({ item, categories, initialKind, today }) {
+export function LibraryForm({ item, categories, initialKind, today, series }) {
   const router = useRouter();
   const [kind, setKind] = useState(item?.kind || initialKind);
   const [source, setSource] = useState(
@@ -55,6 +55,10 @@ export function LibraryForm({ item, categories, initialKind, today }) {
     item?.category || categories[0] || "",
   );
   const newCategory = !category;
+  const [folder, setFolder] = useState(item?.series_id || "");
+  const cancel = item?.series_id
+    ? "/admin/library/series/" + item.series_id
+    : "/admin/library";
   const [busy, setBusy] = useState("");
   const [failure, setFailure] = useState("");
   const operation = useRef(null);
@@ -83,10 +87,12 @@ export function LibraryForm({ item, categories, initialKind, today }) {
           ? await upload(id, "preview", fields.get("preview"))
           : null;
       setBusy("Saving…");
-      await request({
+      const saved = await request({
         id,
         version: item?.content_version ?? null,
         action: "save",
+        series: folder === "new" ? null : folder,
+        newSeries: fields.get("newSeries"),
         kind,
         source,
         title: fields.get("title"),
@@ -101,7 +107,11 @@ export function LibraryForm({ item, categories, initialKind, today }) {
         published: fields.has("published"),
         pinned: fields.has("pinned"),
       });
-      router.push("/admin/library?kind=" + kind + "&saved=1");
+      router.push(
+        (saved.series
+          ? "/admin/library/series/" + saved.series
+          : "/admin/library") + "?saved=1",
+      );
       router.refresh();
     } catch (error) {
       setFailure(error.message);
@@ -139,6 +149,7 @@ export function LibraryForm({ item, categories, initialKind, today }) {
             defaultValue={item?.title}
           />
         </label>
+        <FolderSelect series={series} value={folder} onChange={setFolder} />
         <div className="library-admin-pair">
           <label>
             Category
@@ -261,34 +272,83 @@ export function LibraryForm({ item, categories, initialKind, today }) {
         <button type="submit" disabled={Boolean(busy)}>
           Save item
         </button>
-        <Link href="/admin/library">Cancel</Link>
+        <Link href={cancel}>Cancel</Link>
       </div>
     </form>
   );
 }
 
-export function LibraryActions({ item, preview }) {
+function FolderSelect({ series, value, onChange }) {
+  return (
+    <>
+      <label>
+        Series
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        >
+          <option value="">None</option>
+          {series.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.title}
+            </option>
+          ))}
+          <option value="new">+ New series</option>
+        </select>
+      </label>
+      {value === "new" && (
+        <label>
+          New series title
+          <input name="newSeries" maxLength={160} required />
+        </label>
+      )}
+    </>
+  );
+}
+
+export function LibraryActions({
+  item,
+  preview,
+  series,
+  folder,
+  moveUp,
+  moveDown,
+}) {
   const router = useRouter();
   const dialog = useRef(null);
+  const menu = useRef(null);
+  const picker = useRef(null);
+  const confirm = useRef(null);
   const [file, setFile] = useState(null);
-  const [confirm, setConfirm] = useState(false);
   const [removed, setRemoved] = useState(false);
-  const [version, setVersion] = useState(item.content_version);
-  const [published, setPublished] = useState(item.is_published);
-  const [pinned, setPinned] = useState(item.is_pinned);
+  const [version, setVersion] = useState(null);
+  const [target, setTarget] = useState("");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const lock = useRef(false);
-
-  async function run(action) {
+  useEffect(() => {
+    function clickAway(event) {
+      if (menu.current && !menu.current.contains(event.target))
+        menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", clickAway);
+    return () => document.removeEventListener("pointerdown", clickAway);
+  }, []);
+  function closeMenu() {
+    if (menu.current) menu.current.open = false;
+  }
+  async function run(action, extra) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
     setError("");
-    setNote("");
     try {
-      const result = await request({ id: item.id, version, action });
+      const result = await request({
+        id: item.id,
+        version: removed ? version : item.content_version,
+        action,
+        ...extra,
+      });
       if (action === "preview") {
         setFile(result);
         dialog.current.showModal();
@@ -296,18 +356,9 @@ export function LibraryActions({ item, preview }) {
         window.location.assign(result.url);
       } else {
         setVersion(result.version);
-        setPublished(result.published);
-        setPinned(result.pinned);
         setRemoved(action === "delete");
-        setConfirm(false);
-        setNote(
-          action === "delete"
-            ? "Item deleted."
-            : action === "restore"
-              ? "Item restored."
-              : "Changes saved.",
-        );
-        // The delete receipt stays in place while Undo is available.
+        picker.current?.close();
+        confirm.current?.close();
         if (action !== "delete") router.refresh();
       }
     } catch (failure) {
@@ -317,48 +368,161 @@ export function LibraryActions({ item, preview }) {
       lock.current = false;
     }
   }
-
+  function execute(action) {
+    closeMenu();
+    run(action);
+  }
+  function open(ref) {
+    closeMenu();
+    setError("");
+    ref.current.showModal();
+  }
   return (
     <>
-      <div className="library-row-actions">
-        {removed ? (
-          <button disabled={busy} onClick={() => run("restore")}>
-            Undo
-          </button>
-        ) : (
-          <>
+      {removed ? (
+        <button disabled={busy} onClick={() => run("restore")}>
+          Undo delete
+        </button>
+      ) : (
+        <details
+          className="folder-row-menu"
+          ref={menu}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              closeMenu();
+              menu.current.querySelector("summary").focus();
+            }
+          }}
+        >
+          <summary aria-label={"Actions for " + item.title}>⋯</summary>
+          <div className="folder-menu">
             <Link href={"/admin/library/" + item.id + "/edit"}>Edit</Link>
             {preview && (
-              <button disabled={busy} onClick={() => run("preview")}>
+              <button disabled={busy} onClick={() => execute("preview")}>
                 Preview
               </button>
             )}
-            <button disabled={busy} onClick={() => run("download")}>
+            <button disabled={busy} onClick={() => execute("download")}>
               {item.source_type === "upload" ? "Download" : "Open link"}
             </button>
-            <button disabled={busy} onClick={() => run("pin")}>
-              {pinned ? "Unpin" : "Pin"}
+            {folder ? (
+              <>
+                <button
+                  disabled={!moveUp || busy}
+                  onClick={() => {
+                    closeMenu();
+                    moveUp();
+                  }}
+                >
+                  Move up
+                </button>
+                <button
+                  disabled={!moveDown || busy}
+                  onClick={() => {
+                    closeMenu();
+                    moveDown();
+                  }}
+                >
+                  Move down
+                </button>
+              </>
+            ) : (
+              <button disabled={busy} onClick={() => execute("pin")}>
+                {item.is_pinned ? "Unpin" : "Pin"}
+              </button>
+            )}
+            <button disabled={busy} onClick={() => execute("publish")}>
+              {item.is_published ? "Unpublish" : "Publish"}
             </button>
-            <button disabled={busy} onClick={() => run("publish")}>
-              {published ? "Unpublish" : "Publish"}
-            </button>
-            <button disabled={busy} onClick={() => setConfirm(true)}>
+            {folder ? (
+              <button disabled={busy} onClick={() => open(confirm)}>
+                Remove from series
+              </button>
+            ) : (
+              <button disabled={busy} onClick={() => open(picker)}>
+                Move to series…
+              </button>
+            )}
+            <button
+              disabled={busy}
+              onClick={() => {
+                closeMenu();
+                setError("");
+                confirm.current.dataset.task = "delete";
+                confirm.current.showModal();
+              }}
+            >
               Delete
             </button>
-          </>
-        )}
-      </div>
-      {confirm && (
-        <div className="library-row-actions">
-          <p>Delete {item.title}?</p>
-          <button disabled={busy} onClick={() => run("delete")}>
-            Confirm delete
-          </button>
-          <button onClick={() => setConfirm(false)}>Cancel</button>
-        </div>
+          </div>
+        </details>
       )}
-      {note && <p role="status">{note}</p>}
-      {error && <p role="alert">{error}</p>}
+      <dialog
+        className="folder-dialog"
+        ref={picker}
+        aria-label="Move to series"
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            run("move", {
+              series: target === "new" ? null : target,
+              newSeries: new FormData(event.currentTarget).get("newSeries"),
+            });
+          }}
+        >
+          <h2>Move to series</h2>
+          <FolderSelect series={series} value={target} onChange={setTarget} />
+          <div className="library-row-actions">
+            <button disabled={!target || busy} type="submit">
+              Move item
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => picker.current.close()}
+            >
+              Cancel
+            </button>
+          </div>
+          {error && <p role="alert">{error}</p>}
+        </form>
+      </dialog>
+      <dialog
+        className="folder-dialog"
+        ref={confirm}
+        aria-label="Confirm item change"
+        onClose={() => {
+          delete confirm.current.dataset.task;
+        }}
+      >
+        <div className="folder-delete-copy">
+          <h2>Delete item?</h2>
+          <button disabled={busy} onClick={() => run("delete")}>
+            Delete item
+          </button>
+        </div>
+        <div className="folder-remove-copy">
+          <h2>Remove from series?</h2>
+          <p>The item will appear under Single items.</p>
+          <button disabled={busy} onClick={() => run("move", { series: null })}>
+            Remove from series
+          </button>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => confirm.current.close()}
+        >
+          Cancel
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </dialog>
+      {error && (
+        <p className="folder-row-message" role="alert">
+          {error}
+        </p>
+      )}
       <LibraryPreview
         dialogRef={dialog}
         title={item.title}

@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { seriesSlug } from "./series.mjs";
 import { viewerDatabase } from "./content";
 import {
   libraryBucket,
@@ -22,25 +23,6 @@ export async function libraryRecord(id) {
     .maybeSingle();
   if (error) throw Error("Library is unavailable.");
   return data;
-}
-
-export async function libraryList({ kind, category, search, page }) {
-  const db = await viewerDatabase();
-  let query = db
-    .from("library_items")
-    .select("*", { count: "exact" })
-    .is("deleted_at", null);
-  if (kind) query = query.eq("kind", kind);
-  if (category) query = query.eq("category", category);
-  if (search)
-    query = query.ilike("title", "%" + search.replace(/[%_*\\]/g, "") + "%");
-  const { data, count, error } = await query
-    .order("is_pinned", { ascending: false })
-    .order("item_date", { ascending: false })
-    .order("id")
-    .range((page - 1) * 20, page * 20 - 1);
-  if (error) throw Error("Library is unavailable.");
-  return { records: data, count };
 }
 
 export async function libraryCategories() {
@@ -325,7 +307,7 @@ export async function saveLibrary(user, input) {
   if (
     !uuid.test(id || "") ||
     (version && !uuid.test(version)) ||
-    !["save", "pin", "publish", "delete", "restore"].includes(action)
+    !["save", "pin", "publish", "delete", "restore", "move"].includes(action)
   )
     throw Error("Reload this page and try again.");
   const db = await viewerDatabase();
@@ -340,15 +322,34 @@ export async function saveLibrary(user, input) {
       verifyUpload(db, user, id, input.previewTicket, "preview"),
     ]);
   }
-  const { data, error } = await db.rpc("hub_library_change", {
-    p_id: id,
-    p_version: version || null,
-    p_actor: user.email,
-    p_action: action,
-    p_fields: fields,
-    p_file: action === "save" ? input.fileTicket || null : null,
-    p_preview: action === "save" ? input.previewTicket || null : null,
-  });
+  const withFolder =
+    action === "move" || (action === "save" && Object.hasOwn(input, "series"));
+  const newTitle = text(input.newSeries);
+  if (
+    withFolder &&
+    ((input.series && !uuid.test(input.series)) ||
+      newTitle.length > 160 ||
+      (newTitle && input.series) ||
+      (action === "move" && !version))
+  )
+    throw Error("Choose a valid series.");
+  const { data, error } = await db.rpc(
+    withFolder ? "hub_library_folder_item" : "hub_library_change",
+    {
+      p_id: id,
+      p_version: version || null,
+      p_actor: user.email,
+      p_action: action,
+      p_fields: fields,
+      p_file: action === "save" ? input.fileTicket || null : null,
+      p_preview: action === "save" ? input.previewTicket || null : null,
+      ...(withFolder && {
+        p_series: input.series || null,
+        p_new_title: newTitle || null,
+        p_new_slug: newTitle ? seriesSlug(newTitle) : null,
+      }),
+    },
+  );
   if (error?.code === "P0001") throw Error(error.message);
   if (error)
     throw Error("Could not save the item. Reload the Library before retrying.");

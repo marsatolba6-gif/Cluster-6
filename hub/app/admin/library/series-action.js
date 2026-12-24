@@ -62,17 +62,18 @@ export async function saveSeries(_, form) {
   )
     return { error: "Library editing is unavailable." };
   const action = form.get("action");
-  if (!["create", "edit", "move", "remove", "reorder"].includes(action))
+  if (!["create", "edit", "reorder", "delete", "group"].includes(action))
     return { error: "Choose a series action." };
   const id = action === "create" ? randomUUID() : form.get("id") || null;
-  if (action !== "remove" && !uuid.test(id || ""))
+  if (action !== "group" && !uuid.test(id || ""))
     return { error: "Choose a series." };
   const db = viewerDatabase();
   let items;
   let fields = {};
+  let groupedCategory = "";
   try {
     items = ids(form.get("items"));
-    if (["move", "remove", "reorder"].includes(action) && !items.length)
+    if (["group", "reorder"].includes(action) && !items.length)
       throw Error("Select at least one Library item.");
     if (action === "reorder") fields.order = ids(form.get("expectedOrder"));
     if (action === "create" || action === "edit") {
@@ -112,13 +113,38 @@ export async function saveSeries(_, form) {
         cover_path: await putCover(db, id, form.get("cover")),
       };
     }
-    const { error } = await db.rpc("hub_series_change", {
-      p_id: action === "remove" ? null : id,
-      p_actor: user.email,
-      p_action: action,
-      p_fields: fields,
-      p_items: items,
-    });
+    const category = String(form.get("category") || "");
+    if (action === "group") groupedCategory = category;
+    if (
+      action === "group" &&
+      (!category.trim() || category.length > 160 || (id && !uuid.test(id)))
+    )
+      throw Error("Choose a valid group of items.");
+    const result =
+      action === "delete"
+        ? await db.rpc("hub_library_delete_folder", {
+            p_id: id,
+            p_actor: user.email,
+            p_expected: form.get("expected"),
+            p_delete_items: form.get("deleteMode") === "all",
+            p_title: form.get("confirmTitle"),
+          })
+        : action === "group"
+          ? await db.rpc("hub_library_group_category", {
+              p_id: id,
+              p_actor: user.email,
+              p_category: category,
+              p_slug: seriesSlug(category),
+              p_items: items,
+            })
+          : await db.rpc("hub_series_change", {
+              p_id: id,
+              p_actor: user.email,
+              p_action: action,
+              p_fields: fields,
+              p_items: items,
+            });
+    const { error } = result;
     if (error)
       throw Error(
         error.code === "P0001"
@@ -129,10 +155,15 @@ export async function saveSeries(_, form) {
     return { error: error.message || "The series could not be saved." };
   }
   expirePublicData();
-  if (action === "create" && form.get("next") === "lessons")
-    redirect("/admin/library/series/" + id + "/lessons?new=1");
+  if (action === "reorder") return { ok: true };
+  if (action === "create") redirect("/admin/library/series/" + id + "?add=1");
+  if (action === "group")
+    redirect(
+      "/admin/library?seriesSaved=1&grouped=" +
+        encodeURIComponent(groupedCategory),
+    );
   redirect(
-    action === "remove"
+    action === "delete"
       ? "/admin/library?seriesSaved=1"
       : "/admin/library/series/" + id + "?saved=1",
   );
