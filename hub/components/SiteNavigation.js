@@ -95,11 +95,15 @@ export function NavigationFeedback() {
       const destination = url.pathname + url.search;
       const homeSection =
         url.pathname === "/" &&
-        /^#(?:overview|seasons|promotions|milestones)$/.test(url.hash);
+        url.hash &&
+        link.hasAttribute("data-section-link");
       if (destination === location.pathname + location.search) {
-        if (homeSection && link.matches(".main-nav-link")) {
+        if (homeSection) {
           requestAnimationFrame(() =>
-            visitSection(document.getElementById("main"), url.hash.slice(1)),
+            visitSection(
+              document.getElementById("main"),
+              decodeURIComponent(url.hash.slice(1)),
+            ),
           );
         }
         return;
@@ -107,10 +111,7 @@ export function NavigationFeedback() {
       finish();
       pending.current = {
         destination,
-        section:
-          homeSection && link.matches(".main-nav-link")
-            ? url.hash.slice(1)
-            : null,
+        section: homeSection ? decodeURIComponent(url.hash.slice(1)) : null,
       };
       timer.current = setTimeout(() => setWorking(true), 150);
       const variant = {

@@ -6,7 +6,8 @@ import { useState, useRef, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 import { site } from "../config/site";
 import { EditorialLabel } from "./ui";
-import { homeSections, useHomeSection } from "./HomeSections";
+import { useHomeSections } from "./HomeSections";
+import { homeSectionHref } from "../lib/home-navigation.mjs";
 
 export function Shortcuts({ counts = [], index }) {
   const [materials = 0, lessons = 0, photos = 0, people = 0, series = 0] =
@@ -68,21 +69,15 @@ export default function Navbar({ demo }) {
     toggle = useRef(null),
     header = useRef(null);
   const router = useRouter();
-  const activeSection = useHomeSection(current, header);
   const year = useSearchParams().get("year");
   const yearQuery = /^\d{4}$/.test(year) ? "?year=" + year : "";
-  const onSeason = current.startsWith("/seasons/");
+  const { sections, active } = useHomeSections(current, yearQuery, header);
   const items = [
-    ...homeSections.map(([id, name]) => ({
+    ...sections.map(({ id, name }) => ({
       name,
-      href: "/" + yearQuery + "#" + id,
+      href: homeSectionHref(id, yearQuery),
       section: true,
-      active:
-        current === "/" && id === activeSection
-          ? "location"
-          : onSeason && id === "seasons"
-            ? "true"
-            : undefined,
+      active: id === active ? "location" : undefined,
     })),
     {
       name: "Library",
@@ -168,6 +163,7 @@ export default function Navbar({ demo }) {
               key={name}
               href={href}
               scroll={section ? false : undefined}
+              data-section-link={section ? "" : undefined}
               onFocus={() => router.prefetch(href.split("#")[0])}
               onPointerEnter={() => router.prefetch(href.split("#")[0])}
               onClick={() => set(false)}

@@ -1,52 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { readHomeSections } from "../lib/home-navigation.mjs";
 
-export const homeSections = [
-  ["overview", "Overview"],
-  ["seasons", "Seasons"],
-  ["promotions", "Promotions"],
-];
+const empty = { sections: [], active: null };
 
-export function useHomeSection(pathname, header) {
-  const [current, setCurrent] = useState("overview");
+export function useHomeSections(pathname, yearQuery, header) {
+  const [navigation, setNavigation] = useState(empty);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (pathname !== "/") return;
+    const main = document.getElementById("main");
+    let sections;
     let frame = 0;
+
     function update() {
       frame = 0;
       const threshold =
-        (header.current?.getBoundingClientRect().bottom || 0) + 8;
-      let active = "overview";
-      for (const [id] of homeSections) {
+        (header.current?.getBoundingClientRect().bottom ?? 0) + 8;
+      let active = sections[0]?.id ?? null;
+      for (const { id } of sections) {
         if (
           document.getElementById(id)?.getBoundingClientRect().top <= threshold
         )
           active = id;
       }
-      setCurrent(active);
+      setNavigation((previous) =>
+        previous.sections === sections && previous.active === active
+          ? previous
+          : { sections, active },
+      );
     }
+
+    function refresh() {
+      cancelAnimationFrame(frame);
+      sections = readHomeSections(main).filter(({ id, name }) => id && name);
+      update();
+    }
+
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
-    const main = document.getElementById("main");
-    const observer =
-      main && typeof ResizeObserver === "function"
-        ? new ResizeObserver(schedule)
-        : null;
-    if (observer) observer.observe(main);
+
+    refresh();
+    // The header persists when Next.js replaces a year or streams the homepage.
+    const content = new MutationObserver(refresh);
+    content.observe(main, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["id", "data-home-nav"],
+    });
+    const size = new ResizeObserver(schedule);
+    size.observe(main);
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
     window.addEventListener("hashchange", schedule);
-    schedule();
+
     return () => {
       cancelAnimationFrame(frame);
-      observer?.disconnect();
+      content.disconnect();
+      size.disconnect();
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
       window.removeEventListener("hashchange", schedule);
     };
-  }, [pathname, header]);
-  return current;
+  }, [pathname, yearQuery, header]);
+
+  return pathname === "/" ? navigation : empty;
 }

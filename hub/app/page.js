@@ -69,7 +69,7 @@ export default async function Home({ searchParams }) {
   ];
   return (
     <div className="editorial-home">
-      <section id="overview" aria-label="Overview">
+      <section id="overview" aria-label="Overview" data-home-nav="Overview">
         <div className="overview">
           <HeroArt />
           <div>

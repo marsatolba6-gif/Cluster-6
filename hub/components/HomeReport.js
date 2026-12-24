@@ -39,7 +39,7 @@ const captions = [
 ];
 function QuarterRows({ quarters, year }) {
   return (
-    <div className="growth-quarters" id="seasons">
+    <div className="growth-quarters" id="seasons" data-home-nav="Seasons">
       <h3>Quarterly figures</h3>
       <ol>
         {quarters.map(({ q, current, future, hasRecords, counts }) => {
@@ -86,7 +86,12 @@ function QuarterRows({ quarters, year }) {
 
 function Promotions({ index, moves, names, year }) {
   return (
-    <section className="story" id="promotions" aria-label="Promotions">
+    <section
+      className="story"
+      id="promotions"
+      aria-label="Promotions"
+      data-home-nav={moves.length ? "Promotions" : undefined}
+    >
       <span id="milestones" className="legacy-anchor" />
       <Heading index={index} label="Leadership growth">
         Promotions
