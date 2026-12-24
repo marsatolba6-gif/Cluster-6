@@ -76,12 +76,16 @@ function savedChanges(history, now) {
     }));
 }
 
+export function rosterOpening(baseline) {
+  return baseline
+    ? { date: baseline.baseline_date, count: new Set(baseline.person_ids).size }
+    : null;
+}
+
 function records({ people, history, baseline }, events, levels, now) {
   const today = day(now);
   const members = new Set(baseline?.person_ids ?? []);
-  const opening = baseline
-    ? { date: baseline.baseline_date, count: members.size }
-    : null;
+  const opening = rosterOpening(baseline);
   const joins = people
     .filter(({ id }) => !members.has(id))
     .map((person) => ({ id: person.id, joined: rosterSince(person) }))
@@ -124,11 +128,6 @@ function records({ people, history, baseline }, events, levels, now) {
   return {
     today,
     opening,
-    chartChanges: opening
-      ? changes.filter(
-          (change) => change.from_level || !members.has(change.person_id),
-        )
-      : changes,
     joins,
     additions,
     changes,
@@ -168,68 +167,74 @@ function compareSeasons(series, year, today, selectedQuarter, opening) {
     : null;
 }
 
-function monthlyGrowth(year, today, additions, changes, ups, opening) {
-  const finalMonth = year === yearOf(today) ? Number(today.slice(5, 7)) : 12;
-  const yearStart = year + "-01-01";
-  const reportedMonths = new Set(
-    [...additions, ...changes.map((change) => change.date)].map((date) =>
-      date.slice(0, 7),
-    ),
+function monthlyGrowth(year, through, { additions, changes, ups, opening }) {
+  const start = year + "-01-01";
+  const openingMonth = opening?.date.slice(0, 7);
+  const begins = (date) => !opening || date > opening.date;
+  const joins = additions.filter((date) => begins(date) && date <= through);
+  const moves = ups.filter(({ date }) => begins(date) && date <= through);
+  // First level assignments during the baseline import are already in Start.
+  const recorded = changes.filter(
+    (change) =>
+      begins(change.date) &&
+      change.date <= through &&
+      change.from_level !== change.to_level,
   );
-  const months = Array.from({ length: finalMonth }, (_, index) => {
-    const month = year + "-" + pad(index + 1);
-    const end = endOfMonth(year, index + 1);
-    const through = end < today ? end : today;
-    const reported = reportedMonths.has(month);
-    return {
-      month,
-      through,
-      people: reported
-        ? additions.filter((date) => date <= through).length +
-          (opening?.date <= through ? opening.count : 0)
-        : null,
-      moves: reported
-        ? ups.filter(
-            (change) => change.date >= yearStart && change.date <= through,
-          ).length
-        : null,
-    };
-  });
-  if (!opening || yearOf(opening.date) > year) return months;
-  if (yearOf(opening.date) < year) {
-    return [
-      {
-        month: yearStart.slice(0, 7),
-        through: offsetDay(yearStart, -1),
-        people:
-          opening.count + additions.filter((date) => date < yearStart).length,
-        moves: 0,
-        baseline: true,
-        carried: true,
-      },
-      ...months,
-    ];
-  }
-  const later = months.filter(
-    ({ through, month }) =>
-      through > opening.date &&
-      (month !== opening.date.slice(0, 7) ||
-        additions.some((date) => date >= opening.date && date <= through) ||
-        changes.some(
-          (change) => change.date > opening.date && change.date <= through,
-        )),
+  const activity = [...joins, ...recorded.map((change) => change.date)];
+  const datesInYear = activity.filter((date) => date >= start);
+  const latest = datesInYear.reduce(
+    (last, date) => (last == null || last < date ? date : last),
+    null,
   );
-  return [
-    {
-      month: opening.date.slice(0, 7),
+  const monthsWithChanges = new Set(
+    datesInYear.map((date) => date.slice(0, 7)),
+  );
+  const points = [];
+  if (opening && opening.date <= through) {
+    points.push({
+      month: openingMonth,
       through: opening.date,
       people: opening.count,
-      moves: ups.filter(({ date }) => date >= yearStart && date <= opening.date)
-        .length,
-      baseline: true,
-    },
-    ...later,
-  ];
+      start: true,
+    });
+  }
+  if (monthsWithChanges.size >= 2) {
+    const first = Math.max(
+      1,
+      openingMonth?.slice(0, 4) === year ? Number(openingMonth.slice(5)) : 1,
+    );
+    const last = Number(latest.slice(5, 7));
+    for (let index = first; index <= last; index++) {
+      const month = year + "-" + pad(index);
+      const end = endOfMonth(year, index);
+      const day = end < through ? end : through;
+      points.push({
+        month,
+        through: day,
+        people: monthsWithChanges.has(month)
+          ? (opening?.count ?? 0) + joins.filter((date) => date <= day).length
+          : null,
+      });
+    }
+  }
+  const firstPoint = points.find((point) => point.people != null);
+  const lastPoint = points.findLast((point) => point.people != null);
+  const afterFirst = (date) =>
+    date > firstPoint.through && date <= lastPoint.through;
+  const summary =
+    monthsWithChanges.size >= 2
+      ? {
+          first: firstPoint,
+          last: lastPoint,
+          joined: joins.filter(afterFirst).length,
+          movedUp: new Set(
+            moves
+              .filter(({ date }) => afterFirst(date))
+              .map(({ person_id }) => person_id),
+          ).size,
+        }
+      : null;
+  return { points, summary, latest };
 }
 
 function typical(value, earlier) {
@@ -394,7 +399,7 @@ function annualReport(
   facts,
   selectedQuarter,
 ) {
-  const { today, series, changes, ups, additions, opening } = facts;
+  const { today, series, changes, ups, opening } = facts;
   const currentYear = yearOf(today);
   const years = [
     ...new Set([
@@ -439,17 +444,6 @@ function annualReport(
         ups.filter((move) => inYear(move.date)).map((move) => move.person_id),
       ).size
     : null;
-  const joinsThisYear = additions.filter(inYear);
-  const earliestRosterStart = joinsThisYear.reduce(
-    (earliest, date) => (!earliest || date < earliest ? date : earliest),
-    null,
-  );
-  const latestRosterChange = [
-    ...joinsThisYear,
-    ...changes
-      .filter((change) => inYear(change.date))
-      .map((change) => change.date),
-  ].reduce((latest, date) => (!latest || date > latest ? date : latest), null);
   const targets = goalTargets(inputs.goals, year);
   const goalRoster =
     targets &&
@@ -477,16 +471,8 @@ function annualReport(
     total: active.length || null,
     annual,
     seasons,
-    growth: monthlyGrowth(
-      year,
-      today,
-      additions,
-      facts.chartChanges,
-      ups,
-      opening,
-    ),
+    growth: monthlyGrowth(year, windowEnd, facts),
     baseline: opening,
-    growthNotes: { latestRosterChange, earliestRosterStart },
     standout: standoutRecord(seasons, ups, levels, year, windowEnd),
     comparison: compareSeasons(
       series,

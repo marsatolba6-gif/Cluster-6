@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChartScaffold, date } from "./ui";
+import { date } from "./ui";
 
 const sum = (counts) => counts.reduce((total, value) => total + value, 0);
 const monthName = (month) => date(month + "-01", { month: "long" });
@@ -18,13 +18,26 @@ export default function LevelTimeline({ months, levels }) {
   const [list, setList] = useState(false);
   const [active, setActive] = useState(null);
   const content = useId();
-  const latest = months.findLast((point) => point.counts !== null);
+  const recorded = months.filter(
+    (point) => point.counts && sum(point.counts) > 0,
+  );
+  const latest = recorded.at(-1);
   if (!latest)
     return (
-      <ChartScaffold bars>
-        No roster joins or level history dated in this year yet.
-      </ChartScaffold>
+      <p className="fine">
+        No leadership levels are on record for this year yet.
+      </p>
     );
+  if (recorded.length === 1) {
+    const groups = levels.flatMap((level, index) =>
+      latest.counts[index] ? [latest.counts[index] + " at " + level] : [],
+    );
+    return (
+      <p className="fine">
+        By {date(latest.through)}, the roster had {groups.join(", ")}.
+      </p>
+    );
+  }
 
   const selected = months.find((point) => point.month === active) || latest;
   const peak = Math.max(

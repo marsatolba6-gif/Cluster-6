@@ -29,29 +29,14 @@ export function EditorialLabel({ index, children }) {
   );
 }
 
-export function ChartScaffold({ children, bars = false }) {
+export function RosterStart({ opening }) {
+  if (!opening) return null;
+  const people = opening.count === 1 ? "person" : "people";
   return (
-    <figure className="chart-scaffold">
-      <svg
-        viewBox="0 0 720 168"
-        width={720}
-        height={168}
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="M24 12v132h672M24 101h672M24 58h672" />
-        {bars ? (
-          <>
-            <rect x="92" y="98" width="54" height="46" />
-            <rect x="210" y="80" width="54" height="64" />
-            <rect x="328" y="65" width="54" height="79" />
-            <rect x="446" y="46" width="54" height="98" />
-            <rect x="564" y="29" width="54" height="115" />
-          </>
-        ) : null}
-      </svg>
-      <figcaption>{children}</figcaption>
-    </figure>
+    <>
+      We started with {opening.count} {people} on{" "}
+      <time dateTime={opening.date}>{date(opening.date)}</time>.
+    </>
   );
 }
 

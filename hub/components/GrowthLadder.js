@@ -2,10 +2,15 @@ import { rosterGoalScopes } from "../lib/goal-config.mjs";
 import { Figure } from "./ReportControls";
 export default function GrowthLadder({ levels, counts, children }) {
   const max = Math.max(1, ...counts);
-  const empty = !counts.some((count) => count > 0);
+  if (!counts.some((count) => count > 0))
+    return (
+      <p className="fine">
+        {children ?? "No leadership levels are on record yet."}
+      </p>
+    );
   return (
     <figure>
-      <ol className={empty ? "ladder mini-ladder-empty" : "ladder"}>
+      <ol className="ladder">
         {levels.map((level, i) => (
           <li
             key={level}
@@ -16,13 +21,7 @@ export default function GrowthLadder({ levels, counts, children }) {
           >
             <span className="label">{level}</span>
             <strong>
-              {empty ? (
-                <span className="unreported" aria-hidden="true">
-                  —
-                </span>
-              ) : (
-                <Figure value={counts[i]} />
-              )}
+              <Figure value={counts[i]} />
             </strong>
             <span className="track" aria-hidden="true">
               {counts[i] > 0 && (
@@ -63,6 +62,12 @@ export function AnnualLadder({
         }))
         .filter(({ target }) => target != null)
     : [];
+  if (empty && !Object.values(targets).some((value) => value != null))
+    return (
+      <p className="fine">
+        {children ?? "No leadership levels are on record yet."}
+      </p>
+    );
   const progress = (value, target) => `${value ?? "—"} of ${target}`;
   return (
     <figure>

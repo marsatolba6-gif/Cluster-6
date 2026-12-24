@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { SectionHero } from "../../components/ui";
+import { RosterStart, SectionHero } from "../../components/ui";
+import { getRosterBaseline } from "../../lib/content";
+import { rosterOpening } from "../../lib/report.mjs";
 import { requiresPassword } from "../../lib/access";
 import { pageMetadata } from "../../lib/site-metadata";
 
@@ -9,7 +11,8 @@ export const metadata = pageMetadata(
   "/about",
 );
 
-export default function About() {
+export default async function About() {
+  const baseline = rosterOpening(await getRosterBaseline());
   return (
     <>
       <SectionHero>
@@ -33,10 +36,14 @@ export default function About() {
           <p>
             The roster counts active entries by role and assigned level. The
             archive counts recorded starts, level changes and held gatherings in
-            the dates shown, using Manila time. The roster baseline records the
-            opening group separately from new people. Attendance is optional. A
+            the dates shown, using Manila time. Attendance is optional. A
             missing report is different from a reported zero.
           </p>
+          {baseline && (
+            <p>
+              <RosterStart opening={baseline} />
+            </p>
+          )}
         </section>
         <p>
           The Library is a shelf of lessons and materials for easy access. It is

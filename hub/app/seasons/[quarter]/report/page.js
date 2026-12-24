@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import GrowthLadder from "../../../../components/GrowthLadder";
-import { date } from "../../../../components/ui";
+import { RosterStart, date } from "../../../../components/ui";
 import { requiresPassword } from "../../../../lib/access";
 import {
   getEvents,
@@ -116,8 +116,7 @@ export default async function QuarterReport({ params, searchParams }) {
         </p>
         {season.baseline && (
           <p>
-            Roster baseline: {date(season.baseline.date)}. The first import is
-            excluded from new people totals.
+            <RosterStart opening={season.baseline} />
           </p>
         )}
         {names && arrivals.length > 0 && (

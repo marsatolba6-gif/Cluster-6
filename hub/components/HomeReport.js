@@ -106,44 +106,6 @@ function Seasons({ report, index }) {
   );
 }
 
-function GrowthNotes({ notes, year }) {
-  return (
-    <dl className="growth-notes">
-      <div>
-        <dt>Latest roster change</dt>
-        <dd>
-          {notes.latestRosterChange ? (
-            <time dateTime={notes.latestRosterChange}>
-              {date(notes.latestRosterChange)}
-            </time>
-          ) : (
-            "No records yet"
-          )}
-        </dd>
-        <dd className="fine">
-          Most recent roster start or effective level change in {year}, Manila
-          time.
-        </dd>
-      </div>
-      <div>
-        <dt>Earliest roster start</dt>
-        <dd>
-          {notes.earliestRosterStart ? (
-            <time dateTime={notes.earliestRosterStart}>
-              {date(notes.earliestRosterStart)}
-            </time>
-          ) : (
-            "No records yet"
-          )}
-        </dd>
-        <dd className="fine">
-          First recorded roster start in {year}, Manila time.
-        </dd>
-      </div>
-    </dl>
-  );
-}
-
 function Standout({ record, event, now }) {
   if (!record && !event) return null;
   if (event) record = null;
@@ -224,18 +186,7 @@ export default function HomeReport({ data: r, levels, counts, recent, now }) {
           goals={r.ladderGoals}
           arrivals={r.arrivals}
         />
-        <div className="growth-over-time" id="growth-over-time">
-          <ArchiveChart key={r.year} points={r.growth} year={r.year} />
-          {r.baseline && (
-            <p className="fine" id="roster-baseline">
-              <strong>Roster baseline: {date(r.baseline.date)}</strong>
-              {" · "}
-              {r.baseline.count} people in the first import. They count as the
-              starting roster and are excluded from New people totals.
-            </p>
-          )}
-          <GrowthNotes notes={r.growthNotes} year={r.year} />
-        </div>
+        <ArchiveChart key={r.year} growth={r.growth} baseline={r.baseline} />
       </section>
       <section className="story" id="year-in-numbers">
         <Heading

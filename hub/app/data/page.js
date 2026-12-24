@@ -6,6 +6,7 @@ import {
   getPeople,
   getLevelMoveNames,
   getRosterReportInputs,
+  getRosterBaseline,
   levels,
 } from "../../lib/content";
 import {
@@ -14,13 +15,14 @@ import {
   levelCounts,
   roleCounts,
   rosterTimeline,
+  rosterOpening,
 } from "../../lib/report.mjs";
 import { getGoals } from "../../lib/goals";
 import DataTable from "../../components/DataTable";
 import LevelTimeline from "../../components/LevelTimeline";
 import { YearSwitcher } from "../../components/ArchiveStories";
 import { AnnualLadder } from "../../components/GrowthLadder";
-import { SectionHero, date } from "../../components/ui";
+import { RosterStart, SectionHero, date } from "../../components/ui";
 
 export const metadata = pageMetadata(
   "Data",
@@ -115,16 +117,22 @@ export default async function Page({ searchParams }) {
   const query = await searchParams;
   const tab = tabs.some(([id]) => id === query.tab) ? query.tab : "roster";
   const now = Date.now();
-  const timeline =
-    tab === "roster"
-      ? null
-      : rosterTimeline(await getRosterReportInputs(), levels, now, query.year);
+  const [baseline, inputs] = await Promise.all([
+    getRosterBaseline(),
+    tab === "roster" ? null : getRosterReportInputs(),
+  ]);
+  const timeline = inputs && rosterTimeline(inputs, levels, now, query.year);
 
   return (
     <>
       <SectionHero>
         Leadership <em>data.</em>
       </SectionHero>
+      {baseline && (
+        <p className="fine">
+          <RosterStart opening={rosterOpening(baseline)} />
+        </p>
+      )}
       <nav className="data-tabs" aria-label="Roster views">
         {tabs.map(([id, label]) => (
           <Link

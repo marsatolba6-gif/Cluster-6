@@ -1,243 +1,197 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChartScaffold, EditorialLabel, date } from "./ui";
+import { Hint } from "./ReportControls";
+import { RosterStart, date } from "./ui";
 
-const monthName = (month) => date(month + "-01", { month: "long" });
-const chartWidth = 720;
-const chartHeight = 264;
-const left = 52;
-const right = 18;
-const top = 26;
-const plotHeight = 190;
+const monthName = (point, options = { month: "short" }) =>
+  date(point.through, options);
 
-function segments(points, field, x, y) {
-  const paths = [];
-  let active = "";
-  points.forEach((point, index) => {
-    if (point[field] == null) {
-      if (active) paths.push(active);
-      active = "";
-    } else {
-      active += active
-        ? ` H ${x(index)} V ${y(point[field])}`
-        : `M ${x(index)} ${y(point[field])}`;
-    }
-  });
-  if (active) paths.push(active);
-  return paths;
-}
-
-function recordsLine(point, showMoves) {
-  const label = point.baseline
-    ? (point.carried ? "Opening roster · " : "Roster baseline · ") +
-      date(point.through)
-    : monthName(point.month);
-  if (point.people == null) return label + " · Unreported";
+function pointLabel(point) {
   return (
-    label +
+    (point.start ? "Start, " : "") +
+    date(point.through) +
     " · " +
     point.people +
-    (point.people === 1 ? " person on record" : " people on record") +
-    (showMoves
-      ? " · " +
-        point.moves +
-        (point.moves === 1
-          ? " cumulative level move"
-          : " cumulative level moves")
-      : "")
+    (point.people === 1 ? " person" : " people")
   );
 }
 
-export default function ArchiveChart({ points, year }) {
-  const [showMoves, setShowMoves] = useState(false);
+export default function ArchiveChart({
+  growth: { points, summary, latest },
+  baseline,
+}) {
+  const id = useId();
   const [list, setList] = useState(false);
-  const [pointIndex, selectPoint] = useState(null);
-  const viewId = useId();
-  const available = points.filter((point) => point.people != null);
-  if (available.length < 3 && !available.some((point) => point.baseline))
-    return (
-      <div className="archive-chart">
-        <div className="report-heading">
-          <EditorialLabel index="03">Growth over time / {year}</EditorialLabel>
-          <h2>How the roster took shape</h2>
-        </div>
-        <ChartScaffold>
-          The chart appears once a baseline is set for this year or three months
-          have roster records.
-        </ChartScaffold>
-      </div>
+  const [active, setActive] = useState(null);
+  const recorded = points.filter((point) => point.people != null);
+  const low = baseline?.count ?? recorded[0]?.people ?? 0;
+  const high = Math.max(low, ...recorded.map((point) => point.people));
+  const x = (index) => (index * 100) / Math.max(1, points.length - 1);
+  const y = (count) =>
+    high === low ? 50 : (100 * (high - count)) / (high - low);
+  const runs = [];
+  for (let i = 1; i < points.length; i++) {
+    if (points[i - 1].people == null || points[i].people == null) continue;
+    runs.push(
+      `M ${x(i - 1)} ${y(points[i - 1].people)} H ${x(i)} V ${y(points[i].people)}`,
     );
+  }
 
-  const movesAvailable = available.some((point) => point.moves > 0);
-  const peak = Math.max(
-    ...available.map((point) =>
-      Math.max(point.people, showMoves ? point.moves : 0),
-    ),
-  );
-  const tickStep = Math.max(1, Math.ceil(peak / 4));
-  const max = tickStep * 4;
-  const intervals = Math.max(1, points.length - 1);
-  const x = (index) => left + (index * (chartWidth - left - right)) / intervals;
-  const y = (n) => top + plotHeight * (1 - n / max);
-  const series = showMoves ? ["people", "moves"] : ["people"];
-  const point =
-    points[pointIndex ?? -1] ?? points.findLast((item) => item.people != null);
+  function toggle(event) {
+    event.preventDefault();
+    setActive(null);
+    setList(!list);
+  }
 
+  const acrossYears =
+    summary &&
+    summary.first.month.slice(0, 4) !== summary.last.month.slice(0, 4);
+  const summaryMonth = (point) =>
+    monthName(point) + (acrossYears ? " ’" + point.month.slice(2, 4) : "");
   return (
-    <figure className="archive-chart">
-      <div className="report-heading">
-        <EditorialLabel index="03">Growth over time / {year}</EditorialLabel>
-        <h2>How the roster took shape</h2>
+    <section
+      className="archive-chart growth-over-time"
+      id="growth-over-time"
+      aria-labelledby={id + "-heading"}
+    >
+      <div className="growth-heading">
+        <h2 id={id + "-heading"}>Growth over time</h2>
+        <Hint inline label="Growth over time">
+          The first import counts as the starting roster, so it isn’t counted as
+          new people. Months with no changes stay blank.
+        </Hint>
       </div>
-      <div className="archive-chart-controls">
-        <div className="chart-key">
-          <span className="chart-swatch people" />
-          People on record
-        </div>
-        {movesAvailable && (
-          <label className="chart-key">
-            <input
-              type="checkbox"
-              checked={showMoves}
-              onChange={(event) => setShowMoves(event.target.checked)}
-            />
-            <span className="chart-swatch moves" />
-            Cumulative level moves
-          </label>
-        )}
-        <button
-          type="button"
-          className="accent"
-          aria-controls={viewId}
-          aria-pressed={list}
-          onClick={() => setList(!list)}
-        >
-          {list ? "Return to chart" : "Browse chart as records"}
-        </button>
-      </div>
-      <div id={viewId}>
-        {list ? (
-          <ol className="chart-records">
-            {points.map((item) => (
-              <li key={item.baseline ? "baseline" : item.month}>
-                {recordsLine(item, showMoves)}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <>
-            <div className="chart-plot">
-              <svg
-                viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                width={chartWidth}
-                height={chartHeight}
-                aria-hidden="true"
+      {!summary ? (
+        <>
+          {baseline && (
+            <p>
+              <RosterStart opening={baseline} />
+            </p>
+          )}
+          <p className="fine">
+            Month-by-month growth will appear here as people join or move up.
+          </p>
+        </>
+      ) : (
+        <>
+          <div
+            id={id + "-view"}
+            aria-label={list ? "Growth records" : undefined}
+          >
+            {list ? (
+              <ol className="chart-records">
+                {points.map((point, index) => (
+                  <li key={index}>
+                    {point.people == null
+                      ? monthName(point) + " · No changes"
+                      : pointLabel(point)}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <figure
+                className="growth-plot"
+                aria-label="People on record by month"
               >
-                {[0, 1, 2, 3, 4].map((tick) => (
-                  <g key={tick}>
-                    <line
-                      className="chart-grid"
-                      x1={left}
-                      x2={chartWidth - right}
-                      y1={y(tick * tickStep)}
-                      y2={y(tick * tickStep)}
-                    />
-                    <text
-                      x={left - 9}
-                      y={y(tick * tickStep) + 5}
-                      textAnchor="end"
-                    >
-                      {tick * tickStep}
-                    </text>
-                  </g>
-                ))}
-                {series.map((field) => (
-                  <g className={"chart-ink " + field} key={field}>
-                    {segments(points, field, x, y).map((path) => (
-                      <path key={path} d={path} />
-                    ))}
-                    {points.map(
-                      (item, index) =>
-                        item[field] != null && (
-                          <circle
-                            key={item.baseline ? "baseline" : item.month}
-                            cx={x(index)}
-                            cy={y(item[field])}
-                            r={point === item ? 6 : 4}
-                          />
-                        ),
-                    )}
-                  </g>
-                ))}
-                {points.map((item, index) => (
-                  <g
-                    key={item.baseline ? "baseline" : item.month}
-                    className={index % 2 ? "minor-month" : undefined}
+                <div className="growth-axis" aria-hidden="true">
+                  <span style={{ top: y(high) + "%" }}>{high}</span>
+                  {high !== low && (
+                    <span style={{ top: y(low) + "%" }}>{low}</span>
+                  )}
+                </div>
+                <div
+                  className="growth-track"
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse") setActive(null);
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
                   >
-                    {item.people == null && (
+                    {[0, 50, 100].map((grid) => (
                       <line
-                        className="chart-gap"
-                        x1={x(index) - 4}
-                        x2={x(index) + 4}
-                        y1={y(0) + 8}
-                        y2={y(0) + 8}
+                        key={grid}
+                        x1="0"
+                        x2="100"
+                        y1={grid}
+                        y2={grid}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ))}
+                    {runs.length > 0 && (
+                      <path
+                        d={runs.join(" ")}
+                        vectorEffect="non-scaling-stroke"
                       />
                     )}
-                    <text
-                      className="chart-month"
-                      x={x(index)}
-                      y={chartHeight - 18}
-                      textAnchor="middle"
+                  </svg>
+                  {points.map((point, index) => (
+                    <div
+                      className="growth-position"
+                      key={index}
+                      style={{ left: x(index) + "%" }}
                     >
-                      {item.baseline
-                        ? "Start"
-                        : date(item.month + "-01", { month: "short" })}
-                    </text>
-                  </g>
-                ))}
-              </svg>
-              <div
-                className="chart-targets"
-                role="group"
-                aria-label="Monthly chart values"
-              >
-                {points.map((item, index) => (
-                  <button
-                    key={item.baseline ? "baseline" : item.month}
-                    type="button"
-                    aria-label={recordsLine(item, showMoves)}
-                    aria-pressed={point === item}
-                    style={{
-                      left: (x(index) / chartWidth) * 100 + "%",
-                      width:
-                        ((chartWidth - left - right) / chartWidth / intervals) *
-                          100 +
-                        "%",
-                    }}
-                    onPointerEnter={() => selectPoint(index)}
-                    onFocus={() => selectPoint(index)}
-                    onClick={() => selectPoint(index)}
-                  >
-                    <span className="sr-only">{monthName(item.month)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <output className="chart-tooltip" aria-live="polite">
-              {recordsLine(point, showMoves)}
-            </output>
-          </>
-        )}
-      </div>
-      <figcaption>
-        People on record starts with the baseline where available, then counts
-        other roster joins by On roster since, including people later archived.
-        A month is shown when a join or effective level change is on file.
-        Unreported months stay blank in the chart.
-        {movesAvailable &&
-          " The optional series counts upward level moves in the selected year, including repeat moves."}
-      </figcaption>
-    </figure>
+                      <span className="growth-month" aria-hidden="true">
+                        {point.start
+                          ? "Start"
+                          : monthName(point, { month: "narrow" })}
+                      </span>
+                      {point.people != null && (
+                        <button
+                          type="button"
+                          className="growth-point"
+                          style={{
+                            "--point-y": y(point.people) + "%",
+                            "--point-width": `min(44px, ${98 / Math.max(1, points.length - 1)}cqw)`,
+                          }}
+                          aria-label={pointLabel(point)}
+                          aria-pressed={active === index}
+                          onFocus={() => setActive(index)}
+                          onBlur={() => setActive(null)}
+                          onPointerEnter={(event) => {
+                            if (event.pointerType === "mouse") setActive(index);
+                          }}
+                          onClick={() => setActive(index)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Escape") setActive(null);
+                          }}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {active !== null && (
+                  <output className="growth-point-detail">
+                    {pointLabel(points[active])}
+                  </output>
+                )}
+              </figure>
+            )}
+          </div>
+          <p className="growth-summary">
+            {summaryMonth(summary.first)} {summary.first.people} →{" "}
+            {summaryMonth(summary.last)} {summary.last.people}
+            {" · "}
+            {summary.joined} joined, {summary.movedUp} moved up
+          </p>
+          <a
+            className="growth-records-link"
+            href={"#" + id + "-view"}
+            aria-controls={id + "-view"}
+            onClick={toggle}
+          >
+            {list ? "Back to chart" : "Browse as records"}
+          </a>
+        </>
+      )}
+      {latest && baseline && (
+        <p className="fine">
+          Last update: <time dateTime={latest}>{date(latest)}</time>
+        </p>
+      )}
+    </section>
   );
 }

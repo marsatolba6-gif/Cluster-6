@@ -757,70 +757,6 @@ details p {
   padding-top: 20px;
   border-top: var(--rule);
 }
-.chart-key {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 44px;
-}
-.chart-swatch {
-  width: 16px;
-  border-top: 2px solid var(--accent-text);
-}
-.chart-swatch.moves {
-  border-top: 2px dashed var(--text-muted);
-}
-.chart-plot {
-  position: relative;
-}
-.chart-plot svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.chart-plot svg text {
-  font-size: 16px;
-  fill: var(--text-muted);
-}
-.chart-grid,
-.chart-gap {
-  stroke: var(--border);
-}
-.chart-gap {
-  stroke: var(--text-muted);
-}
-.chart-ink.people {
-  color: var(--accent-text);
-}
-.chart-ink.moves {
-  color: var(--text-muted);
-}
-.chart-ink path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-}
-.chart-ink.moves path {
-  stroke-dasharray: 6 5;
-}
-.chart-ink circle {
-  fill: currentColor;
-}
-.chart-targets {
-  position: absolute;
-  inset: 10% 0 14%;
-  pointer-events: none;
-}
-.chart-targets button {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  transform: translateX(-50%);
-  pointer-events: auto;
-}
-.chart-targets button:focus-visible {
-  outline-offset: -2px;
-}
 .chart-tooltip {
   display: block;
   min-height: 1.5em;
@@ -907,12 +843,6 @@ details p {
   padding-block: 12px;
 }
 @media (max-width: 640px) {
-  .chart-plot svg .minor-month .chart-month {
-    display: none;
-  }
-  .chart-plot svg text {
-    font-size: 20px;
-  }
   .season-comparison tbody td {
     font-size: 13px;
   }
@@ -955,32 +885,6 @@ details p {
   align-items: center;
   justify-self: start;
   min-height: 44px;
-}
-
-.growth-notes {
-  display: grid;
-  gap: 16px 32px;
-  margin-top: 28px;
-}
-.growth-notes > div {
-  border-top: var(--rule);
-  padding-top: 12px;
-}
-.growth-notes dt {
-  color: var(--text-muted);
-  font-size: 14px;
-}
-.growth-notes dd:first-of-type {
-  font-family: var(--display);
-  font-size: clamp(22px, 3vw, 34px);
-}
-.growth-notes dd.fine {
-  margin-top: 4px;
-}
-@media (min-width: 640px) {
-  .growth-notes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .year-ghost-note {
@@ -1100,23 +1004,6 @@ details p {
   gap: 6px;
   align-items: center;
   min-height: 44px;
-}
-.chart-scaffold svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-height: min(25vw, 168px);
-  max-height: 250px;
-  fill: none;
-  stroke: var(--text-muted);
-  stroke-width: 1.2;
-  stroke-dasharray: 5 7;
-  opacity: 0.38;
-}
-.chart-scaffold figcaption {
-  color: var(--text-muted);
-  font-size: 14px;
-  margin-top: 8px;
 }
 .year-grid strong {
   font-size: clamp(64px, 7vw, 96px);
@@ -1245,13 +1132,6 @@ details p {
   }
 }
 
-.mini-ladder-empty li {
-  border: 1px dashed var(--border);
-  padding-inline: 10px;
-}
-.mini-ladder-empty .track {
-  display: none;
-}
 .season-page .season-totals article:has(.unreported) {
   border-top-style: dashed;
 }
@@ -1307,4 +1187,130 @@ details p {
   border: var(--rule);
   padding-inline: 7px;
   font-size: 13px;
+}
+
+.growth-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.archive-chart h2 {
+  padding: 0;
+  margin: 0;
+  font: clamp(26px, 3vw, 38px)/1.15 var(--display);
+  letter-spacing: -0.025em;
+}
+.growth-heading .hint-inline [role="tooltip"] {
+  top: 100%;
+  inset-inline: 0 auto;
+  width: min(34ch, 100%);
+  letter-spacing: normal;
+}
+.archive-chart p {
+  margin-block: 4px;
+}
+.growth-plot {
+  position: relative;
+  height: 160px;
+  max-width: 52rem;
+  margin: 5px 0 8px;
+}
+.growth-axis,
+.growth-track {
+  position: absolute;
+  inset-block: 18px 30px;
+}
+.growth-axis {
+  left: 0;
+  width: 30px;
+  text-align: right;
+}
+.growth-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+.growth-axis,
+.growth-month {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.growth-track {
+  inset-inline: 40px 20px;
+  container-type: inline-size;
+}
+.growth-track svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.growth-track line {
+  stroke: var(--border);
+}
+.growth-track path {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.5;
+}
+.growth-position {
+  position: absolute;
+  inset-block: 0;
+}
+.growth-month {
+  position: absolute;
+  top: calc(100% + 9px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.growth-point {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: var(--point-width);
+  transform: translateX(-50%);
+  color: var(--accent-text);
+}
+.growth-point::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: var(--point-y);
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: currentColor;
+}
+.growth-point[aria-pressed="true"]::before {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+.growth-point-detail {
+  position: absolute;
+  inset: 0 0 auto auto;
+  max-width: calc(100% - 44px);
+  padding: 2px 7px;
+  border: var(--rule);
+  background: var(--surface);
+  font-size: 13px;
+  pointer-events: none;
+}
+.growth-summary {
+  font-size: 14px;
+}
+.growth-records-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .growth-plot {
+    height: 140px;
+  }
 }

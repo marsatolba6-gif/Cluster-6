@@ -71,7 +71,9 @@ export function Hint({ label, children, inline = false }) {
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") set(true);
       }}
-      onMouseLeave={() => set(false)}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") set(false);
+      }}
       onBlur={() => set(false)}
       onKeyDown={(e) => {
         if (e.key === "Escape" && open) {

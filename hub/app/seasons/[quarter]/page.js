@@ -5,7 +5,7 @@ import {
 import { pageMetadata } from "../../../lib/site-metadata";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { SectionHero, date } from "../../../components/ui";
+import { RosterStart, SectionHero, date } from "../../../components/ui";
 import GrowthLadder from "../../../components/GrowthLadder";
 import { Figure, Hint } from "../../../components/ReportControls";
 import {
@@ -163,8 +163,7 @@ export default async function Season({ params, searchParams }) {
       </section>
       {season.baseline && (
         <p className="fine">
-          Roster baseline: {date(season.baseline.date)}. The first import is
-          excluded from new people totals.
+          <RosterStart opening={season.baseline} />
         </p>
       )}
       {season.counts.includes(null) && (
