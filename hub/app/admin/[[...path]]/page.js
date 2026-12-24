@@ -21,7 +21,6 @@ const sections = {
   overview: "Overview",
   roster: "Roster",
   goals: "Goals",
-  events: "Gatherings",
   lessons: "Lessons",
   materials: "Materials",
   library: "Library",
@@ -74,10 +73,11 @@ function Updated({ value }) {
   );
 }
 export default async function Admin({ params, searchParams }) {
-  const user = await identity();
-  if (!user) redirect("/admin/login");
   const { path = [] } = await params;
   const key = path[0] || "overview";
+  if (key === "events" || key === "gatherings") redirect("/");
+  const user = await identity();
+  if (!user) redirect("/admin/login");
   const unified = libraryEnabled();
   if (key === "announcements") redirect("/admin");
   if (unified && ["lessons", "materials"].includes(key)) {

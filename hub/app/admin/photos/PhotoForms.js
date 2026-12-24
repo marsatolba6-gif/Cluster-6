@@ -76,7 +76,6 @@ function formFields(form) {
   const data = new FormData(form);
   return {
     album: data.get("album"),
-    eventId: data.get("event"),
     caption: data.get("caption"),
     date: data.get("taken"),
     order: data.get("order"),
@@ -84,25 +83,9 @@ function formFields(form) {
   };
 }
 
-function Fields({ events, today, record }) {
-  const [event, setEvent] = useState(record?.event_id || "");
+function Fields({ today, record }) {
   return (
     <>
-      <label>
-        Linked event
-        <select
-          name="event"
-          value={event}
-          onChange={(e) => setEvent(e.target.value)}
-        >
-          <option value="">No linked event</option>
-          {events.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.date} · {item.title}
-            </option>
-          ))}
-        </select>
-      </label>
       <label>
         Album name
         <input
@@ -157,7 +140,7 @@ function Fields({ events, today, record }) {
   );
 }
 
-export function PhotoUpload({ events, today }) {
+export function PhotoUpload({ today }) {
   const [queue, setQueue] = useState([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -293,7 +276,7 @@ export function PhotoUpload({ events, today }) {
   return (
     <form className="content-form" onSubmit={save}>
       <fieldset disabled={busy}>
-        <Fields events={events} today={today} />
+        <Fields today={today} />
         <p className="meta">
           Album and caption apply to this batch. Set individual captions and
           covers after upload. The date comes from each photo, or today if the
@@ -373,7 +356,7 @@ export function PhotoUpload({ events, today }) {
   );
 }
 
-export function PhotoEdit({ events, today, record }) {
+export function PhotoEdit({ today, record }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -402,7 +385,7 @@ export function PhotoEdit({ events, today, record }) {
   return (
     <form className="content-form" onSubmit={save}>
       <fieldset disabled={busy}>
-        <Fields events={events} today={today} record={record} />
+        <Fields today={today} record={record} />
       </fieldset>
       {error && <p role="alert">{error}</p>}
       <div className="photo-admin-actions">

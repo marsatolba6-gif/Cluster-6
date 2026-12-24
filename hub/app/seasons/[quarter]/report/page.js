@@ -4,14 +4,12 @@ import GrowthLadder from "../../../../components/GrowthLadder";
 import { RosterStart, date } from "../../../../components/ui";
 import { requiresPassword } from "../../../../lib/access";
 import {
-  getEvents,
   getLevelMoveNames,
   getReportInputs,
   hasViewerSession,
   levels,
 } from "../../../../lib/content";
-import { gatheringStatuses } from "../../../../lib/gatherings.mjs";
-import { day, seasonReport } from "../../../../lib/report.mjs";
+import { seasonReport } from "../../../../lib/report.mjs";
 import { pageMetadata } from "../../../../lib/site-metadata";
 import PrintButton from "./PrintButton";
 import "../../../report.css";
@@ -21,7 +19,7 @@ export async function generateMetadata({ params }) {
   const { quarter } = await params;
   return pageMetadata(
     "Quarter report",
-    "Quarterly leadership and gathering records for Cluster 6.",
+    "Quarterly roster and leadership records for Cluster 6.",
     "/seasons/" + quarter + "/report",
   );
 }
@@ -40,24 +38,18 @@ export default async function QuarterReport({ params, searchParams }) {
   if (!/^q[1-4]$/.test(quarter)) notFound();
   const query = await searchParams;
   const now = Date.now();
-  const [inputs, events, canName] = await Promise.all([
+  const [inputs, canName] = await Promise.all([
     getReportInputs(),
-    getEvents(),
     requiresPassword() && hasViewerSession(),
   ]);
   const season = seasonReport(
     inputs,
-    events,
     levels,
     now,
     Number(quarter[1]),
     query.year,
   );
-  const start = day(season.start);
-  const through = day(season.asOf);
-  const within = (value) => value >= start && value <= through;
   const arrivals = season.newPeople;
-  const gatherings = events.filter((event) => within(event.date));
   const names =
     canName && query.names === "1"
       ? await getLevelMoveNames([
@@ -145,24 +137,6 @@ export default async function QuarterReport({ params, searchParams }) {
               </li>
             ))}
           </ul>
-        )}
-      </ReportSection>
-      <ReportSection title="Gatherings">
-        {gatherings.length ? (
-          <ul>
-            {gatherings.map((event) => (
-              <li key={event.id}>
-                {event.title} · {date(event.date)} ·{" "}
-                {gatheringStatuses[event.gathering_status] ?? "Unreported"}
-                {event.gathering_status === "held" &&
-                  (event.attendance == null
-                    ? " · Attendance unreported"
-                    : " · " + event.attendance + " attended")}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>No gatherings dated in this quarter yet.</p>
         )}
       </ReportSection>
     </article>

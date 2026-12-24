@@ -87,12 +87,10 @@ async function verifyVariants(db, user, id, ticket) {
 function fields(input) {
   const album = typeof input.album === "string" ? input.album.trim() : "";
   const caption = typeof input.caption === "string" ? input.caption.trim() : "";
-  const event = input.eventId || null;
   const date = typeof input.date === "string" ? input.date : "";
   const check = new Date(date);
   const order = Number(input.order);
   if (
-    (event && !uuid.test(event)) ||
     !album ||
     album.length > 180 ||
     caption.length > 300 ||
@@ -109,7 +107,6 @@ function fields(input) {
     );
   return {
     event_title: album,
-    event_id: event,
     caption,
     taken_on: date,
     is_cover: input.cover === true,

@@ -30,17 +30,12 @@ export default async function PhotosAdmin({ segments, query }) {
       !(uuid.test(id) && action === "edit" && segments.length === 2)
     )
       notFound();
-    const { data: events, error } = await db
-      .from("events")
-      .select("id,title,date")
-      .order("date", { ascending: false });
-    if (error) throw Error("Could not load gatherings.");
     const today = manilaDay();
     if (uploading)
       return (
         <>
           <h1>Upload photos</h1>
-          <PhotoUpload today={today} events={events} />
+          <PhotoUpload today={today} />
         </>
       );
     const record = await db
@@ -53,7 +48,7 @@ export default async function PhotosAdmin({ segments, query }) {
     return (
       <>
         <h1>Edit photo</h1>
-        <PhotoEdit today={today} events={events} record={record.data} />
+        <PhotoEdit today={today} record={record.data} />
       </>
     );
   }

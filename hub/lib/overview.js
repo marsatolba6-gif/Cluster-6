@@ -4,13 +4,11 @@ import { viewerDatabase, fixture } from "./content";
 export const tables = {
   people: "Roster",
   level_history: "Level history",
-  events: "Gatherings",
   photos: "Photos",
   audit_log: "Activity",
 };
 export const needs = {
   people: "Active people without a level",
-  events: "Upcoming gatherings without a place",
 };
 export async function overview(user) {
   if (!["Admin", "Editor"].includes(user?.role)) throw Error("Forbidden");
@@ -41,12 +39,6 @@ export async function overview(user) {
     stats,
     needs: {
       people: d.people?.filter((p) => p.is_active && !p.level).length || 0,
-      events:
-        d.events?.filter(
-          (e) =>
-            !e.location?.trim() &&
-            Date.parse(e.date + "T" + e.start_time + "+08:00") >= Date.now(),
-        ).length || 0,
     },
   };
 }

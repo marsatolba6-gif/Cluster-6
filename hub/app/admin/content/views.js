@@ -1,16 +1,12 @@
-import { gatheringStatuses } from "../../../lib/gatherings.mjs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { contentList, contentRecord } from "../../../lib/admin-content";
 import { manilaDay } from "../../../lib/roster-input.mjs";
-import { manilaDateTime } from "../../../lib/content-fields.mjs";
 import { ContentForm, DeleteContent } from "./forms";
-import { goalsEnabled } from "../../../lib/goal-config.mjs";
 import "./content.css";
 
 const labels = {
-  events: ["Gatherings", "gathering"],
   lessons: ["Lessons", "lesson"],
   materials: ["Materials", "material"],
   photos: ["Photos", "photo"],
@@ -18,16 +14,6 @@ const labels = {
 
 function subtitle(kind, row) {
   switch (kind) {
-    case "events":
-      return [
-        row.date,
-        row.start_time?.slice(0, 5),
-        row.location,
-        gatheringStatuses[row.gathering_status] ?? "Unreported",
-        row.attendance == null ? null : row.attendance + " attended",
-      ]
-        .filter(Boolean)
-        .join(" · ");
     case "lessons":
       return [row.lesson_date ?? row.date, row.quarter, row.leader_name]
         .filter(Boolean)
@@ -58,12 +44,7 @@ export async function Content({ kind, segments, query }) {
               ? "Upload photos"
               : "Add " + single}
         </h1>
-        <ContentForm
-          kind={kind}
-          record={record}
-          today={manilaDay()}
-          attendanceEnabled={goalsEnabled()}
-        />
+        <ContentForm kind={kind} record={record} today={manilaDay()} />
       </>
     );
   }

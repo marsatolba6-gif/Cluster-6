@@ -1,10 +1,5 @@
 "use client";
 
-import {
-  gatheringStatuses,
-  gatheringKinds,
-  needsGatheringReason,
-} from "../../../lib/gatherings.mjs";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -186,74 +181,7 @@ async function resizePhoto(file) {
   }
 }
 
-function GatheringFields({ record, attendanceEnabled }) {
-  const [status, setStatus] = useState(record?.gathering_status ?? "scheduled");
-  const needsReason = needsGatheringReason({ gathering_status: status });
-  return (
-    <>
-      <label>
-        Gathering type
-        <select
-          name="gathering_kind"
-          defaultValue={record?.gathering_kind ?? "event"}
-        >
-          {Object.entries(gatheringKinds).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Attendance status
-        <select
-          name="gathering_status"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          {Object.entries(gatheringStatuses)
-            .filter(([value]) => attendanceEnabled || value !== "not_held")
-            .map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-        </select>
-      </label>
-      {status === "held" ? (
-        <label>
-          People who attended (optional)
-          <input
-            name="attendance"
-            type="number"
-            min="0"
-            max="100000"
-            step="1"
-            defaultValue={record?.attendance ?? ""}
-          />
-        </label>
-      ) : (
-        <input type="hidden" name="attendance" value="" />
-      )}
-      {needsReason || status === "not_held" ? (
-        <label>
-          Reason shown in the archive{!needsReason && " (optional)"}
-          <textarea
-            name="status_reason"
-            rows={3}
-            required={needsReason}
-            maxLength={500}
-            defaultValue={record?.status_reason ?? ""}
-          />
-        </label>
-      ) : (
-        <input type="hidden" name="status_reason" value="" />
-      )}
-    </>
-  );
-}
-
-export function ContentForm({ kind, record, today, attendanceEnabled }) {
+export function ContentForm({ kind, record, today }) {
   const router = useRouter();
   const lock = useRef(false);
   const recordId = useRef(null);
@@ -350,12 +278,6 @@ export function ContentForm({ kind, record, today, attendanceEnabled }) {
         {contentFields[kind].map((field) => (
           <Field key={field[0]} field={field} record={record} today={today} />
         ))}
-        {kind === "events" && (
-          <GatheringFields
-            record={record}
-            attendanceEnabled={attendanceEnabled}
-          />
-        )}
         {kind === "lessons" && record?.storage_path && (
           <p>Leave the link blank to keep the attached lesson file.</p>
         )}
@@ -428,7 +350,7 @@ export function ContentForm({ kind, record, today, attendanceEnabled }) {
             </label>
             <p>
               {newPhotos
-                ? "Choose up to 20 photos. The gathering title and caption apply to the batch. "
+                ? "Choose up to 20 photos. The album name and caption apply to the batch. "
                 : ""}
               Photos are resized and compressed before upload.
             </p>

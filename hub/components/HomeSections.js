@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 export const homeSections = [
   ["overview", "Overview"],
   ["seasons", "Seasons"],
-  ["milestones", "Milestones"],
+  ["promotions", "Promotions"],
 ];
 
 export function useHomeSection(pathname, header) {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  getEvents,
+  getLevelMoveNames,
   getLibraryShelf,
   getPhotos,
   getReportInputs,
@@ -52,14 +52,16 @@ function HeroArt() {
 export default async function Home({ searchParams }) {
   const { year } = await searchParams;
   const now = Date.now();
-  const [events, photos, inputs, goals, shelf] = await Promise.all([
-    getEvents(),
+  const [photos, inputs, goals, shelf] = await Promise.all([
     getPhotos(),
     getReportInputs(),
     getGoals(),
     getLibraryShelf(),
   ]);
-  const data = report({ ...inputs, goals }, events, levels, now, year);
+  const data = report({ ...inputs, goals }, levels, now, year);
+  const promotionNames = data.promotions.length
+    ? await getLevelMoveNames(data.promotions.map((move) => move.person_id))
+    : null;
   const rosterStats = [
     ["People", "Everyone with an active roster entry."],
     ["Leaders", "Active roster entries with the Leader role."],
@@ -84,7 +86,7 @@ export default async function Home({ searchParams }) {
                 href={
                   data.total || data.baseline || data.ladderGoals
                     ? "#ladder"
-                    : "#chapters"
+                    : "#year-in-numbers"
                 }
               >
                 Explore the year <span aria-hidden="true">↓</span>
@@ -125,17 +127,6 @@ export default async function Home({ searchParams }) {
             <Link className="accent" href="/data">
               View roster <span aria-hidden="true">→</span>
             </Link>
-            {data.next && (
-              <div className="brief">
-                <Link href="#standout">
-                  <small>Next gathering</small>
-                  <span>
-                    {date(data.next.start, { month: "short", day: "numeric" })}{" "}
-                    · {data.next.title}
-                  </span>
-                </Link>
-              </div>
-            )}
             <p className="snapshot-note">
               {data.total
                 ? "Active records only, excluding archived people."
@@ -163,7 +154,7 @@ export default async function Home({ searchParams }) {
               a.id.localeCompare(b.id),
           )
           .slice(0, 4)}
-        now={now}
+        promotionNames={promotionNames}
       />
     </div>
   );

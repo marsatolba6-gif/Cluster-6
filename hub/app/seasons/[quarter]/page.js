@@ -9,7 +9,6 @@ import { RosterStart, SectionHero, date } from "../../../components/ui";
 import GrowthLadder from "../../../components/GrowthLadder";
 import { Figure, Hint } from "../../../components/ReportControls";
 import {
-  getEvents,
   getReportInputs,
   getLevelMoveNames,
   levels,
@@ -33,7 +32,7 @@ export async function generateMetadata({ params }) {
   const label = quarter.toUpperCase();
   return pageMetadata(
     label + " season",
-    "Browse " + label + " roster changes and gathering totals for Cluster 6.",
+    "Browse " + label + " roster starts and level moves for Cluster 6.",
     "/seasons/" + quarter,
   );
 }
@@ -46,7 +45,7 @@ function LevelMoves({ moves, names }) {
         <>
           <p className="fine">
             Changes between assigned levels are shown by effective date. Quarter
-            totals count upward moves.
+            totals count changes between assigned levels.
           </p>
           <ul>
             {moves.map((move, index) => (
@@ -99,8 +98,8 @@ export default async function Season({ params, searchParams }) {
   if (!/^q[1-4]$/.test(quarter)) notFound();
   const q = Number(quarter[1]);
   const now = Date.now();
-  const [inputs, events] = await Promise.all([getReportInputs(), getEvents()]);
-  const season = seasonReport(inputs, events, levels, now, q, year);
+  const inputs = await getReportInputs();
+  const season = seasonReport(inputs, levels, now, q, year);
   const names = await getLevelMoveNames(
     season.moves.map(({ person_id }) => person_id),
   );

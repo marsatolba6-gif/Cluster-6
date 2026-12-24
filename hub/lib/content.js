@@ -108,43 +108,6 @@ async function rows(
     if (data.length < 500) return result;
   }
 }
-export async function getEvents() {
-  const legacyFields = "id,title,date,start_time,ends_at,location,description";
-  const events = await rows(
-    "events",
-    legacyFields + ",gathering_status,gathering_kind,attendance,status_reason",
-    (q) => q.order("date").order("start_time"),
-    { legacyFields },
-  );
-  return events.map((e) => {
-    const start = e.date + "T" + e.start_time + "+08:00";
-    // Keep pre-migration rows readable and preserve their unreported outcomes.
-    const {
-      id,
-      title,
-      date,
-      location,
-      description,
-      gathering_status,
-      gathering_kind,
-      attendance,
-      status_reason,
-    } = e;
-    return {
-      id,
-      title,
-      date,
-      location,
-      description,
-      gathering_status: gathering_status ?? "scheduled",
-      gathering_kind: gathering_kind ?? "event",
-      attendance: attendance ?? null,
-      status_reason,
-      start,
-      end: e.ends_at || start,
-    };
-  });
-}
 const useUnifiedLibrary = () => libraryEnabled() && !demoEnabled();
 
 const libraryRows = cache(async () => {

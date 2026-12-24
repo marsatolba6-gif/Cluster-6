@@ -8,13 +8,6 @@ export default function Help({ admin }) {
         <h2 className="text-2xl">Post and update records</h2>
         <ul className="space-y-2">
           <li>
-            <Link className="accent" href="/admin/events">
-              Gatherings
-            </Link>{" "}
-            — Enter the schedule in Manila time. After the gathering, update its
-            attendance status and enter the headcount if available.
-          </li>
-          <li>
             <Link className="accent" href="/admin/library">
               Library
             </Link>{" "}
@@ -25,8 +18,8 @@ export default function Help({ admin }) {
             <Link className="accent" href="/admin/photos">
               Photos
             </Link>{" "}
-            — Choose an album or gathering, then add the photos. Ask people
-            before posting photos where they’re recognizable.
+            — Enter an album name, then add the photos. Ask people before
+            posting photos where they’re recognizable.
           </li>
         </ul>
       </section>

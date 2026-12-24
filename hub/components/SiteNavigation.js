@@ -95,7 +95,7 @@ export function NavigationFeedback() {
       const destination = url.pathname + url.search;
       const homeSection =
         url.pathname === "/" &&
-        /^#(?:overview|seasons|milestones)$/.test(url.hash);
+        /^#(?:overview|seasons|promotions|milestones)$/.test(url.hash);
       if (destination === location.pathname + location.search) {
         if (homeSection && link.matches(".main-nav-link")) {
           requestAnimationFrame(() =>

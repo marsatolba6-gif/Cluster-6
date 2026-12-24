@@ -1,10 +1,4 @@
 import { manilaDay, rosterSince } from "./roster-input.mjs";
-import {
-  gatheringKinds,
-  gatheringStatuses,
-  isException,
-} from "./gatherings.mjs";
-
 // ISO calendar days give consistent boundaries on Vercel and in Manila.
 export const day = manilaDay;
 const quarter = (date) => Math.ceil(Number(date.slice(5, 7)) / 3);
@@ -20,12 +14,11 @@ const endOfMonth = (year, month) => {
   return new Date(+next - oneDay).toISOString().slice(0, 10);
 };
 
-export const quarterMetrics = ["New people", "Level moves", "Gatherings held"];
+export const quarterMetrics = ["New people", "Level moves"];
 
 export const quarterMetricHints = [
   "Counts roster start dates, excluding the baseline cohort and including people later archived.",
-  "Counts upward changes between assigned levels, including repeat moves.",
-  "Counts gatherings marked held, regardless of attendance.",
+  "Counts upward and downward changes between assigned levels.",
 ];
 
 export function levelCounts(activePeople, levels) {
@@ -50,8 +43,6 @@ export function goalTargets(goals, year) {
     ? Object.fromEntries(rows.map(({ scope, target }) => [scope, target]))
     : null;
 }
-
-const eventDate = (event) => event.date || day(event.start);
 
 function quarterWindow(year, q) {
   const start = year + "-" + pad(q * 3 - 2) + "-01";
@@ -82,7 +73,7 @@ export function rosterOpening(baseline) {
     : null;
 }
 
-function records({ people, history, baseline }, events, levels, now) {
+function records({ people, history, baseline }, levels, now) {
   const today = day(now);
   const members = new Set(baseline?.person_ids ?? []);
   const opening = rosterOpening(baseline);
@@ -100,16 +91,11 @@ function records({ people, history, baseline }, events, levels, now) {
       levels.includes(change.to_level) &&
       levels.indexOf(change.to_level) > levels.indexOf(change.from_level),
   );
-  const past = events.filter(
-    (event) =>
-      Date.parse(event.end) <= now ||
-      (isException(event) && eventDate(event) <= today),
-  );
-  const held = past.filter((event) => event.gathering_status === "held");
   const series = [
     additions,
-    ups.map((change) => change.date),
-    held.map(eventDate),
+    changes
+      .filter((change) => isLevelMove(change, levels))
+      .map((change) => change.date),
   ];
   const years = [
     ...new Set(
@@ -117,9 +103,6 @@ function records({ people, history, baseline }, events, levels, now) {
         ...series.flat(),
         ...(opening ? [opening.date] : []),
         ...changes.map((change) => change.date),
-        ...events
-          .map(eventDate)
-          .filter((date) => yearOf(date) <= yearOf(today)),
       ].map(yearOf),
     ),
   ]
@@ -132,8 +115,6 @@ function records({ people, history, baseline }, events, levels, now) {
     additions,
     changes,
     ups,
-    past,
-    held,
     series,
     years,
   };
@@ -237,162 +218,18 @@ function monthlyGrowth(year, through, { additions, changes, ups, opening }) {
   return { points, summary, latest };
 }
 
-function typical(value, earlier) {
-  if (value == null || earlier.length < 2) return null;
-  const average = Math.round(
-    earlier.reduce((sum, n) => sum + n, 0) / earlier.length,
-  );
-  return { average, difference: value - average, samples: earlier.length };
-}
-
-function attendanceComparison(event, peers) {
-  if (event.attendance == null || event.gathering_status !== "held")
-    return null;
-  const counts = peers
-    .filter((other) => other.id !== event.id)
-    .map((other) => other.attendance)
-    .sort((a, b) => a - b);
-  if (counts.length < 3) return null;
-  const mid = Math.floor(counts.length / 2);
-  const median =
-    counts.length % 2 ? counts[mid] : (counts[mid - 1] + counts[mid]) / 2;
-  return {
-    median,
-    difference: event.attendance - median,
-    samples: counts.length,
-  };
-}
-
-function milestoneRecords(facts, levels, year) {
-  const inYear = (date) => yearOf(date) === year;
-  const baselines = facts.held.filter(
-    (event) => event.attendance != null && inYear(eventDate(event)),
-  );
-  const events = facts.past.filter((event) => inYear(eventDate(event)));
-  const items = [];
-  const exceptions = [];
-  for (const event of events) {
-    const exception = isException(event);
-    const attendance =
-      event.gathering_status === "held" ? event.attendance : null;
-    const type = gatheringKinds[event.gathering_kind] || "Gathering";
-    const story = event.description || "No gathering notes on file.";
-    const moment = {
-      key: event.id,
-      date: eventDate(event),
-      title: event.title,
-      type,
-      attendance,
-      story,
-      place: event.location,
-      status: gatheringStatuses[event.gathering_status] ?? "Unreported",
-      reason: event.status_reason,
-      comparison: attendanceComparison(event, baselines),
-    };
-    (exception ? exceptions : items).push(moment);
-  }
-  const promotedByDay = new Map();
-  for (const move of facts.ups) {
-    if (!promotedByDay.has(move.date)) promotedByDay.set(move.date, []);
-    promotedByDay.get(move.date).push(move);
-  }
-  for (const [date, changes] of promotedByDay) {
-    if (!inYear(date)) continue;
-    const n = changes.length;
-    const story = levels
-      .map((level) => [
-        level,
-        changes.filter((change) => change.to_level === level).length,
-      ])
-      .filter(([, count]) => count > 0)
-      .map(([level, count]) => level + " · " + count)
-      .join(" / ");
-    items.push({
-      key: "promotion-" + date,
-      date,
-      title: n === 1 ? "A level move on record" : "Level moves on record",
-      type: "Promotion",
-      moves: n,
-      story: story + ". Repeat moves count separately.",
-      comparison: typical(
-        n,
-        [...promotedByDay]
-          .filter(([other]) => other < date)
-          .map(([, moves]) => moves.length),
-      ),
-    });
-  }
-  const newest = (a, b) =>
-    b.date.localeCompare(a.date) || a.key.localeCompare(b.key);
-  return { items: items.sort(newest), exceptions: exceptions.sort(newest) };
-}
-
-function standoutRecord(seasons, ups, levels, year, through) {
-  const ranked = seasons
-    .filter(({ counts }) => counts[1] > 0)
-    .sort((a, b) => b.counts[1] - a.counts[1] || b.q - a.q);
-  const [best, runnerUp] = ranked;
-  if (runnerUp && best.counts[1] > runnerUp.counts[1]) {
-    return {
-      value: best.counts[1],
-      unit: "Upward moves",
-      title: "Q" + best.q + " recorded the most upward moves",
-      through,
-      copy: "Quarter totals cover their recorded dates, including repeat moves.",
-      href: "/seasons/q" + best.q + "?year=" + year,
-    };
-  }
-
-  const first = ups
-    .filter(
-      (move) => yearOf(move.date) === year && move.to_level === levels.at(-1),
-    )
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-  if (first) {
-    const value = ups.filter(
-      (move) => move.date === first.date && move.to_level === first.to_level,
-    ).length;
-    return {
-      value,
-      unit: value === 1 ? "Upward move" : "Upward moves",
-      title:
-        (value === 1 ? "First move into " : "First moves into ") +
-        first.to_level +
-        " on record in " +
-        year,
-      date: first.date,
-      copy: "Counts upward moves into this level on that date. Starting assignments are excluded.",
-      href: "/seasons/q" + quarter(first.date) + "?year=" + year,
-    };
-  }
-
-  if (!runnerUp && !(best?.counts[1] >= 2)) return null;
-  return {
-    value: best.counts[1],
-    unit: best.counts[1] === 1 ? "Upward move" : "Upward moves",
-    title: runnerUp
-      ? "Q" + best.q + " tied for the most upward moves"
-      : "Q" + best.q + " put several upward moves on record",
-    through,
-    copy: "Quarter totals cover their recorded dates, including repeat moves.",
-    href: "/seasons/q" + best.q + "?year=" + year,
-  };
-}
-
-export function report(inputs, events, levels, now, requestedYear) {
+export function report(inputs, levels, now, requestedYear) {
   return annualReport(
     inputs,
-    events,
     levels,
     now,
     requestedYear,
-    records(inputs, events, levels, now),
+    records(inputs, levels, now),
   );
 }
 
 function annualReport(
   inputs,
-  events,
   levels,
   now,
   requestedYear,
@@ -423,6 +260,7 @@ function annualReport(
     return {
       ...period,
       current: liveYear && q === quarter(today),
+      future: period.start > today,
       hasRecords:
         series.some((dates) =>
           dates.some((date) => date >= period.start && date <= period.end),
@@ -432,10 +270,6 @@ function annualReport(
             isLevelMove(change, levels) &&
             change.date >= period.start &&
             change.date <= period.end,
-        ) ||
-        events.some(
-          (event) =>
-            eventDate(event) >= period.start && eventDate(event) <= period.end,
         ),
       counts: countWindow(
         series,
@@ -487,7 +321,6 @@ function annualReport(
     seasons,
     growth: monthlyGrowth(year, windowEnd, facts),
     baseline: opening,
-    standout: standoutRecord(seasons, ups, levels, year, windowEnd),
     comparison: compareSeasons(
       series,
       year,
@@ -495,7 +328,10 @@ function annualReport(
       selectedQuarter ?? (liveYear ? quarter(today) : (recentSeason?.q ?? 4)),
       opening,
     ),
-    milestones: milestoneRecords(facts, levels, year),
+    promotions: ups
+      .filter((move) => inYear(move.date))
+      .sort(newestMove)
+      .slice(0, 5),
     arrivals: liveYear
       ? levels.map((level) =>
           assignedChanges.length
@@ -509,15 +345,6 @@ function annualReport(
             : null,
         )
       : undefined,
-    next: [...events]
-      .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
-      .find(
-        (event) =>
-          !isException(event) &&
-          event.gathering_status !== "held" &&
-          Date.parse(event.start) >= now &&
-          Date.parse(event.end) > now,
-      ),
   };
 }
 
@@ -616,17 +443,9 @@ export function rosterTimeline(
   };
 }
 
-export function seasonReport(inputs, events, levels, now, q, requestedYear) {
-  const facts = records(inputs, events, levels, now);
-  const annual = annualReport(
-    inputs,
-    events,
-    levels,
-    now,
-    requestedYear,
-    facts,
-    q,
-  );
+export function seasonReport(inputs, levels, now, q, requestedYear) {
+  const facts = records(inputs, levels, now);
+  const annual = annualReport(inputs, levels, now, requestedYear, facts, q);
   const summary = annual.seasons[q - 1];
   const start = instant(summary.start);
   const end = instant(offsetDay(summary.end, 1)) - 1;

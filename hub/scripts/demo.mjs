@@ -80,31 +80,6 @@ function seed() {
       "The planning outline is ready for review.",
     ][i],
   }));
-  const events = [-220, -96, -8, 3, 10, 20].map((offset, i) => ({
-    id: "demo-event-" + i,
-    title:
-      "Sample · " +
-      [
-        "Team retreat",
-        "Service day",
-        "Prayer circle",
-        "Leaders’ dinner",
-        "Mentoring workshop",
-        "Group huddle",
-      ][i],
-    date: days(offset),
-    start_time: "18:00:00",
-    ends_at: days(offset) + "T20:00:00+08:00",
-    location: "Sample Hall " + (i + 1),
-    description: [
-      "A morning of reflection.",
-      "Preparing food parcels.",
-      "Prayer in small groups.",
-      "Share highlights over a meal.",
-      "Practice listening in pairs.",
-      "Plan next month’s visits.",
-    ][i],
-  }));
   const lessons = [
     "Listening with care",
     "Making room for questions",
@@ -145,7 +120,6 @@ function seed() {
     people,
     level_history: history,
     announcements,
-    events,
     lessons,
     materials,
     photos: [],

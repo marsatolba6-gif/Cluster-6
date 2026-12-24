@@ -69,6 +69,19 @@ function Snapshot({ item }) {
           <When value={item.captured_at} />
         </summary>
         <p>Saved by {item.captured_by}</p>
+        {item.counts.quarterActivity && (
+          <p>
+            Quarter to capture date · {item.counts.quarterActivity.newPeople}{" "}
+            new people · {item.counts.quarterActivity.levelMoves} upward level
+            moves
+          </p>
+        )}
+        {item.quarter === 4 && item.counts.yearActivity && (
+          <p>
+            Year to capture date · {item.counts.yearActivity.newPeople} new
+            people · {item.counts.yearActivity.levelMoves} level moves
+          </p>
+        )}
         <table>
           <caption>Active roster by role and level</caption>
           <thead>

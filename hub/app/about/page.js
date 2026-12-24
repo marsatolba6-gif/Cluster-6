@@ -7,7 +7,7 @@ import { pageMetadata } from "../../lib/site-metadata";
 
 export const metadata = pageMetadata(
   "About",
-  "How Cluster 6 records leadership growth and gatherings, and shares resources.",
+  "How Cluster 6 records leadership growth and shares resources.",
   "/about",
 );
 
@@ -20,7 +20,7 @@ export default async function About() {
       </SectionHero>
       <div className="max-w-[65ch] space-y-7">
         <p>
-          The Hub keeps Cluster 6’s leadership records, gatherings and shared
+          The Hub keeps Cluster 6’s leadership records, photos and shared
           resources in one place.
         </p>
         <section className="space-y-2">
@@ -35,9 +35,8 @@ export default async function About() {
           <h2 className="text-2xl">What the numbers mean</h2>
           <p>
             The roster counts active entries by role and assigned level. The
-            archive counts recorded starts, level changes and held gatherings in
-            the dates shown, using Manila time. Attendance is optional. A
-            missing report is different from a reported zero.
+            archive shows roster starts and level changes by Manila date. Photos
+            are a reminder of our gatherings.
           </p>
           {baseline && (
             <p>

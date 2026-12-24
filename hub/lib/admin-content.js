@@ -1,12 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { viewerDatabase, fixture } from "./content";
-import {
-  gatheringStatuses,
-  gatheringKinds,
-  needsGatheringReason,
-} from "./gatherings.mjs";
-import { goalsEnabled } from "./goal-config.mjs";
 import { photoVariantsEnabled } from "./photo-config.mjs";
 import { libraryEnabled } from "./library-config.mjs";
 import { demoEnabled } from "./demo.mjs";
@@ -15,7 +9,6 @@ import { contentFields, materialTypes, maxUpload } from "./content-fields.mjs";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const bucket = "cluster6-private";
 const dateField = {
-  events: "date",
   lessons: "lesson_date",
   materials: "created_at",
   photos: "created_at",
@@ -84,54 +77,6 @@ function validate(kind, form, old) {
       fields[key] = value ? value + ":00+08:00" : null;
     } else if (type === "url") fields[key] = value ? httpsLink(value) : null;
     else fields[key] = value;
-  }
-  if (
-    kind === "events" &&
-    fields.ends_at &&
-    Date.parse(fields.ends_at) <=
-      Date.parse(fields.date + "T" + fields.start_time + "+08:00")
-  )
-    throw Error("End time must be after the start.");
-  if (kind === "events") {
-    fields.gathering_status =
-      form.get("gathering_status") ?? old?.gathering_status ?? "scheduled";
-    fields.gathering_kind =
-      form.get("gathering_kind") ?? old?.gathering_kind ?? "event";
-    if (
-      !Object.hasOwn(gatheringStatuses, fields.gathering_status) ||
-      !Object.hasOwn(gatheringKinds, fields.gathering_kind)
-    )
-      throw Error("Choose a gathering status and type.");
-    if (fields.gathering_status === "not_held" && !goalsEnabled())
-      throw Error("Not held becomes available after the attendance migration.");
-    const reason = form.get("status_reason") ?? old?.status_reason ?? "";
-    fields.status_reason =
-      typeof reason === "string" ? reason.trim() || null : null;
-    if ((fields.status_reason?.length ?? 0) > 500)
-      throw Error("Keep the reason to 500 characters.");
-    if (needsGatheringReason(fields) && !fields.status_reason)
-      throw Error(
-        "Explain why the gathering was skipped, cancelled, or disrupted.",
-      );
-    const attendance = form.get("attendance") ?? old?.attendance ?? "";
-    if (
-      attendance !== "" &&
-      (!/^\d{1,6}$/.test(String(attendance)) || Number(attendance) > 100000)
-    )
-      throw Error("Enter a whole attendance count from 0 to 100,000.");
-    fields.attendance =
-      fields.gathering_status === "held" && attendance !== ""
-        ? Number(attendance)
-        : null;
-    if (
-      fields.gathering_status === "held" &&
-      Date.parse(
-        fields.ends_at || fields.date + "T" + fields.start_time + "+08:00",
-      ) > Date.now()
-    )
-      throw Error(
-        "You can mark a gathering held after its scheduled time has passed.",
-      );
   }
   if (kind === "lessons") {
     fields.storage_path = fields.link_url ? null : (old?.storage_path ?? null);
@@ -247,23 +192,6 @@ export async function writeContent(user, form) {
       };
     try {
       fields = validate(kind, form, old);
-      if (
-        kind === "events" &&
-        (fields.gathering_status !== "scheduled" ||
-          fields.gathering_kind !== "event" ||
-          fields.status_reason)
-      ) {
-        const { error } = await db
-          .from("events")
-          .select("gathering_status", { head: true })
-          .limit(1);
-        if (error)
-          return {
-            status: 503,
-            message:
-              "Run 07-gathering-reports.sql before saving a gathering report.",
-          };
-      }
       const upload = form.get("file");
       const canUpload =
         kind === "photos" ||
