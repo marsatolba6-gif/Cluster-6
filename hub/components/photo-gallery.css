@@ -53,3 +53,50 @@
   user-select: none;
   pointer-events: none;
 }
+
+.photo-album-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.photo-album-heading h2 {
+  overflow-wrap: anywhere;
+}
+.photo-album-heading .album-cover {
+  width: 88px;
+  flex: none;
+}
+.library-album {
+  scroll-margin-top: calc(var(--nav-height) + 12px);
+}
+.photo-square {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: var(--rule);
+}
+.photo-square img {
+  object-fit: cover;
+}
+.gathering-photo-strip {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.gathering-photo-strip p {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.photo-strip-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+@media (min-width: 640px) {
+  .gathering-photo-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

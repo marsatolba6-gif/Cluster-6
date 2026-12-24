@@ -423,6 +423,20 @@ function annualReport(
     return {
       ...period,
       current: liveYear && q === quarter(today),
+      hasRecords:
+        series.some((dates) =>
+          dates.some((date) => date >= period.start && date <= period.end),
+        ) ||
+        changes.some(
+          (change) =>
+            isLevelMove(change, levels) &&
+            change.date >= period.start &&
+            change.date <= period.end,
+        ) ||
+        events.some(
+          (event) =>
+            eventDate(event) >= period.start && eventDate(event) <= period.end,
+        ),
       counts: countWindow(
         series,
         period.start,

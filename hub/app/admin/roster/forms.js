@@ -1,4 +1,5 @@
 "use client";
+import { tidyPersonName } from "../../../lib/person-name.mjs";
 import { useEffect, useState, useRef } from "react";
 import { roles, levels, rosterSince } from "../../../lib/roster-input.mjs";
 
@@ -75,6 +76,11 @@ export function PersonForm({ person, today }) {
           name="name"
           required
           maxLength={160}
+          onBlur={(event) => {
+            event.currentTarget.value = tidyPersonName(
+              event.currentTarget.value,
+            );
+          }}
           defaultValue={person?.name}
         />
       </label>

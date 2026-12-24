@@ -1,11 +1,25 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { date } from "./ui";
 import { Figure, Hint } from "./ReportControls";
 
 const roles = ["Leader", "Disciple"];
 const columns = { name: "Name", role: "Role", level: "Leadership level" };
+const desktopQuery = "(min-width: 768px)";
+function subscribeViewport(onChange) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+const desktopSnapshot = () => window.matchMedia(desktopQuery).matches;
+const mobileServerSnapshot = () => false;
+
 export default function DataTable({ people, levels }) {
+  const desktop = useSyncExternalStore(
+    subscribeViewport,
+    desktopSnapshot,
+    mobileServerSnapshot,
+  );
   const dialog = useRef(null);
   const [selected, selectPerson] = useState(null);
   useEffect(() => {
@@ -160,61 +174,64 @@ export default function DataTable({ people, levels }) {
             </button>
           )}
         </div>
-        <table
-          aria-label="Active leadership roster"
-          className="hidden md:table w-full mt-4 text-left"
-        >
-          <thead>
-            <tr>
-              {Object.keys(columns).map((k) => (
-                <th
-                  key={k}
-                  className="py-3 font-normal"
-                  aria-sort={
-                    key !== k
-                      ? "none"
-                      : direction === 1
-                        ? "ascending"
-                        : "descending"
-                  }
-                >
-                  {heading(k)}
-                </th>
-              ))}
-              <th className="font-normal text-right">Level history</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((p) => (
-              <tr key={p.key} className="border-t border-[#303030]">
-                <td className="py-3">{p.name}</td>
-                <td>{p.role}</td>
-                <td>{badge(p.level)}</td>
-                <td className="text-right">{historyButton(p)}</td>
+        {desktop ? (
+          <table
+            aria-label="Active leadership roster"
+            className="w-full mt-4 text-left"
+          >
+            <thead>
+              <tr>
+                {Object.keys(columns).map((k) => (
+                  <th
+                    key={k}
+                    className="py-3 font-normal"
+                    aria-sort={
+                      key !== k
+                        ? "none"
+                        : direction === 1
+                          ? "ascending"
+                          : "descending"
+                    }
+                  >
+                    {heading(k)}
+                  </th>
+                ))}
+                <th className="font-normal text-right">Level history</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="md:hidden">
-          <div className="flex flex-wrap gap-x-4 text-sm my-3">
-            {Object.keys(columns).map((k) => (
-              <div key={k} className="py-2">
-                {heading(k)}
-              </div>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.key} className="border-t border-[#303030]">
+                  <td className="py-3">{p.name}</td>
+                  <td>{p.role}</td>
+                  <td>{badge(p.level)}</td>
+                  <td className="text-right">{historyButton(p)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div>
+            <div className="flex flex-wrap gap-x-4 text-sm my-3">
+              {Object.keys(columns).map((k) => (
+                <div key={k} className="py-2">
+                  {heading(k)}
+                </div>
+              ))}
+            </div>
+            {rows.map((p) => (
+              <article className="person-row" key={p.key}>
+                <div>
+                  <h3>{p.name}</h3>
+                  <p className="mt-0 text-[13px]">
+                    {p.role} · {badge(p.level)}
+                  </p>
+                </div>
+                {historyButton(p)}
+              </article>
             ))}
           </div>
-          {rows.map((p) => (
-            <article className="person-row" key={p.key}>
-              <div>
-                <h3>{p.name}</h3>
-                <p className="mt-0 text-[13px]">
-                  {p.role} · {badge(p.level)}
-                </p>
-              </div>
-              {historyButton(p)}
-            </article>
-          ))}
-        </div>
+        )}
       </section>
       <dialog
         ref={dialog}

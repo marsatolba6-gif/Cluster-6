@@ -10,6 +10,8 @@ import {
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { PersonForm, StatusForm, BulkForm } from "./forms";
 import { getBaselineCandidate, getRosterBaseline } from "../../../lib/content";
+import TidyNames from "./TidyNames";
+import { tidyPersonName } from "../../../lib/person-name.mjs";
 import BaselineForm from "./BaselineForm";
 import "./roster.css";
 
@@ -19,6 +21,22 @@ export async function Roster({ query, sections, admin }) {
   const selected = sections[1];
   if (sections.length > 3 || (sections.length === 3 && sections[2] !== "edit"))
     notFound();
+  if (selected === "tidy") {
+    if (!canWrite || sections.length !== 2) notFound();
+    const suggestions = (await rosterRows({ status: "all" }))
+      .map((person) => ({
+        ...person,
+        cleaned: tidyPersonName(person.name),
+      }))
+      .filter((person) => person.cleaned !== person.name);
+    return (
+      <>
+        <Back />
+        <h1>Tidy names</h1>
+        <TidyNames suggestions={suggestions} />
+      </>
+    );
+  }
   if (selected === "baseline") {
     if (!canWrite || sections.length !== 2) notFound();
     const saved = await getRosterBaseline();
@@ -163,6 +181,7 @@ export async function Roster({ query, sections, admin }) {
           <Link href="/admin/roster/new">Add person</Link>
           <Link href="/admin/roster/bulk">Bulk add</Link>
           <Link href="/admin/roster/baseline">Roster baseline</Link>
+          <Link href="/admin/roster/tidy">Tidy names</Link>
         </div>
       ) : (
         <p>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import {
   getEvents,
   getLibraryShelf,
-  getPhotoCount,
+  getPhotos,
   getReportInputs,
   levels,
 } from "../lib/content";
@@ -54,7 +54,7 @@ export default async function Home({ searchParams }) {
   const now = Date.now();
   const [events, photos, inputs, goals, shelf] = await Promise.all([
     getEvents(),
-    getPhotoCount(),
+    getPhotos(),
     getReportInputs(),
     getGoals(),
     getLibraryShelf(),
@@ -79,7 +79,14 @@ export default async function Home({ searchParams }) {
               room for others to lead.
             </p>
             <div className="home-actions">
-              <Link className="home-primary" href="#ladder">
+              <Link
+                className="home-primary"
+                href={
+                  data.total || data.baseline || data.ladderGoals
+                    ? "#ladder"
+                    : "#chapters"
+                }
+              >
                 Explore the year <span aria-hidden="true">↓</span>
               </Link>
               <Link className="home-secondary" href="/data">
@@ -136,9 +143,6 @@ export default async function Home({ searchParams }) {
             </p>
           </section>
         </div>
-        {(!data.total || data.annual.includes(null)) && (
-          <p className="records-note">Records appear here as they're added.</p>
-        )}
       </section>
       <HomeReport
         data={data}
@@ -146,11 +150,19 @@ export default async function Home({ searchParams }) {
         counts={[
           shelf.materials,
           shelf.lessons,
-          photos,
+          photos.length,
           data.total,
           shelf.seriesCount,
         ]}
         recent={shelf.recent}
+        photos={[...photos]
+          .sort(
+            (a, b) =>
+              (b.takenOn || "").localeCompare(a.takenOn || "") ||
+              Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
+              a.id.localeCompare(b.id),
+          )
+          .slice(0, 4)}
         now={now}
       />
     </div>

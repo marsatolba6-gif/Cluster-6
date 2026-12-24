@@ -4,45 +4,35 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import LibraryTools from "./LibraryTools";
+import { photoAlbums } from "../lib/photo-albums.mjs";
 import { date } from "./ui";
 import "./photo-gallery.css";
 
-const albumName = (photo) =>
-  photo.albumDate ? photo.album + " · " + date(photo.albumDate) : photo.album;
-
 export default function Gallery({ photos }) {
-  const albums = new Map(photos.map((p) => [p.key, p]));
+  const albums = photoAlbums(photos);
   return (
     <LibraryTools
       name="photos"
       items={photos}
-      fields={(p) => [p.album, p.caption, p.alt, p.albumDate]}
+      fields={(p) => [p.album, p.caption, p.alt, p.takenOn]}
       filter="Album"
       options={[
         ["", "All albums"],
-        ...[...albums.values()].map((photo) => [photo.key, albumName(photo)]),
+        ...albums.map(({ key, album }) => [key, album]),
       ]}
       match={(p) => p.key}
     >
       {(rows) => {
-        const groups = new Map();
-        for (const photo of rows) {
-          if (!groups.has(photo.key)) groups.set(photo.key, []);
-          groups.get(photo.key).push(photo);
-        }
-        return [...groups.values()]
-          .sort(
-            (a, b) =>
-              (b[0].albumDate || "").localeCompare(a[0].albumDate || "") ||
-              a[0].album.localeCompare(b[0].album),
+        const visible = new Set(rows.map((photo) => photo.id));
+        return albums
+          .filter((album) =>
+            album.images.some((photo) => visible.has(photo.id)),
           )
-          .map((images) => (
+          .map((album) => (
             <Album
-              key={images[0].key}
-              heading={albumName(images[0])}
-              images={[...images].sort(
-                (a, b) => Number(Boolean(b.cover)) - Number(Boolean(a.cover)),
-              )}
+              key={album.key}
+              entry={album}
+              images={album.images.filter((photo) => visible.has(photo.id))}
             />
           ));
       }}
@@ -50,7 +40,10 @@ export default function Gallery({ photos }) {
   );
 }
 
-function Album({ heading, images }) {
+function Album({ entry, images }) {
+  const { album: heading, first, last, anchor } = entry;
+  const count = entry.images.length;
+  const cover = entry.images[0];
   const dialog = useRef(null);
   const swipe = useRef(null);
   const trigger = useRef(null);
@@ -70,8 +63,27 @@ function Album({ heading, images }) {
       step(x < 0 ? 1 : -1);
   }
   return (
-    <section className="library-album">
-      <h2>{heading}</h2>
+    <section className="library-album" id={anchor}>
+      <header className="photo-album-heading">
+        <span className="photo-square album-cover">
+          <Image
+            fill
+            sizes="88px"
+            src={cover.thumb}
+            alt={cover.alt}
+            unoptimized
+            loading="lazy"
+          />
+        </span>
+        <div>
+          <h2>{heading}</h2>
+          <p className="fine">
+            {count} {count === 1 ? "photo" : "photos"}
+            {first &&
+              " · " + date(first) + (first === last ? "" : " – " + date(last))}
+          </p>
+        </div>
+      </header>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 items-start">
         {images.map((photo, i) => (
           <button
@@ -92,7 +104,7 @@ function Album({ heading, images }) {
               dialog.current.showModal();
             }}
           >
-            <span className="relative block aspect-[3/2]">
+            <span className="photo-square">
               <Image
                 fill
                 sizes="(min-width:1024px) 230px, (min-width:640px) 30vw, 44vw"

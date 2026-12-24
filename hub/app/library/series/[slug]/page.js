@@ -50,8 +50,8 @@ export default async function SeriesPage({ params }) {
       </Link>
       <SectionHero>{entry.title}</SectionHero>
       <div className="library-series-intro">
-        {entry.cover && (
-          <span className="library-file-tile">
+        <span className="library-file-tile" aria-hidden="true">
+          {entry.cover ? (
             <Image
               src={entry.cover}
               width={58}
@@ -59,8 +59,15 @@ export default async function SeriesPage({ params }) {
               alt=""
               unoptimized
             />
-          </span>
-        )}
+          ) : (
+            entry.title
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((word) => word[0])
+              .join("")
+              .toUpperCase()
+          )}
+        </span>
         {entry.description && <p>{entry.description}</p>}
         <p className="library-row-meta">
           {entry.speaker && <span>{entry.speaker}</span>}

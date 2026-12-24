@@ -2,6 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { libraryCategories, libraryRecord } from "../../../lib/admin-library";
 import { adminLibraryItems, adminSeries } from "../../../lib/admin-series";
 import { demoEnabled } from "../../../lib/demo.mjs";
+import PdfSeriesCovers from "./PdfSeriesCovers";
+import { firstSeriesPdf } from "../../../lib/series-pdf-cover.mjs";
 import { LibraryHome, NewSeriesForm } from "./Folders";
 import { LibraryForm } from "./forms";
 import { SeriesAdmin } from "./SeriesAdmin";
@@ -64,18 +66,27 @@ export async function AdminLibrary({ query, segments }) {
     adminLibraryItems(),
     adminSeries(),
   ]);
+  const pending = series.filter((entry) => {
+    const first = firstSeriesPdf(
+      items.filter((item) => item.series_id === entry.id),
+    );
+    return first && first.path !== entry.pdf_cover_source;
+  });
   return (
-    <LibraryHome
-      items={items}
-      series={series.map(({ id, title, is_published }) => ({
-        id,
-        title,
-        is_published,
-      }))}
-      saved={query.saved === "1" || query.seriesSaved === "1"}
-      groupedCategory={
-        typeof query.grouped === "string" ? query.grouped.slice(0, 160) : ""
-      }
-    />
+    <>
+      <PdfSeriesCovers ids={pending.map(({ id }) => id)} />
+      <LibraryHome
+        items={items}
+        series={series.map(({ id, title, is_published }) => ({
+          id,
+          title,
+          is_published,
+        }))}
+        saved={query.saved === "1" || query.seriesSaved === "1"}
+        groupedCategory={
+          typeof query.grouped === "string" ? query.grouped.slice(0, 160) : ""
+        }
+      />
+    </>
   );
 }

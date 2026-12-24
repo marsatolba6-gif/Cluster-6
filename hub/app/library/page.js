@@ -178,7 +178,12 @@ export default async function Page({ searchParams }) {
                           unoptimized
                         />
                       ) : (
-                        "Series"
+                        entry.title
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((word) => word[0])
+                          .join("")
+                          .toUpperCase()
                       )}
                     </span>
                     <div className="library-row-text">

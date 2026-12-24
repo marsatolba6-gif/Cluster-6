@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import { manilaDay } from "../../../lib/roster-input.mjs";
+import { originalPhotoDate } from "../../../lib/photo-exif.mjs";
 import { photoByteLimit, photoSizes } from "../../../lib/photo-config.mjs";
-import { beginPhotoUpload, savePhotoChange } from "./actions";
+import { beginPhotoUpload, savePhotoChange, saveAlbumName } from "./actions";
 
 const maxFiles = 20;
 
@@ -101,17 +103,15 @@ function Fields({ events, today, record }) {
           ))}
         </select>
       </label>
-      {!event && (
-        <label>
-          Album name
-          <input
-            required
-            name="album"
-            maxLength={180}
-            defaultValue={record?.event_title || ""}
-          />
-        </label>
-      )}
+      <label>
+        Album name
+        <input
+          required
+          name="album"
+          maxLength={180}
+          defaultValue={record?.event_title || ""}
+        />
+      </label>
       <label>
         Caption (optional)
         <input
@@ -121,15 +121,17 @@ function Fields({ events, today, record }) {
         />
       </label>
       <div className="photo-admin-fields">
-        <label>
-          Date taken
-          <input
-            name="taken"
-            type="date"
-            required
-            defaultValue={record?.taken_on || today}
-          />
-        </label>
+        {record && (
+          <label>
+            Date taken
+            <input
+              name="taken"
+              type="date"
+              required
+              defaultValue={record.taken_on || today}
+            />
+          </label>
+        )}
         <label>
           Sort order
           <input
@@ -204,6 +206,9 @@ export function PhotoUpload({ events, today }) {
         try {
           const rowDetails = cached.details || {
             ...details,
+            date:
+              (await originalPhotoDate(item.file).catch(() => null)) ||
+              manilaDay(),
             order: Math.min(
               99999,
               Number(details.order) +
@@ -291,7 +296,8 @@ export function PhotoUpload({ events, today }) {
         <Fields events={events} today={today} />
         <p className="meta">
           Album and caption apply to this batch. Set individual captions and
-          covers after upload.
+          covers after upload. The date comes from each photo, or today if the
+          file has no original date.
         </p>
         <div
           className={"photos-drop" + (dragging ? " dragging" : "")}
@@ -458,5 +464,35 @@ export function PhotoRemoval({ id, version, cleanupOnly = false }) {
       {confirm && <p>This removes the photo and every stored size.</p>}
       {error && <p role="alert">{error}</p>}
     </div>
+  );
+}
+
+export function AlbumRename({ name }) {
+  const [state, action, pending] = useActionState(saveAlbumName, {});
+  const router = useRouter();
+  return (
+    <details>
+      <summary>Rename {name}</summary>
+      {state.count != null ? (
+        <p role="status">
+          Album renamed to {state.title}.{" "}
+          <button type="button" onClick={() => router.refresh()}>
+            Refresh list
+          </button>
+        </p>
+      ) : (
+        <form action={action} className="content-form">
+          <input type="hidden" name="from" value={name} />
+          <label>
+            Album name
+            <input name="title" required maxLength={180} defaultValue={name} />
+          </label>
+          <button type="submit" disabled={pending}>
+            {pending ? "Renaming…" : "Rename album"}
+          </button>
+          {state.error && <p role="alert">{state.error}</p>}
+        </form>
+      )}
+    </details>
   );
 }

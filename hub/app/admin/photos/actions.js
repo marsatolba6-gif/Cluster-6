@@ -1,7 +1,11 @@
 "use server";
 import { expirePublicData } from "../../../lib/public-cache";
 import { identity } from "../../../lib/admin";
-import { beginPhoto, changePhoto } from "../../../lib/admin-photos";
+import {
+  beginPhoto,
+  changePhoto,
+  renameAlbum,
+} from "../../../lib/admin-photos";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { photoVariantsEnabled } from "../../../lib/photo-config.mjs";
 
@@ -28,5 +32,14 @@ export async function beginPhotoUpload(input) {
 export async function savePhotoChange(input) {
   const result = await photoAction(changePhoto, input);
   if (!result.error && input.action !== "cleanup") expirePublicData();
+  return result;
+}
+
+export async function saveAlbumName(_, form) {
+  const result = await photoAction(renameAlbum, {
+    from: form.get("from"),
+    title: form.get("title"),
+  });
+  if (!result.error) expirePublicData();
   return result;
 }

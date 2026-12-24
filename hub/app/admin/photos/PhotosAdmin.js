@@ -5,7 +5,12 @@ import { viewerDatabase } from "../../../lib/content";
 import { demoEnabled } from "../../../lib/demo.mjs";
 import { uuid } from "../../../lib/library-config.mjs";
 import { manilaDay } from "../../../lib/roster-input.mjs";
-import { PhotoEdit, PhotoRemoval, PhotoUpload } from "./PhotoForms";
+import {
+  AlbumRename,
+  PhotoEdit,
+  PhotoRemoval,
+  PhotoUpload,
+} from "./PhotoForms";
 import "./photos-admin.css";
 
 export default async function PhotosAdmin({ segments, query }) {
@@ -75,6 +80,21 @@ export default async function PhotosAdmin({ segments, query }) {
       <Link className="accent" href="/admin/photos/new">
         Upload photos →
       </Link>
+      {photos.length > 0 && (
+        <section>
+          <h2>Albums</h2>
+          {[
+            ...new Map(
+              photos.map((photo) => [
+                photo.event_title.trim().toLowerCase(),
+                photo.event_title,
+              ]),
+            ).values(),
+          ].map((name) => (
+            <AlbumRename key={name} name={name} />
+          ))}
+        </section>
+      )}
       {!!cleanup.data.length && (
         <section>
           <h2>Files queued for removal</h2>

@@ -179,3 +179,14 @@
 .bulk-paste p {
   font-size: 14px;
 }
+
+.tidy-name-table {
+  width: 100%;
+  table-layout: fixed;
+}
+.tidy-name-table :is(th, td) {
+  text-align: start;
+  border-bottom: var(--rule);
+  padding: 8px;
+  overflow-wrap: anywhere;
+}

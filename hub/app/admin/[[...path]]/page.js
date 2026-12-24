@@ -95,7 +95,7 @@ export default async function Admin({ params, searchParams }) {
     !admin &&
     (["activity", "goals"].includes(key) ||
       (key === "roster" &&
-        (["new", "bulk", "edit", "baseline"].includes(path[1]) ||
+        (["new", "bulk", "edit", "baseline", "tidy"].includes(path[1]) ||
           path.length > 2)))
   )
     redirect("/admin?denied=1");

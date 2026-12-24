@@ -1,3 +1,4 @@
+import { tidyPersonName } from "./person-name.mjs";
 import "server-only";
 import { demoEnabled } from "./demo.mjs";
 import { fixture, viewerDatabase } from "./content";
@@ -31,7 +32,9 @@ export async function rosterRows(query) {
   do {
     let request = db
       .from("people")
-      .select("id,name,role,level,is_active,created_at", { count: "exact" });
+      .select("id,name,role,level,is_active,created_at,roster_version", {
+        count: "exact",
+      });
     if (q)
       request = request.ilike("name", "%" + q.replace(/[\\%_]/g, "\\$&") + "%");
     if (role) request = request.eq("role", role);
@@ -134,7 +137,11 @@ export async function rosterAction(user, input) {
       (input.level !== "" && !levels.includes(input.level))
     )
       return invalid("Check the name, role and level.");
-    data = { name: input.name, role: input.role, level: input.level };
+    data = {
+      name: tidyPersonName(input.name),
+      role: input.role,
+      level: input.level,
+    };
     const today = manilaDay();
     const validDay = (value) => {
       if (

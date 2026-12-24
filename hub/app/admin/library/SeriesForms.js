@@ -44,14 +44,6 @@ export function SeriesFields({ entry, published = false }) {
         />
       </label>
       <label>
-        Cover (optional, up to 750 KB)
-        <input
-          type="file"
-          name="cover"
-          accept="image/jpeg,image/png,image/webp"
-        />
-      </label>
-      <label>
         Sort order
         <input
           type="number"

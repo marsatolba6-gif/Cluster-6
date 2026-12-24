@@ -91,7 +91,7 @@ export async function* csvBackup(db) {
   if (goalsEnabled()) tables.goals = "id,year,scope,target";
   if (libraryEnabled()) {
     tables.series =
-      "id,title,slug,description,speaker,cover_path,is_published,sort_order,created_at,updated_at";
+      "id,title,slug,description,speaker,cover_path,pdf_cover_path,pdf_cover_source,is_published,sort_order,created_at,updated_at";
     tables.library_items =
       "id,kind,title,description,category,item_date,speaker,source_type,source_url,preview_url,download_url,storage_path,preview_path,thumb_path,file_name,file_size_bytes,mime_type,page_count,sha256,is_published,is_pinned,uploaded_by,created_at,updated_at,deleted_at,content_version,series_id,series_order";
   }

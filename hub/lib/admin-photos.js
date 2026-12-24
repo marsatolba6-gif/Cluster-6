@@ -92,7 +92,9 @@ function fields(input) {
   const check = new Date(date);
   const order = Number(input.order);
   if (
-    (event ? !uuid.test(event) : !album || album.length > 180) ||
+    (event && !uuid.test(event)) ||
+    !album ||
+    album.length > 180 ||
     caption.length > 300 ||
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
     date.startsWith("0000") ||
@@ -103,7 +105,7 @@ function fields(input) {
     order > 99999
   )
     throw Error(
-      "Enter an album or event, a valid date, and a sort order from 0 to 99999.",
+      "Enter an album name, a valid date, and a sort order from 0 to 99999.",
     );
   return {
     event_title: album,
@@ -172,4 +174,22 @@ export async function changePhoto(user, input) {
     data.cleanup = await cleanupPhoto(id).catch(() => false);
   }
   return data;
+}
+
+export async function renameAlbum(user, input) {
+  const clean = (value) => (typeof value === "string" ? value.trim() : "");
+  const from = clean(input.from),
+    to = clean(input.title);
+  if (!from || !to || from.length > 180 || to.length > 180)
+    throw Error("Enter a name up to 180 characters.");
+  const { data, error } = await viewerDatabase().rpc("hub_rename_photo_album", {
+    p_actor: user.email,
+    p_from: from,
+    p_to: to,
+  });
+  if (error)
+    throw Error(
+      error.code === "P0001" ? error.message : "Could not rename the album.",
+    );
+  return { count: data, title: to };
 }

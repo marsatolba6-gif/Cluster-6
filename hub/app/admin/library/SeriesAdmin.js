@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminSeriesRecord, seriesMembers } from "../../../lib/admin-series";
+import PdfSeriesCovers from "./PdfSeriesCovers";
+import { firstSeriesPdf } from "../../../lib/series-pdf-cover.mjs";
 import TidyTitles from "./TidyTitles";
 import { FolderDialog, FolderItems, FolderSummary, StatusDot } from "./Folders";
 import { DeleteSeriesForm, SeriesFields, SeriesForm } from "./SeriesForms";
@@ -12,6 +14,8 @@ export async function SeriesAdmin({ id, upload, saved }) {
     seriesMembers(id),
   ]);
   if (!entry) notFound();
+  const firstPdf = firstSeriesPdf(items);
+  const pendingCover = firstPdf && entry.pdf_cover_source !== firstPdf.path;
   const lessons = items.filter((item) => item.kind === "lesson");
   const href = "/admin/library/series/" + id;
   return (
@@ -53,6 +57,9 @@ export async function SeriesAdmin({ id, upload, saved }) {
           series={entry}
           lessons={lessons}
         />
+      )}
+      {pendingCover && !upload && (
+        <PdfSeriesCovers ids={[entry.id]} showStatus />
       )}
       <FolderItems
         key={items.map((item) => item.id).join(",")}

@@ -1,3 +1,5 @@
+import { firstSeriesPdf } from "./series-pdf-cover.mjs";
+import { photoAlbums } from "./photo-albums.mjs";
 import { seriesHref } from "./series.mjs";
 import "server-only";
 import { readFile } from "node:fs/promises";
@@ -149,7 +151,7 @@ const libraryRows = cache(async () => {
   if (useUnifiedLibrary())
     return rows(
       "library_public_items",
-      "id,kind,title,description,category,speaker,source_type,source_url,storage_path,preview_path,thumb_path,mime_type,file_size_bytes,page_count,is_pinned,created_at,series_id,series_order",
+      "id,kind,title,description,category,speaker,is_published,source_type,source_url,storage_path,preview_path,thumb_path,mime_type,file_size_bytes,page_count,is_pinned,created_at,series_id,series_order",
       (q) =>
         q
           .eq("is_published", true)
@@ -184,15 +186,22 @@ const libraryRows = cache(async () => {
 
 export const getPublicSeries = cache(async () => {
   if (!useUnifiedLibrary()) return [];
-  return (
-    await rows(
+  const [series, items] = await Promise.all([
+    rows(
       "series",
-      "id,title,slug,description,speaker,cover_path,sort_order",
+      "id,title,slug,description,speaker,pdf_cover_path,pdf_cover_source,sort_order",
       (q) => q.eq("is_published", true).order("sort_order").order("title"),
-    )
-  ).map(({ cover_path, ...entry }) => ({
+    ),
+    libraryRows(),
+  ]);
+  return series.map(({ pdf_cover_path, pdf_cover_source, ...entry }) => ({
     ...entry,
-    cover: cover_path ? seriesHref(entry.slug) + "/cover" : null,
+    cover:
+      pdf_cover_path &&
+      firstSeriesPdf(items.filter((item) => item.series_id === entry.id))
+        ?.path === pdf_cover_source
+        ? seriesHref(entry.slug) + "/cover"
+        : null,
   }));
 });
 
@@ -229,49 +238,33 @@ export async function getPublicLibraryItems() {
   });
 }
 
-export async function getPhotoCount() {
-  if (demoEnabled()) return (await fixture()).photos?.length || 0;
-  const db = publicDatabase();
-  const { count, error } = await db
-    .from("photos")
-    .select("id", { head: true, count: "exact" });
-  if (error) throw Error("Cannot count photos.");
-  return count;
-}
-export async function getPhotos() {
+export const getPhotos = cache(async () => {
   const variants = photoVariantsEnabled() && !demoEnabled();
-  const [photos, events] = await Promise.all([
-    rows(
-      "photos",
-      "id,event_title,caption,alt_text,taken_on,sort_order" +
-        (variants ? ",event_id,is_cover" : ""),
-      (q) => q.order("sort_order").order("created_at"),
-    ),
-    variants ? rows("events", "id,title,date") : [],
-  ]);
-  const byEvent = new Map(events.map((event) => [event.id, event]));
-  return photos.map((photo) => {
-    const event = byEvent.get(photo.event_id);
-    const title = event?.title || photo.event_title;
-    const albumDate = event?.date || photo.taken_on;
-    const base = "/files/photos/" + photo.id;
-    return {
-      id: photo.id,
-      key: event
-        ? "event:" + event.id
-        : JSON.stringify([title.trim().toLowerCase(), albumDate || null]),
-      album: title,
-      albumDate,
-      caption: photo.caption,
-      alt: photo.alt_text || photo.caption || "Photo from " + title,
-      takenOn: photo.taken_on,
-      cover: photo.is_cover,
-      thumb: variants ? base + "?view=thumb" : base,
-      medium: variants ? base + "?view=medium" : base,
-      download: variants ? base + "?view=download" : base,
-    };
-  });
-}
+  const photos = await rows(
+    "photos",
+    "id,event_title,caption,taken_on,created_at,sort_order" +
+      (variants ? ",is_cover" : ""),
+    (q) => q.order("sort_order").order("created_at"),
+  );
+  return photoAlbums(
+    photos.map((photo) => {
+      const base = "/files/photos/" + photo.id;
+      return {
+        id: photo.id,
+        album: photo.event_title.trim() || "Photos",
+        caption: photo.caption,
+        takenOn: photo.taken_on,
+        createdAt: photo.created_at,
+        cover: photo.is_cover,
+        thumb: variants ? base + "?view=thumb" : base,
+        medium: variants ? base + "?view=medium" : base,
+        download: variants ? base + "?view=download" : base,
+      };
+    }),
+  ).flatMap((album) =>
+    album.images.map((photo) => ({ ...photo, key: album.key })),
+  );
+});
 export { levels } from "./roster-input.mjs";
 function reportingPeople(fields, configure) {
   return rows("people", fields + ",on_roster_since", configure, {
